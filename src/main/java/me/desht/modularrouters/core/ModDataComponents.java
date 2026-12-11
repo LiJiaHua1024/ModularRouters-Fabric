@@ -17,8 +17,8 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
+import me.desht.modularrouters.porting.registries.DeferredRegister;
 
 import java.util.List;
 import java.util.function.Supplier;

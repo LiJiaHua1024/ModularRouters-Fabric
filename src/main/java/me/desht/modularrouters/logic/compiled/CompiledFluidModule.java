@@ -26,14 +26,14 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.common.SoundActions;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
+import me.desht.modularrouters.porting.fluids.FluidSoundHelper;
+import me.desht.modularrouters.porting.fluids.FluidStack;
+import me.desht.modularrouters.porting.fluids.FluidType;
+import me.desht.modularrouters.porting.fluids.FluidUtil;
+import me.desht.modularrouters.porting.fluids.capability.IFluidHandler;
+import me.desht.modularrouters.porting.fluids.capability.IFluidHandlerItem;
+import me.desht.modularrouters.porting.fluids.capability.templates.FluidTank;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
 
 import javax.annotation.Nonnull;
 import java.util.Objects;
@@ -157,21 +157,21 @@ public class CompiledFluidModule extends CompiledModule {
     }
 
     private void playEmptySound(Level world, BlockPos pos, Fluid fluid) {
-        SoundEvent soundevent = fluid.getFluidType().getSound(SoundActions.BUCKET_EMPTY);
+        SoundEvent soundevent = FluidSoundHelper.bucketEmpty(fluid);
         if (soundevent != null) {
             world.playSound(null, pos, soundevent, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
     }
 
     private void playFillSound(Level world, BlockPos pos, Fluid fluid) {
-        SoundEvent soundEvent = fluid.getFluidType().getSound(SoundActions.BUCKET_FILL);
+        SoundEvent soundEvent = FluidSoundHelper.bucketFill(fluid);
         if (soundEvent != null) {
             world.playSound(null, pos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
     }
 
     private void playEvaporationEffects(Level world, BlockPos pos, Fluid fluid) {
-        SoundEvent soundEvent = fluid.getFluidType().getSound(SoundActions.FLUID_VAPORIZE);
+        SoundEvent soundEvent = FluidSoundHelper.vaporize(fluid);
         if (soundEvent != null) {
             world.playSound(null, pos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
         }

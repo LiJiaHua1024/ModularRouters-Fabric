@@ -44,9 +44,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.network.PacketDistributor;
+import me.desht.modularrouters.porting.items.ItemHandlerHelper;
+import me.desht.modularrouters.porting.items.ItemStackHandler;
+import me.desht.modularrouters.porting.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -81,11 +81,6 @@ public class ModularRouterBlock extends CamouflageableBlock implements EntityBlo
     @Override
     public VoxelShape getUncamouflagedShape(BlockState state, BlockGetter reader, BlockPos pos, CollisionContext ctx) {
         return Shapes.block();
-    }
-
-    @Override
-    public boolean shouldDisplayFluidOverlay(BlockState state, BlockAndTintGetter world, BlockPos pos, FluidState fluidState) {
-        return true;
     }
 
     @Override
@@ -178,7 +173,7 @@ public class ModularRouterBlock extends CamouflageableBlock implements EntityBlo
                     // TODO combine into one packet?
                     PacketDistributor.sendToPlayer(sp, RouterSettingsMessage.forRouter(router));
                     PacketDistributor.sendToPlayer(sp, RouterUpgradesSyncMessage.forRouter(router));
-                    sp.openMenu(router, pos);
+                    sp.openMenu(router);
                 } else if (!router.isPermitted(player) && world.isClientSide) {
                     player.displayClientMessage(xlate("modularrouters.chatText.security.accessDenied").withStyle(ChatFormatting.RED), false);
                     player.playSound(ModSounds.ERROR.get(), 1.0f, 1.0f);
@@ -218,18 +213,16 @@ public class ModularRouterBlock extends CamouflageableBlock implements EntityBlo
         });
     }
 
-    @Override
-    public boolean canEntityDestroy(BlockState state, BlockGetter world, BlockPos pos, Entity entity) {
+    public boolean canRouterBeDestroyedByEntity(BlockGetter world, BlockPos pos) {
         return world.getBlockEntity(pos, ModBlockEntities.MODULAR_ROUTER.get())
-                .map(router -> router.getUpgradeCount(ModItems.BLAST_UPGRADE.get()) <= 0 && super.canEntityDestroy(state, world, pos, entity))
+                .map(router -> router.getUpgradeCount(ModItems.BLAST_UPGRADE.get()) <= 0)
                 .orElse(true);
     }
 
-    @Override
-    public float getExplosionResistance(BlockState state, BlockGetter world, BlockPos pos, Explosion explosion) {
+    public float getRouterExplosionResistance(BlockGetter world, BlockPos pos) {
         return world.getBlockEntity(pos, ModBlockEntities.MODULAR_ROUTER.get())
-                .map(router -> router.getUpgradeCount(ModItems.BLAST_UPGRADE.get()) > 0 ? 20000f : explosionResistance)
-                .orElse(0f);
+                .map(router -> router.getUpgradeCount(ModItems.BLAST_UPGRADE.get()) > 0 ? 20000f : getExplosionResistance())
+                .orElse(getExplosionResistance());
     }
 
     @Nullable

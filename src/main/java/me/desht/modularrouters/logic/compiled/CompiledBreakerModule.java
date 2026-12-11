@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
 
 import javax.annotation.Nonnull;
 
@@ -30,7 +30,7 @@ public class CompiledBreakerModule extends CompiledModule {
     public CompiledBreakerModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 
-        settings = stack.getOrDefault(ModDataComponents.BREAKER_SETTINGS, BreakerSettings.DEFAULT);
+        settings = stack.getOrDefault(ModDataComponents.BREAKER_SETTINGS.get(), BreakerSettings.DEFAULT);
         pickaxe = stack.getItem() instanceof IPickaxeUser p ? p.getPickaxe(stack) : ItemStack.EMPTY;
     }
 

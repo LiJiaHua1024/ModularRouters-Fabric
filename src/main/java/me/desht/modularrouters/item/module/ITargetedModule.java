@@ -14,7 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.NeoForge;
+import me.desht.modularrouters.porting.common.NeoForge;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.Collection;
@@ -64,7 +64,7 @@ public interface ITargetedModule {
         Set<ModuleTarget> result = Sets.newHashSet();
 
         boolean update = false;
-        var targets = stack.getOrDefault(ModDataComponents.MODULE_TARGET_LIST, ModuleTargetList.EMPTY).targets();
+        var targets = stack.getOrDefault(ModDataComponents.MODULE_TARGET_LIST.get(), ModuleTargetList.EMPTY).targets();
         for (int i = 0; i < targets.size() && result.size() < max; i++) {
             var target = targets.get(i);
             if (checkBlockName) {
@@ -90,7 +90,7 @@ public interface ITargetedModule {
      * @param targets the new targets
      */
     static void setTargets(ItemStack stack, Collection<ModuleTarget> targets) {
-        stack.set(ModDataComponents.MODULE_TARGET_LIST, new ModuleTargetList(List.copyOf(targets)));
+        stack.set(ModDataComponents.MODULE_TARGET_LIST.get(), new ModuleTargetList(List.copyOf(targets)));
     }
 
     /**

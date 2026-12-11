@@ -30,7 +30,7 @@ public class PlayerModule extends ModuleItem implements IPlayerOwned {
 
     public PlayerModule() {
         super(ModItems.moduleProps()
-                        .component(ModDataComponents.PLAYER_SETTINGS, PlayerSettings.DEFAULT),
+                        .component(ModDataComponents.PLAYER_SETTINGS.get(), PlayerSettings.DEFAULT),
                 CompiledPlayerModule::new);
     }
 
@@ -38,8 +38,8 @@ public class PlayerModule extends ModuleItem implements IPlayerOwned {
     public void addSettingsInformation(ItemStack stack, List<Component> list) {
         super.addSettingsInformation(stack, list);
 
-        PlayerSettings settings = stack.getOrDefault(ModDataComponents.PLAYER_SETTINGS, PlayerSettings.DEFAULT);
-        ResolvableProfile profile = stack.get(ModDataComponents.OWNER);
+        PlayerSettings settings = stack.getOrDefault(ModDataComponents.PLAYER_SETTINGS.get(), PlayerSettings.DEFAULT);
+        ResolvableProfile profile = stack.get(ModDataComponents.OWNER.get());
 
         String owner = profile == null ? "-" : profile.gameProfile().getName();
         list.add(xlate("modularrouters.itemText.security.owner", colorText(owner, ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));

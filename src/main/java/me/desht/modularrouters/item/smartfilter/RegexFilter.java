@@ -16,7 +16,7 @@ public class RegexFilter extends SmartFilterItem {
 
     public RegexFilter() {
         super(ModItems.defaultProps()
-                .component(ModDataComponents.FILTER_STRINGS, List.of()));
+                .component(ModDataComponents.FILTER_STRINGS.get(), List.of()));
     }
 
     @Override
@@ -25,11 +25,11 @@ public class RegexFilter extends SmartFilterItem {
     }
 
     public static List<String> getRegexList(ItemStack filterStack) {
-        return filterStack.getOrDefault(ModDataComponents.FILTER_STRINGS, List.of());
+        return filterStack.getOrDefault(ModDataComponents.FILTER_STRINGS.get(), List.of());
     }
 
     public static void setRegexList(ItemStack filterStack, List<String> regexList) {
-        filterStack.set(ModDataComponents.FILTER_STRINGS, regexList);
+        filterStack.set(ModDataComponents.FILTER_STRINGS.get(), regexList);
     }
 
     @Override

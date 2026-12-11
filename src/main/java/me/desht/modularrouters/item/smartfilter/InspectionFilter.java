@@ -19,7 +19,7 @@ public class InspectionFilter extends SmartFilterItem {
 
     public InspectionFilter() {
         super(ModItems.defaultProps()
-                .component(ModDataComponents.COMPARISON_LIST, ComparisonList.DEFAULT)
+                .component(ModDataComponents.COMPARISON_LIST.get(), ComparisonList.DEFAULT)
         );
     }
 

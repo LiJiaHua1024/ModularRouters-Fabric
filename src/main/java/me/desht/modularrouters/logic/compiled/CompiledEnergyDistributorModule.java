@@ -6,7 +6,7 @@ import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.logic.ModuleTarget;
 import me.desht.modularrouters.util.BeamData;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import me.desht.modularrouters.porting.energy.IEnergyStorage;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -18,7 +18,7 @@ public class CompiledEnergyDistributorModule extends CompiledModule {
     public CompiledEnergyDistributorModule(@Nullable ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 
-        settings = stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS, CompiledDistributorModule.DistributorSettings.DEFAULT);
+        settings = stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), CompiledDistributorModule.DistributorSettings.DEFAULT);
     }
 
     @Override

@@ -13,13 +13,13 @@ public interface IPickaxeUser {
     ItemContainerContents DEFAULT_PICK = ItemContainerContents.fromItems(List.of(new ItemStack(Items.STONE_PICKAXE)));
 
     default ItemStack getPickaxe(ItemStack moduleStack) {
-        return moduleStack.getOrDefault(ModDataComponents.PICKAXE, DEFAULT_PICK)
+        return moduleStack.getOrDefault(ModDataComponents.PICKAXE.get(), DEFAULT_PICK)
                 .copyOne();
     }
 
     default ItemStack setPickaxe(ItemStack moduleStack, ItemStack pickaxeStack) {
         pickaxeStack.set(DataComponents.UNBREAKABLE, new Unbreakable(false));
-        moduleStack.set(ModDataComponents.PICKAXE, ItemContainerContents.fromItems(List.of(pickaxeStack)));
+        moduleStack.set(ModDataComponents.PICKAXE.get(), ItemContainerContents.fromItems(List.of(pickaxeStack)));
         return moduleStack;
     }
 }

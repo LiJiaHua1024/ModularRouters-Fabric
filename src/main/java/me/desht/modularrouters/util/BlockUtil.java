@@ -13,15 +13,11 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 
 import java.util.List;
 import java.util.Map;
@@ -68,10 +64,7 @@ public class BlockUtil {
     public static boolean tryPlaceBlock(ModularRouterBlockEntity router, BlockState newState, Level world, BlockPos pos) {
         if (!(world instanceof ServerLevel) || !world.getBlockState(pos).canBeReplaced()) return false;
 
-        BlockSnapshot snap = BlockSnapshot.create(world.dimension(), world, pos);
-        BlockEvent.EntityPlaceEvent event = new CustomEntityPlaceEvent(snap, Blocks.AIR.defaultBlockState(), router.getFakePlayer(), newState);
-        NeoForge.EVENT_BUS.post(event);
-        return !event.isCanceled() && world.setBlockAndUpdate(pos, newState);
+        return world.setBlockAndUpdate(pos, newState);
     }
 
     /**
@@ -111,8 +104,15 @@ public class BlockUtil {
             return false;
         }
 
-        // See also MiscEventHandler#onBlockDrops for handling of dropped items
-        return (allDrops.isEmpty() || !groups.get(true).isEmpty()) && fakePlayer.gameMode.destroyBlock(pos);
+        if (allDrops.isEmpty() || !groups.get(true).isEmpty()) {
+            RouterDropCapture.start((me.desht.modularrouters.util.fake_player.RouterFakePlayer) fakePlayer);
+            try {
+                return fakePlayer.gameMode.destroyBlock(pos);
+            } finally {
+                RouterDropCapture.stop();
+            }
+        }
+        return false;
     }
 
     public static String getBlockName(Level w, BlockPos pos) {

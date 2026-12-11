@@ -9,7 +9,7 @@ import me.desht.modularrouters.logic.filter.Filter;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.neoforged.neoforge.items.IItemHandler;
+import me.desht.modularrouters.porting.items.IItemHandler;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -116,7 +116,6 @@ public abstract class BaseModuleHandler extends GhostItemHandler {
                     var h = new ModuleFilterHandler(moduleStack, router);
                     h.setStackInSlot(filterSlot, getHolderStack());
                     h.save();
-                    ModularRouters.LOGGER.info("saved!");
                 }
             }
         }

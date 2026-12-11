@@ -8,8 +8,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
+import me.desht.modularrouters.porting.network.handling.IPayloadContext;
 
 /**
  * Received on: SERVER
@@ -61,21 +61,21 @@ public record OpenGuiMessage(OpenGuiOp op, MFLocator locator) implements CustomP
             case ROUTER ->
                 // item router GUI
                     locator.getRouter(player.getCommandSenderWorld())
-                            .ifPresent(router -> player.openMenu(router, locator.routerPos()));
+                            .ifPresent(router -> player.openMenu(router));
             case MODULE_HELD ->
                 // module held in player's hand
-                    player.openMenu(new ModuleItem.ModuleMenuProvider(player, locator), locator::toNetwork);
+                    player.openMenu(new ModuleItem.ModuleMenuProvider(player, locator));
             case MODULE_INSTALLED ->
                 // module installed in a router
                     locator.getRouter(player.getCommandSenderWorld())
-                            .ifPresent(router -> player.openMenu(new ModuleItem.ModuleMenuProvider(player, locator), locator::toNetwork));
+                            .ifPresent(router -> player.openMenu(new ModuleItem.ModuleMenuProvider(player, locator)));
             case FILTER_HELD ->
                 // filter is in a module in player's hand
-                    player.openMenu(new SmartFilterItem.FilterMenuProvider(player, locator), locator::toNetwork);
+                    player.openMenu(new SmartFilterItem.FilterMenuProvider(player, locator));
             case FILTER_INSTALLED ->
                 // filter is in a module in a router
                     locator.getRouter(player.getCommandSenderWorld())
-                            .ifPresent(router -> player.openMenu(new SmartFilterItem.FilterMenuProvider(player, locator), locator::toNetwork));
+                            .ifPresent(router -> player.openMenu(new SmartFilterItem.FilterMenuProvider(player, locator)));
         }
     }
 

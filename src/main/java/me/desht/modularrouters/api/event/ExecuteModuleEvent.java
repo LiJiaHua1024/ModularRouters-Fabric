@@ -2,8 +2,8 @@ package me.desht.modularrouters.api.event;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.logic.compiled.CompiledModule;
-import net.neoforged.bus.api.Event;
-import net.neoforged.bus.api.ICancellableEvent;
+import me.desht.modularrouters.porting.bus.Event;
+import me.desht.modularrouters.porting.bus.ICancellableEvent;
 
 /**
  * Called when a router {@link me.desht.modularrouters.logic.compiled.CompiledModule#execute(ModularRouterBlockEntity) executes} a module.

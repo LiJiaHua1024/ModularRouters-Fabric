@@ -34,3 +34,9 @@ mcmodsrepo
 **/.cache
 
 repo/
+# verification-generated binaries and logs
+verification/logs/
+verification/upstream/
+verification/ecosystem-mods/
+verification/client_automation_status.txt
+verification/registry_diff.json

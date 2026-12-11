@@ -21,14 +21,14 @@ public class ActivatorModule extends ModuleItem implements IRangedModule {
     private static final TintColor TINT_COLOR = new TintColor(255, 255, 195);
 
     public ActivatorModule() {
-        super(ModItems.moduleProps().component(ModDataComponents.ACTIVATOR_SETTINGS, ActivatorSettings.DEFAULT), CompiledActivatorModule::new);
+        super(ModItems.moduleProps().component(ModDataComponents.ACTIVATOR_SETTINGS.get(), ActivatorSettings.DEFAULT), CompiledActivatorModule::new);
     }
 
     @Override
     public void addSettingsInformation(ItemStack stack, List<Component> list) {
         super.addSettingsInformation(stack, list);
 
-        ActivatorSettings settings = stack.getOrDefault(ModDataComponents.ACTIVATOR_SETTINGS, ActivatorSettings.DEFAULT);
+        ActivatorSettings settings = stack.getOrDefault(ModDataComponents.ACTIVATOR_SETTINGS.get(), ActivatorSettings.DEFAULT);
         list.add(xlate("modularrouters.guiText.tooltip.activator.action").append(": ")
                 .withStyle(ChatFormatting.YELLOW)
                 .append(xlate(settings.actionType().getTranslationKey()).withStyle(ChatFormatting.AQUA)));
@@ -48,7 +48,7 @@ public class ActivatorModule extends ModuleItem implements IRangedModule {
 
     @Override
     public int getEnergyCost(ItemStack stack) {
-        ActivatorSettings settings = stack.get(ModDataComponents.ACTIVATOR_SETTINGS);
+        ActivatorSettings settings = stack.get(ModDataComponents.ACTIVATOR_SETTINGS.get());
         return settings.actionType() == CompiledActivatorModule.ActionType.ATTACK_ENTITY ?
                 ConfigHolder.common.energyCosts.activatorModuleEnergyCostAttack.get() :
                 ConfigHolder.common.energyCosts.activatorModuleEnergyCost.get();

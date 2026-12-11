@@ -10,14 +10,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.neoforge.client.model.data.ModelData;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -41,17 +39,9 @@ public class TemplateFrameBlockEntity extends BlockEntity implements ICamouflage
 
     public void setCamouflage(BlockState camouflage) {
         this.camouflage = camouflage;
-        requestModelDataUpdate();
         setChanged();
     }
 
-    @Nonnull
-    @Override
-    public ModelData getModelData() {
-        return ModelData.builder()
-                .with(CamouflageableBlock.CAMOUFLAGE_STATE, camouflage)
-                .build();
-    }
 
     @Override
     public boolean extendedMimic() {
@@ -76,30 +66,6 @@ public class TemplateFrameBlockEntity extends BlockEntity implements ICamouflage
         compound.putBoolean(NBT_MIMIC, extendedMimic);
         if (camouflage != null) {
             compound.put(NBT_CAMO_NAME, NbtUtils.writeBlockState(camouflage));
-        }
-    }
-
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider provider) {
-        if (pkt.getTag() != null) {
-            camouflage = getCamoStateFromNBT(pkt.getTag(), provider);
-            extendedMimic = pkt.getTag().getBoolean("Mimic");
-            if (camouflage != null && extendedMimic && camouflage.getLightEmission(getLevel(), getBlockPos()) > 0) {
-                Objects.requireNonNull(getLevel()).getChunkSource().getLightEngine().checkBlock(worldPosition);
-            }
-        }
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
-        super.handleUpdateTag(tag, provider);
-
-        camouflage = getCamoStateFromNBT(tag, provider);
-        extendedMimic = tag.getBoolean("Mimic");
-        if (camouflage != null && extendedMimic && camouflage.getLightEmission(getLevel(), getBlockPos()) > 0) {
-            // this needs to be deferred a tick because the chunk isn't fully loaded,
-            // so any attempt to relight will be ignored
-            Scheduler.client().schedule(() -> Objects.requireNonNull(getLevel()).getChunkSource().getLightEngine().checkBlock(worldPosition), 1L);
         }
     }
 

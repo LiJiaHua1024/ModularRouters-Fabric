@@ -25,7 +25,7 @@ public class ExtruderModule2 extends ModuleItem implements IRangedModule {
 
     public ExtruderModule2() {
         super(ModItems.moduleProps()
-                        .component(ModDataComponents.EXTRUDER2_TEMPLATE, ItemContainerContents.EMPTY),
+                        .component(ModDataComponents.EXTRUDER2_TEMPLATE.get(), ItemContainerContents.EMPTY),
                 CompiledExtruderModule2::new);
     }
 

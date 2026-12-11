@@ -21,15 +21,15 @@ public class ModFilter extends SmartFilterItem {
 
     public ModFilter() {
         super(ModItems.defaultProps()
-                .component(ModDataComponents.FILTER_STRINGS, List.of()));
+                .component(ModDataComponents.FILTER_STRINGS.get(), List.of()));
     }
 
     public static List<String> getModList(ItemStack filterStack) {
-        return filterStack.getOrDefault(ModDataComponents.FILTER_STRINGS, List.of());
+        return filterStack.getOrDefault(ModDataComponents.FILTER_STRINGS.get(), List.of());
     }
 
     public static void setModList(ItemStack filterStack, List<String> mods) {
-        filterStack.set(ModDataComponents.FILTER_STRINGS, mods);
+        filterStack.set(ModDataComponents.FILTER_STRINGS.get(), mods);
     }
 
     @Override

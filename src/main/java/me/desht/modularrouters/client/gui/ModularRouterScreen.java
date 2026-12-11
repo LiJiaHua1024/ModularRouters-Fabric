@@ -28,8 +28,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.network.PacketDistributor;
+import me.desht.modularrouters.porting.capabilities.Capabilities;
+import me.desht.modularrouters.porting.network.PacketDistributor;
 
 import java.util.List;
 
@@ -107,7 +107,7 @@ public class ModularRouterScreen extends AbstractContainerScreen<RouterMenu> imp
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        return ModularRoutersClient.keybindConfigure.getKey().getValue() == keyCode ? handleModuleConfig() : super.keyPressed(keyCode, scanCode, modifiers);
+        return ModularRoutersClient.keybindConfigure.key.getValue() == keyCode ? handleModuleConfig() : super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -130,14 +130,14 @@ public class ModularRouterScreen extends AbstractContainerScreen<RouterMenu> imp
         boolean hasEnergyUpgrade = menu.getRouter().getEnergyCapacity() > 0;
         energyWidget.visible = hasEnergyUpgrade;
         energyDirButton.visible = hasEnergyUpgrade
-                && getMenu().getSlot(RouterMenu.TE_FIRST_SLOT).getItem().getCapability(Capabilities.EnergyStorage.ITEM) != null;
+                && Capabilities.findItem(getMenu().getSlot(RouterMenu.TE_FIRST_SLOT).getItem(), Capabilities.EnergyStorage.ITEM) != null;
 
         energyWarning.setX(hasEnergyUpgrade ? leftPos - 22 : leftPos + 4);
         energyWarning.tick();
     }
 
     private boolean handleModuleConfig() {
-        Slot slot = getSlotUnderMouse();
+        Slot slot = hoveredSlot;
         if (slot == null || !(slot.getItem().getItem() instanceof ModuleItem) || slot.index < MODULE_START || slot.index > MODULE_END) {
             return false;
         }

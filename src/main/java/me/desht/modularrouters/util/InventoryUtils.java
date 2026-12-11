@@ -7,9 +7,9 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import me.desht.modularrouters.porting.capabilities.Capabilities;
+import me.desht.modularrouters.porting.items.IItemHandler;
+import me.desht.modularrouters.porting.items.ItemHandlerHelper;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
@@ -40,7 +40,7 @@ public class InventoryUtils {
     }
 
     public static Optional<IItemHandler> getInventory(Level world, BlockPos pos, @Nullable Direction side) {
-        return Optional.ofNullable(world.getCapability(Capabilities.ItemHandler.BLOCK, pos, side));
+        return Optional.ofNullable(Capabilities.findBlock(world, Capabilities.ItemHandler.BLOCK, pos, side));
     }
 
     /**

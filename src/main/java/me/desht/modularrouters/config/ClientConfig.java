@@ -1,7 +1,7 @@
 package me.desht.modularrouters.config;
 
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import me.desht.modularrouters.porting.config.ModConfigSpec;
 
 public class ClientConfig {
     public static class Misc {

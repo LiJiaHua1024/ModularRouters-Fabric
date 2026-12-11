@@ -1,6 +1,6 @@
 package me.desht.modularrouters.config;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import me.desht.modularrouters.porting.config.ModConfigSpec;
 
 import java.util.ArrayList;
 import java.util.List;

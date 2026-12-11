@@ -14,12 +14,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.BlockCapability;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
+import me.desht.modularrouters.porting.capabilities.BlockCapability;
+import me.desht.modularrouters.porting.capabilities.BlockCapabilityCache;
+import me.desht.modularrouters.porting.capabilities.Capabilities;
+import me.desht.modularrouters.porting.energy.IEnergyStorage;
+import me.desht.modularrouters.porting.fluids.capability.IFluidHandler;
+import me.desht.modularrouters.porting.items.IItemHandler;
 
 import javax.annotation.Nullable;
 import java.util.IdentityHashMap;
@@ -85,7 +85,7 @@ public class ModuleTarget {
      */
     public boolean hasItemHandler(Level level) {
         return level.dimension().location().equals(gPos.dimension().location())
-                && level.getCapability(Capabilities.ItemHandler.BLOCK, gPos.pos(), face) != null;
+                && Capabilities.findBlock(level, Capabilities.ItemHandler.BLOCK, gPos.pos(), face) != null;
     }
 
     /**

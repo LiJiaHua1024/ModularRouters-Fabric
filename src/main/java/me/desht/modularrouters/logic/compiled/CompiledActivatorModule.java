@@ -37,8 +37,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
 
 import javax.annotation.Nonnull;
 import java.util.*;
@@ -62,7 +62,7 @@ public class CompiledActivatorModule extends CompiledModule {
     public CompiledActivatorModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 
-        settings = stack.getOrDefault(ModDataComponents.ACTIVATOR_SETTINGS, ActivatorSettings.DEFAULT);
+        settings = stack.getOrDefault(ModDataComponents.ACTIVATOR_SETTINGS.get(), ActivatorSettings.DEFAULT);
     }
 
     @Override

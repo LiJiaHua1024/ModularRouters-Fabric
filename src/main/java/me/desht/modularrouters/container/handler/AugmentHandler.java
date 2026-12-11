@@ -7,7 +7,7 @@ import me.desht.modularrouters.item.augment.AugmentItem;
 import me.desht.modularrouters.item.module.ModuleItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import me.desht.modularrouters.porting.items.ItemStackHandler;
 import org.apache.commons.lang3.Validate;
 
 import javax.annotation.Nonnull;
@@ -24,7 +24,7 @@ public class AugmentHandler extends ItemStackHandler {
 
         this.holderStack = holderStack;
 
-        var augmentStacks = holderStack.getOrDefault(ModDataComponents.AUGMENTS, ItemContainerContents.EMPTY).stream()
+        var augmentStacks = holderStack.getOrDefault(ModDataComponents.AUGMENTS.get(), ItemContainerContents.EMPTY).stream()
                 .limit(AugmentItem.SLOTS)
                 .toList();
         for (int i = 0; i < AugmentItem.SLOTS && i < augmentStacks.size(); i++) {
@@ -65,7 +65,7 @@ public class AugmentHandler extends ItemStackHandler {
     }
 
     private void save() {
-        holderStack.set(ModDataComponents.AUGMENTS, ItemContainerContents.fromItems(stacks));
+        holderStack.set(ModDataComponents.AUGMENTS.get(), ItemContainerContents.fromItems(stacks));
 
         if (router != null) {
             router.recompileNeeded(RecompileFlag.MODULES);

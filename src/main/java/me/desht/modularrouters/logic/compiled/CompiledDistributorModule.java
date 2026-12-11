@@ -18,8 +18,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
+import me.desht.modularrouters.porting.items.ItemHandlerHelper;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
 
 import javax.annotation.Nonnull;
 import java.util.Comparator;
@@ -33,7 +33,7 @@ public class CompiledDistributorModule extends CompiledSenderModule2 {
     public CompiledDistributorModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 
-        settings = stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS, DistributorSettings.DEFAULT);
+        settings = stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), DistributorSettings.DEFAULT);
         nextTarget = settings.strategy == DistributionStrategy.FURTHEST_FIRST ? getTargets().size() - 1 : 0;
     }
 

@@ -8,7 +8,7 @@ import me.desht.modularrouters.recipe.ResetModuleRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import me.desht.modularrouters.porting.registries.DeferredRegister;
 
 import java.util.function.Supplier;
 

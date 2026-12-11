@@ -3,7 +3,7 @@ package me.desht.modularrouters.api.event;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.DataSlot;
-import net.neoforged.bus.api.Event;
+import me.desht.modularrouters.porting.bus.Event;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.Collections;

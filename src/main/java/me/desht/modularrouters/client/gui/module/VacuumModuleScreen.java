@@ -34,7 +34,7 @@ public class VacuumModuleScreen extends ModuleScreen {
     public void init() {
         super.init();
 
-        VacuumSettings settings = moduleItemStack.getOrDefault(ModDataComponents.VACUUM_SETTINGS, VacuumSettings.DEFAULT);
+        VacuumSettings settings = moduleItemStack.getOrDefault(ModDataComponents.VACUUM_SETTINGS.get(), VacuumSettings.DEFAULT);
 
         ItemStack[] icons = Arrays.stream(XPCollectionType.values()).map(XPCollectionType::getIcon).toArray(ItemStack[]::new);
         addRenderableWidget(xpb = new XPTypeButton(leftPos + 127, topPos + 30, 20, 20, false, icons, settings.collectionType()));

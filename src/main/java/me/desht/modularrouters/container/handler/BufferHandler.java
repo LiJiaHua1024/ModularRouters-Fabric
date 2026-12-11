@@ -3,11 +3,11 @@ package me.desht.modularrouters.container.handler;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.core.ModBlocks;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.ItemCapability;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import me.desht.modularrouters.porting.capabilities.Capabilities;
+import me.desht.modularrouters.porting.capabilities.ItemCapability;
+import me.desht.modularrouters.porting.energy.IEnergyStorage;
+import me.desht.modularrouters.porting.fluids.capability.IFluidHandlerItem;
+import me.desht.modularrouters.porting.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.IdentityHashMap;
@@ -40,8 +40,6 @@ public class BufferHandler extends ItemStackHandler {
             capabilityCache.replaceAll((cap, old) -> revalidate(stack, (ItemCapability) cap, old, modified));
 
             if (modified.get()) {
-                router.invalidateCapabilities();
-
                 // in case any pipes/cables need to connect/disconnect
                 router.nonNullLevel().updateNeighborsAt(router.getBlockPos(), ModBlocks.MODULAR_ROUTER.get());
             }
@@ -51,7 +49,7 @@ public class BufferHandler extends ItemStackHandler {
     }
 
     private <T> T revalidate(ItemStack stack, ItemCapability<T, Void> cap, T old, AtomicBoolean modified) {
-        var newVal = maskNull(stack.getCapability(cap));
+        var newVal = maskNull(Capabilities.findItemInHandler(this, 0, cap));
         if (newVal != old) {
             modified.compareAndSet(false, true);
         }
@@ -71,7 +69,7 @@ public class BufferHandler extends ItemStackHandler {
     public <T> T getCapability(ItemCapability<T, Void> cap) {
         var cached = capabilityCache.get(cap);
         if (cached == null) {
-            cached = maskNull(getStackInSlot(0).getCapability(cap));
+            cached = maskNull(Capabilities.findItemInHandler(this, 0, cap));
             capabilityCache.put(cap, cached);
         }
         return cached == NULL ? null : (T)cached;

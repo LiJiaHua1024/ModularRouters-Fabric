@@ -1,33 +1,51 @@
 package me.desht.modularrouters.network;
 
-import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.network.messages.*;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import me.desht.modularrouters.porting.network.handling.IPayloadContext;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 public class NetworkHandler {
-    private static final String NETWORK_VERSION = "1.0";
+    public static void register() {
+        registerClientboundType(GuiSyncMessage.TYPE, GuiSyncMessage.STREAM_CODEC);
+        registerClientboundType(ItemBeamMessage.TYPE, ItemBeamMessage.STREAM_CODEC);
+        registerClientboundType(PushEntityMessage.TYPE, PushEntityMessage.STREAM_CODEC);
+        registerClientboundType(RouterUpgradesSyncMessage.TYPE, RouterUpgradesSyncMessage.STREAM_CODEC);
+        registerClientboundType(RouterSettingsMessage.TYPE, RouterSettingsMessage.STREAM_CODEC);
 
-    public static void register(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar(ModularRouters.MODID)
-                .versioned(NETWORK_VERSION);
+        registerServerbound(FilterUpdateMessage.TYPE, FilterUpdateMessage.STREAM_CODEC);
+        registerServerbound(BulkFilterUpdateMessage.TYPE, BulkFilterUpdateMessage.STREAM_CODEC);
+        registerServerbound(ModuleFilterMessage.TYPE, ModuleFilterMessage.STREAM_CODEC);
+        registerServerbound(ModuleSettingsMessage.TYPE, ModuleSettingsMessage.STREAM_CODEC);
+        registerServerbound(OpenGuiMessage.TYPE, OpenGuiMessage.STREAM_CODEC);
+        registerServerbound(SyncUpgradeSettingsMessage.TYPE, SyncUpgradeSettingsMessage.STREAM_CODEC);
+        registerServerbound(ValidateModuleMessage.TYPE, ValidateModuleMessage.STREAM_CODEC);
+        registerServerbound(RouterSettingsMessage.TYPE, RouterSettingsMessage.STREAM_CODEC);
+    }
 
-        // clientbound
-        registrar.playToClient(GuiSyncMessage.TYPE, GuiSyncMessage.STREAM_CODEC, GuiSyncMessage::handleData);
-        registrar.playToClient(ItemBeamMessage.TYPE, ItemBeamMessage.STREAM_CODEC, ItemBeamMessage::handleData);
-        registrar.playToClient(PushEntityMessage.TYPE, PushEntityMessage.STREAM_CODEC, PushEntityMessage::handleData);
-        registrar.playToClient(RouterUpgradesSyncMessage.TYPE, RouterUpgradesSyncMessage.STREAM_CODEC, RouterUpgradesSyncMessage::handleData);
+    private static <T extends CustomPacketPayload> void registerClientboundType(CustomPacketPayload.Type<T> type,
+                                                                                StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
+        PayloadTypeRegistry.playS2C().register(type, codec);
+    }
 
-        // serverbound
-        registrar.playToServer(FilterUpdateMessage.TYPE, FilterUpdateMessage.STREAM_CODEC, FilterUpdateMessage::handleData);
-        registrar.playToServer(BulkFilterUpdateMessage.TYPE, BulkFilterUpdateMessage.STREAM_CODEC, BulkFilterUpdateMessage::handleData);
-        registrar.playToServer(ModuleFilterMessage.TYPE, ModuleFilterMessage.STREAM_CODEC, ModuleFilterMessage::handleData);
-        registrar.playToServer(ModuleSettingsMessage.TYPE, ModuleSettingsMessage.STREAM_CODEC, ModuleSettingsMessage::handleData);
-        registrar.playToServer(OpenGuiMessage.TYPE, OpenGuiMessage.STREAM_CODEC, OpenGuiMessage::handleData);
-        registrar.playToServer(SyncUpgradeSettingsMessage.TYPE, SyncUpgradeSettingsMessage.STREAM_CODEC, SyncUpgradeSettingsMessage::handleData);
-        registrar.playToServer(ValidateModuleMessage.TYPE, ValidateModuleMessage.STREAM_CODEC, ValidateModuleMessage::handleData);
+    private static <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<T> type,
+                                                                            StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
+        PayloadTypeRegistry.playC2S().register(type, codec);
+        ServerPlayNetworking.registerGlobalReceiver(type, (payload, context) ->
+                context.server().execute(() -> dispatchServerbound(payload, IPayloadContext.of(context.player()))));
+    }
 
-        // bidirectional
-        registrar.playBidirectional(RouterSettingsMessage.TYPE, RouterSettingsMessage.STREAM_CODEC, RouterSettingsMessage::handleData);
+    private static void dispatchServerbound(CustomPacketPayload payload, IPayloadContext context) {
+        if (payload instanceof FilterUpdateMessage message) FilterUpdateMessage.handleData(message, context);
+        else if (payload instanceof BulkFilterUpdateMessage message) BulkFilterUpdateMessage.handleData(message, context);
+        else if (payload instanceof ModuleFilterMessage message) ModuleFilterMessage.handleData(message, context);
+        else if (payload instanceof ModuleSettingsMessage message) ModuleSettingsMessage.handleData(message, context);
+        else if (payload instanceof OpenGuiMessage message) OpenGuiMessage.handleData(message, context);
+        else if (payload instanceof SyncUpgradeSettingsMessage message) SyncUpgradeSettingsMessage.handleData(message, context);
+        else if (payload instanceof ValidateModuleMessage message) ValidateModuleMessage.handleData(message, context);
+        else if (payload instanceof RouterSettingsMessage message) RouterSettingsMessage.handleData(message, context);
     }
 }

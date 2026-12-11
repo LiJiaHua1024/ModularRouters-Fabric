@@ -41,7 +41,7 @@ public class PlayerModuleScreen extends ModuleScreen {
     public void init() {
         super.init();
 
-        CompiledPlayerModule.PlayerSettings settings = moduleItemStack.get(ModDataComponents.PLAYER_SETTINGS);
+        CompiledPlayerModule.PlayerSettings settings = moduleItemStack.get(ModDataComponents.PLAYER_SETTINGS.get());
         addRenderableWidget(secButton = new ItemStackCyclerButton<>(leftPos + 169, topPos + 32, 16, 16, true, STACKS, settings.section(), this));
         addRenderableWidget(dirButton = new TransferDirectionButton(leftPos + 148, topPos + 32, settings.direction()));
 

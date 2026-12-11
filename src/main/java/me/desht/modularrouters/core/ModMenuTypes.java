@@ -2,12 +2,16 @@ package me.desht.modularrouters.core;
 
 import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.container.*;
+import me.desht.modularrouters.porting.registries.DeferredRegister;
+import me.desht.modularrouters.util.MFLocator;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.network.IContainerFactory;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
 
@@ -15,40 +19,63 @@ public class ModMenuTypes {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ModularRouters.MODID);
 
     public static final Supplier<MenuType<RouterMenu>> ROUTER_MENU
-            = register("modular_router", RouterMenu::new);
+            = MENUS.register("modular_router", () -> blockPosMenu(RouterMenu::new));
 
     public static final Supplier<MenuType<ModuleMenu>> BASE_MODULE_MENU
-            = register("module_basic", ModuleMenu::new);
+            = MENUS.register("module_basic", () -> locatorMenu(ModuleMenuFactories::createBaseMenu));
     public static final Supplier<MenuType<ModuleMenu>> ACTIVATOR_MENU
-            = register("module_activator", ModuleMenuFactories::createActivatorMenu);
+            = MENUS.register("module_activator", () -> locatorMenu(ModuleMenuFactories::createActivatorMenu));
     public static final Supplier<MenuType<ModuleMenu>> BREAKER_MENU
-            = register("module_breaker", ModuleMenuFactories::createBreakerMenu);
+            = MENUS.register("module_breaker", () -> locatorMenu(ModuleMenuFactories::createBreakerMenu));
     public static final Supplier<MenuType<ModuleMenu>> DETECTOR_MENU
-            = register("module_detector", ModuleMenuFactories::createDetectorMenu);
+            = MENUS.register("module_detector", () -> locatorMenu(ModuleMenuFactories::createDetectorMenu));
     public static final Supplier<MenuType<ModuleMenu>> DISTRIBUTOR_MENU
-            = register("module_distributor", ModuleMenuFactories::createDistributorMenu);
+            = MENUS.register("module_distributor", () -> locatorMenu(ModuleMenuFactories::createDistributorMenu));
     public static final Supplier<MenuType<ModuleMenu>> ENERGY_DISTRIBUTOR_MENU
-            = register("moduleenergy_distributor", ModuleMenuFactories::createEnergyDistributorMenu);
+            = MENUS.register("moduleenergy_distributor", () -> locatorMenu(ModuleMenuFactories::createEnergyDistributorMenu));
     public static final Supplier<MenuType<Extruder2ModuleMenu>> EXTRUDER2_MENU
-            = register("module_extruder_2", ModuleMenuFactories::createExtruder2Menu);
+            = MENUS.register("module_extruder_2", () -> locatorMenu((windowId, inv, locator) -> new Extruder2ModuleMenu(windowId, inv, locator)));
     public static final Supplier<MenuType<ModuleMenu>> FLINGER_MENU
-            = register("module_flinger", ModuleMenuFactories::createFlingerMenu);
+            = MENUS.register("module_flinger", () -> locatorMenu(ModuleMenuFactories::createFlingerMenu));
     public static final Supplier<MenuType<ModuleMenu>> FLUID_MENU
-            = register("module_fluid", ModuleMenuFactories::createFluidMenu);
+            = MENUS.register("module_fluid", () -> locatorMenu(ModuleMenuFactories::createFluidMenu));
     public static final Supplier<MenuType<ModuleMenu>> PLAYER_MENU
-            = register("module_player", ModuleMenuFactories::createPlayerMenu);
+            = MENUS.register("module_player", () -> locatorMenu(ModuleMenuFactories::createPlayerMenu));
     public static final Supplier<MenuType<ModuleMenu>> VACUUM_MENU
-            = register("module_vacuum", ModuleMenuFactories::createVacuumMenu);
+            = MENUS.register("module_vacuum", () -> locatorMenu(ModuleMenuFactories::createVacuumMenu));
 
     public static final Supplier<MenuType<BulkItemFilterMenu>> BULK_FILTER_MENU
-            = register("bulk_item_filter", BulkItemFilterMenu::new);
+            = MENUS.register("bulk_item_filter", () -> locatorMenu(BulkItemFilterMenu::new));
     public static final Supplier<MenuType<ModFilterMenu>> MOD_FILTER_MENU
-            = register("mod_filter", ModFilterMenu::new);
+            = MENUS.register("mod_filter", () -> locatorMenu(ModFilterMenu::new));
     public static final Supplier<MenuType<TagFilterMenu>> TAG_FILTER_MENU
-            = register("tag_filter", TagFilterMenu::new);
+            = MENUS.register("tag_filter", () -> locatorMenu(TagFilterMenu::new));
 
-    private static <C extends AbstractContainerMenu, T extends MenuType<C>> Supplier<T> register(String name, IContainerFactory<? extends C> f) {
-        //noinspection unchecked
-        return MENUS.register(name, () -> (T) IMenuTypeExtension.create(f));
+    private static <C extends AbstractContainerMenu> MenuType<C> locatorMenu(LocatorFactory<C> factory) {
+        return new ExtendedScreenHandlerType<>(factory::create, locatorCodec());
+    }
+
+    private static <C extends AbstractContainerMenu> MenuType<C> blockPosMenu(BlockPosFactory<C> factory) {
+        return new ExtendedScreenHandlerType<>(factory::create, blockPosCodec());
+    }
+
+    @FunctionalInterface
+    private interface LocatorFactory<C extends AbstractContainerMenu> {
+        C create(int windowId, Inventory inv, MFLocator locator);
+    }
+
+    @FunctionalInterface
+    private interface BlockPosFactory<C extends AbstractContainerMenu> {
+        C create(int windowId, Inventory inv, BlockPos pos);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static StreamCodec<RegistryFriendlyByteBuf, MFLocator> locatorCodec() {
+        return (StreamCodec) MFLocator.STREAM_CODEC;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static StreamCodec<RegistryFriendlyByteBuf, BlockPos> blockPosCodec() {
+        return (StreamCodec) BlockPos.STREAM_CODEC;
     }
 }

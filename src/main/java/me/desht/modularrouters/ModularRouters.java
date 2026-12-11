@@ -2,73 +2,79 @@ package me.desht.modularrouters;
 
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.core.*;
-import me.desht.modularrouters.datagen.*;
-import me.desht.modularrouters.integration.IntegrationHandler;
 import me.desht.modularrouters.integration.XPCollection;
 import me.desht.modularrouters.network.NetworkHandler;
 import me.desht.modularrouters.util.ModNameCache;
 import me.desht.modularrouters.util.WildcardedRLMatcher;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.DataGenerator;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
-import net.neoforged.neoforge.data.event.GatherDataEvent;
+import me.desht.modularrouters.verification.VerificationServerSetup;
+import me.desht.modularrouters.util.transfer.RouterFluidStorage;
+import me.desht.modularrouters.porting.items.ItemHandlerContainer;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.concurrent.CompletableFuture;
-
-@Mod(ModularRouters.MODID)
-public class ModularRouters {
+public class ModularRouters implements ModInitializer {
     public static final String MODID = "modularrouters";
     public static final String MODNAME = "Modular Routers";
 
     public static final Logger LOGGER = LogManager.getLogger(MODNAME);
 
     private static WildcardedRLMatcher dimensionBlacklist;
+    private static net.minecraft.server.MinecraftServer currentServer;
 
-    public ModularRouters(ModContainer container, IEventBus modBus) {
-        ConfigHolder.init(container, modBus);
+    @Override
+    public void onInitialize() {
+        ConfigHolder.init();
 
-        modBus.addListener(this::commonSetup);
-        modBus.addListener(this::registerCaps);
-        modBus.addListener(NetworkHandler::register);
+        ModDataComponents.COMPONENTS.register();
+        ModBlocks.BLOCKS.register();
+        ModItems.ITEMS.register();
+        ModBlockEntities.BLOCK_ENTITIES.register();
+        ModMenuTypes.MENUS.register();
+        ModSounds.SOUNDS.register();
+        ModRecipes.RECIPES.register();
+        ModCreativeModeTabs.TABS.register();
 
-        IntegrationHandler.onModConstruction(modBus);
+        NetworkHandler.register();
+        registerCapabilities();
+        VerificationServerSetup.register();
 
-        registerDeferred(modBus);
+        ServerTickEvents.END_WORLD_TICK.register(level -> {
+            me.desht.modularrouters.util.Scheduler.server().tick();
+            if (level.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
+                me.desht.modularrouters.event.TickEventHandler.TickCounter++;
+            }
+        });
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> currentServer = server);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> currentServer = null);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                me.desht.modularrouters.porting.common.NeoForge.EVENT_BUS.post(
+                        new me.desht.modularrouters.porting.event.PlayerEvent.PlayerLoggedInEvent(handler.player)));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                me.desht.modularrouters.porting.common.NeoForge.EVENT_BUS.post(
+                        new me.desht.modularrouters.porting.event.PlayerEvent.PlayerLoggedOutEvent(handler.player)));
+
+        XPCollection.detectXPTypes();
+        ModNameCache.init();
+        LOGGER.info(MODNAME + " (Unofficial Fabric) is loading!");
     }
 
-    private static void registerDeferred(IEventBus modBus) {
-        ModBlocks.BLOCKS.register(modBus);
-        ModItems.ITEMS.register(modBus);
-        ModBlockEntities.BLOCK_ENTITIES.register(modBus);
-        ModMenuTypes.MENUS.register(modBus);
-        ModSounds.SOUNDS.register(modBus);
-        ModRecipes.RECIPES.register(modBus);
-        ModCreativeModeTabs.TABS.register(modBus);
-        ModDataComponents.COMPONENTS.register(modBus);
-    }
+    private static void registerCapabilities() {
+        ItemStorage.SIDED.registerForBlockEntity((router, side) ->
+                InventoryStorage.of(new ItemHandlerContainer(router.getBuffer()), null), ModBlockEntities.MODULAR_ROUTER.get());
 
-    private void registerCaps(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
-                ModBlockEntities.MODULAR_ROUTER.get(),
-                (be, side) -> be.getBuffer());
+        FluidStorage.SIDED.registerForBlockEntity((router, side) ->
+                new RouterFluidStorage(router), ModBlockEntities.MODULAR_ROUTER.get());
 
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,
-                ModBlockEntities.MODULAR_ROUTER.get(),
-                (be, side) -> be.getFluidHandler());
-
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,
-                ModBlockEntities.MODULAR_ROUTER.get(),
-                (be, side) -> be.getEnergyStorage());
+        team.reborn.energy.api.EnergyStorage.SIDED.registerForBlockEntity((router, side) ->
+                router.getEnergyStorage() instanceof team.reborn.energy.api.EnergyStorage fabricEnergy ? fabricEnergy : null,
+                ModBlockEntities.MODULAR_ROUTER.get());
     }
 
     public static WildcardedRLMatcher getDimensionBlacklist() {
@@ -82,33 +88,7 @@ public class ModularRouters {
         dimensionBlacklist = null;
     }
 
-    private void commonSetup(FMLCommonSetupEvent event) {
-        LOGGER.info(MODNAME + " is loading!");
-
-        event.enqueueWork(() -> {
-            IntegrationHandler.onCommonSetup();
-            XPCollection.detectXPTypes();
-            ModNameCache.init();
-        });
-    }
-
-    @EventBusSubscriber
-    public static class DataGenerators {
-        @SubscribeEvent
-        public static void gatherData(GatherDataEvent event) {
-            DataGenerator generator = event.getGenerator();
-            CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
-            ExistingFileHelper existingFileHelper = event.getExistingFileHelper();
-
-            generator.addProvider(event.includeServer(), new ModRecipeProvider(generator, lookupProvider));
-            ModBlockTagsProvider blockTagsProvider = new ModBlockTagsProvider(generator, lookupProvider, existingFileHelper);
-            generator.addProvider(event.includeServer(), blockTagsProvider);
-            generator.addProvider(event.includeServer(), new ModItemTagsProvider(generator, lookupProvider, blockTagsProvider.contentsGetter(), existingFileHelper));
-            generator.addProvider(event.includeServer(), new ModLootTableProvider(generator, lookupProvider));
-            generator.addProvider(event.includeServer(), new ModEntityTypeTagsProvider(generator, lookupProvider, existingFileHelper));
-
-            generator.addProvider(event.includeClient(), new ModBlockStateProvider(generator, existingFileHelper));
-            generator.addProvider(event.includeClient(), new ModItemModelProvider(generator, existingFileHelper));
-        }
+    public static net.minecraft.server.MinecraftServer getCurrentServer() {
+        return currentServer;
     }
 }

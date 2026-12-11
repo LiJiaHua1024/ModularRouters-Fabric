@@ -40,7 +40,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +48,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.InteractionHand;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -63,23 +63,22 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.capabilities.ItemCapability;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.energy.EnergyStorage;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.network.PacketDistributor;
+import me.desht.modularrouters.porting.capabilities.ItemCapability;
+import me.desht.modularrouters.porting.common.NeoForge;
+import me.desht.modularrouters.porting.energy.EnergyStorage;
+import me.desht.modularrouters.porting.energy.IEnergyStorage;
+import me.desht.modularrouters.porting.fluids.capability.IFluidHandlerItem;
+import me.desht.modularrouters.porting.items.IItemHandler;
+import me.desht.modularrouters.porting.items.IItemHandlerModifiable;
+import me.desht.modularrouters.porting.items.ItemStackHandler;
+import me.desht.modularrouters.porting.network.PacketDistributor;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.*;
 import java.util.function.Predicate;
 
-public class ModularRouterBlockEntity extends BlockEntity implements ICamouflageable, MenuProvider {
+public class ModularRouterBlockEntity extends BlockEntity implements ICamouflageable, ExtendedScreenHandlerFactory<BlockPos> {
     public static final GameProfile DEFAULT_FAKEPLAYER_PROFILE = new GameProfile(
             UUID.nameUUIDFromBytes(ModularRouters.MODID.getBytes()),
             "[" + ModularRouters.MODNAME + "]"
@@ -193,20 +192,8 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     }
 
     @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider provider) {
-        super.handleUpdateTag(tag, provider);
-
-        processClientSync(tag, provider);
-    }
-
-    @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider provider) {
-        processClientSync(pkt.getTag(), provider);
     }
 
     public void setOwner(Player player) {
@@ -229,6 +216,10 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     @Override
     public void loadAdditional(CompoundTag nbt, HolderLookup.Provider provider) {
         super.loadAdditional(nbt, provider);
+
+        if (nbt.contains(CamouflageUpgrade.NBT_STATE_NAME) || nbt.contains(NBT_ENERGY_UPGRADES)) {
+            processClientSync(nbt, provider);
+        }
 
         bufferHandler.deserializeNBT(provider, nbt.getCompound(NBT_BUFFER));
         modulesHandler.deserializeNBT(provider, nbt.getCompound(NBT_MODULES));
@@ -280,18 +271,18 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
 
-        redstoneBehaviour = input.getOrDefault(ModDataComponents.REDSTONE_BEHAVIOUR, RedstoneBehaviour.ALWAYS);
-        modulesHandler.fillFrom(input.getOrDefault(ModDataComponents.SAVED_MODULES, ItemContainerContents.EMPTY));
-        upgradesHandler.fillFrom(input.getOrDefault(ModDataComponents.SAVED_UPGRADES, ItemContainerContents.EMPTY));
+        redstoneBehaviour = input.getOrDefault(ModDataComponents.REDSTONE_BEHAVIOUR.get(), RedstoneBehaviour.ALWAYS);
+        modulesHandler.fillFrom(input.getOrDefault(ModDataComponents.SAVED_MODULES.get(), ItemContainerContents.EMPTY));
+        upgradesHandler.fillFrom(input.getOrDefault(ModDataComponents.SAVED_UPGRADES.get(), ItemContainerContents.EMPTY));
     }
 
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
 
-        builder.set(ModDataComponents.REDSTONE_BEHAVIOUR, redstoneBehaviour);
-        builder.set(ModDataComponents.SAVED_MODULES, modulesHandler.asContainerContents());
-        builder.set(ModDataComponents.SAVED_UPGRADES, upgradesHandler.asContainerContents());
+        builder.set(ModDataComponents.REDSTONE_BEHAVIOUR.get(), redstoneBehaviour);
+        builder.set(ModDataComponents.SAVED_MODULES.get(), modulesHandler.asContainerContents());
+        builder.set(ModDataComponents.SAVED_UPGRADES.get(), upgradesHandler.asContainerContents());
     }
 
     private boolean hasItems(IItemHandler handler) {
@@ -521,17 +512,8 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         if (!level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
         } else if (renderUpdate) {
-            requestModelDataUpdate();
             level.setBlocksDirty(worldPosition, Blocks.AIR.defaultBlockState(), getBlockState());
         }
-    }
-
-    @Nonnull
-    @Override
-    public ModelData getModelData() {
-        return ModelData.builder()
-                .with(CamouflageableBlock.CAMOUFLAGE_STATE, camouflage)
-                .build();
     }
 
     public boolean caresAboutItemAttributes() {
@@ -628,6 +610,10 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
     public void setTunedSyncValue(int newValue) {
         tunedSyncValue = newValue;
+    }
+
+    public int getTunedSyncValue() {
+        return tunedSyncValue;
     }
 
     private int calculateSyncCounter() {
@@ -899,6 +885,11 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
     @Nullable
     @Override
+    public BlockPos getScreenOpeningData(net.minecraft.server.level.ServerPlayer player) {
+        return getBlockPos();
+    }
+
+    @Override
     public AbstractContainerMenu createMenu(int windowId, Inventory playerInventory, Player playerEntity) {
         return new RouterMenu(windowId, playerInventory, this.getBlockPos());
     }
@@ -1124,7 +1115,7 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         }
 
         @Override
-        public Tag serializeNBT(HolderLookup.Provider provider) {
+        public CompoundTag serializeNBT(HolderLookup.Provider provider) {
             return Util.make(new CompoundTag(), tag -> {
                 if (energy > 0) tag.putInt("Energy", energy);
                 if (capacity > 0) tag.putInt("Capacity", capacity);
@@ -1133,20 +1124,13 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         }
 
         @Override
-        public void deserializeNBT(HolderLookup.Provider provider, Tag nbt) {
-            if (!(nbt instanceof CompoundTag compound)) {
-                throw new IllegalArgumentException("Can not deserialize to an instance that isn't the default implementation");
-            }
+        public void deserializeNBT(HolderLookup.Provider provider, CompoundTag compound) {
             energy = compound.getInt("Energy");
             capacity = compound.getInt("Capacity");
             excess = compound.getInt("Excess");
         }
 
-        public int getCapacity() {
-            return capacity;
-        }
-
-        void setEnergyStored(int energyStored) {
+        public void setEnergyStored(int energyStored) {
             // only called client side for gui sync purposes
             this.energy = Math.min(energyStored, capacity);
         }

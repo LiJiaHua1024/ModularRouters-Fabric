@@ -7,7 +7,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
 
 public record ModuleSettings(ModuleFlags flags, RelativeDirection facing, ModuleTermination termination,
                              RedstoneBehaviour redstoneBehaviour, int regulatorAmount)

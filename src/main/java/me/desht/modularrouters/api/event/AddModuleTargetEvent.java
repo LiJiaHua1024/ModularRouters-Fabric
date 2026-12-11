@@ -3,7 +3,7 @@ package me.desht.modularrouters.api.event;
 import me.desht.modularrouters.item.module.ModuleItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
-import net.neoforged.bus.api.Event;
+import me.desht.modularrouters.porting.bus.Event;
 import org.jetbrains.annotations.ApiStatus;
 
 /**

@@ -20,7 +20,7 @@ import java.util.List;
 
 public class TagFilter extends SmartFilterItem {
     public static List<TagKey<Item>> getTagList(ItemStack filterStack) {
-        List<String> strings = filterStack.getOrDefault(ModDataComponents.FILTER_STRINGS, List.of());
+        List<String> strings = filterStack.getOrDefault(ModDataComponents.FILTER_STRINGS.get(), List.of());
         return strings.stream()
                 .filter(rl -> ResourceLocation.tryParse(rl) != null)
                 .map(s -> TagKey.create(Registries.ITEM, ResourceLocation.parse(s)))
@@ -28,7 +28,7 @@ public class TagFilter extends SmartFilterItem {
     }
 
     public static void setTagList(ItemStack filterStack, List<TagKey<Item>> tags) {
-        filterStack.set(ModDataComponents.FILTER_STRINGS, tags.stream().map(t -> t.location().toString()).toList());
+        filterStack.set(ModDataComponents.FILTER_STRINGS.get(), tags.stream().map(t -> t.location().toString()).toList());
     }
 
     @NotNull

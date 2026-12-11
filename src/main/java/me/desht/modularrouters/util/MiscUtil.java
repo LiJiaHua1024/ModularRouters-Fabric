@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import me.desht.modularrouters.ModularRouters;
 
 import javax.annotation.CheckForNull;
 import java.text.NumberFormat;
@@ -76,7 +76,7 @@ public class MiscUtil {
 
     @CheckForNull
     public static ServerLevel getWorldForGlobalPos(GlobalPos pos) {
-        return ServerLifecycleHooks.getCurrentServer().getLevel(pos.dimension());
+        return ModularRouters.getCurrentServer().getLevel(pos.dimension());
     }
 
     public static GlobalPos makeGlobalPos(Level w, BlockPos pos) {

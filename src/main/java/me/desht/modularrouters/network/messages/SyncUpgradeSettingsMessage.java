@@ -8,8 +8,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
+import me.desht.modularrouters.porting.network.handling.IPayloadContext;
 
 /**
  * Received on: SERVER

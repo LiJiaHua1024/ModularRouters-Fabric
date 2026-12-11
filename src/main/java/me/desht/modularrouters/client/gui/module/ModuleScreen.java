@@ -41,9 +41,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import me.desht.modularrouters.porting.network.PacketDistributor;
 import org.apache.commons.lang3.Range;
 import org.lwjgl.glfw.GLFW;
 
@@ -107,8 +105,6 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
         imageWidth = GUI_WIDTH;
         imageHeight = GUI_HEIGHT;
         mouseOverHelp = new MouseOverHelp(this);
-
-        NeoForge.EVENT_BUS.addListener(this::onInitGui);
     }
 
     @Override
@@ -149,6 +145,10 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
         mouseOverHelp.addHelpRegion(leftPos + 5, topPos + 73, leftPos + 62, topPos + 110, "modularrouters.guiText.popup.filterControl");
         mouseOverHelp.addHelpRegion(leftPos + 68, topPos + 16, leftPos + 121, topPos + 69, module.isDirectional() ? "modularrouters.guiText.popup.direction" : "modularrouters.guiText.popup.noDirection");
         mouseOverHelp.addHelpRegion(leftPos + 77, topPos + 74, leftPos + 112, topPos + 109, "modularrouters.guiText.popup.augments");
+
+        getMenu().removeSlotListener(this);
+        getMenu().addSlotListener(this);
+        setupButtonVisibility();
     }
 
     @Override
@@ -166,12 +166,6 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
             sendModuleSettingsDelayed(5);
         });
         return tf;
-    }
-
-    public void onInitGui(ScreenEvent.Init.Post event) {
-        getMenu().removeSlotListener(this);
-        getMenu().addSlotListener(this);
-        setupButtonVisibility();
     }
 
     public int getRegulatorAmount() {
@@ -286,7 +280,7 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
             // Sending the reopen message will also close this gui, triggering onGuiClosed()
             PacketDistributor.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()));
             return true;
-        } else if (ModularRoutersClient.keybindConfigure.getKey().getValue() == keyCode) {
+        } else if (ModularRoutersClient.keybindConfigure.key.getValue() == keyCode) {
             // trying to configure an installed smart filter, we're done
             return handleFilterConfig();
         } else {
@@ -300,7 +294,7 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
     }
 
     private boolean handleFilterConfig() {
-        Slot slot = getSlotUnderMouse();
+        Slot slot = hoveredSlot;
         if (slot == null || !(slot.getItem().getItem() instanceof SmartFilterItem filter) || slot.index < 0 || slot.index >= Filter.FILTER_SIZE) {
             return false;
         }

@@ -1,9 +1,8 @@
 package me.desht.modularrouters.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import me.desht.modularrouters.ModularRouters;
+import me.desht.modularrouters.client.gui.IMouseOverHelpProvider;
 import me.desht.modularrouters.client.gui.ModularRouterScreen;
-import me.desht.modularrouters.client.gui.MouseOverHelp;
 import me.desht.modularrouters.client.gui.filter.*;
 import me.desht.modularrouters.client.gui.module.*;
 import me.desht.modularrouters.client.model.ModelBakeEventHandler;
@@ -13,94 +12,93 @@ import me.desht.modularrouters.core.ModBlockEntities;
 import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.core.ModMenuTypes;
+import me.desht.modularrouters.event.ClientEventHandler;
 import me.desht.modularrouters.logic.compiled.CompiledDistributorModule.DistributorSettings;
+import me.desht.modularrouters.verification.VerificationClientAutomation;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.item.ItemProperties;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
 import static me.desht.modularrouters.util.MiscUtil.RL;
 
-@Mod(value = ModularRouters.MODID, dist = Dist.CLIENT)
-public class ModularRoutersClient {
+public class ModularRoutersClient implements ClientModInitializer {
     public static KeyMapping keybindConfigure;
     public static KeyMapping keybindModuleInfo;
 
-    public ModularRoutersClient(ModContainer modContainer, IEventBus modBus) {
-        modBus.register(ModelBakeEventHandler.class);
-        modBus.addListener(this::onClientSetup);
-        modBus.addListener(this::registerRenderers);
-        modBus.addListener(this::registerKeyBindings);
-        modBus.addListener(this::registerScreens);
-
-        NeoForge.EVENT_BUS.register(ModuleTargetRenderer.class);
-        NeoForge.EVENT_BUS.register(MouseOverHelp.class);
-
-        modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-    }
-
-    public void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            // non-thread-safe work here
-            registerItemModelOverrides();
-        });
+    @Override
+    public void onInitializeClient() {
+        ClientNetworkHandler.register();
+        VerificationClientAutomation.register();
+        ModelBakeEventHandler.init();
+        registerRenderers();
+        registerKeyBindings();
+        registerScreens();
+        registerItemModelOverrides();
+        ClientEventHandler.init();
+        ModuleTargetRenderer.init();
+        ColorHandlers.registerItemColorHandlers();
+        ColorHandlers.registerBlockColorHandlers();
 
         FilterScreenFactory.registerGuiHandler(ModItems.INSPECTION_FILTER.get(), InspectionFilterScreen::new);
         FilterScreenFactory.registerGuiHandler(ModItems.REGEX_FILTER.get(), RegexFilterScreen::new);
+
+        ScreenEvents.BEFORE_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (screen instanceof IMouseOverHelpProvider) {
+                ScreenEvents.afterRender(screen).register((screen1, graphics, mouseX, mouseY, tickDelta) -> {
+                    if (screen1 instanceof IMouseOverHelpProvider provider) {
+                        provider.getMouseOverHelp().onMouseOver(graphics, mouseX, mouseY);
+                    }
+                });
+            }
+        });
     }
 
-    public void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(ModBlockEntities.MODULAR_ROUTER.get(), ModularRouterBER::new);
+    private void registerRenderers() {
+        BlockEntityRendererRegistry.register(ModBlockEntities.MODULAR_ROUTER.get(), ModularRouterBER::new);
     }
 
-    public void registerKeyBindings(RegisterKeyMappingsEvent event) {
-        keybindConfigure = new KeyMapping("key.modularrouters.configure", KeyConflictContext.GUI,
-                InputConstants.getKey(GLFW.GLFW_KEY_C, -1), "key.modularrouters.category");
-        keybindModuleInfo = new KeyMapping("key.modularrouters.moduleInfo", KeyConflictContext.GUI,
-                InputConstants.getKey(GLFW.GLFW_KEY_I, -1), "key.modularrouters.category");
+    private void registerKeyBindings() {
+        keybindConfigure = new KeyMapping("key.modularrouters.configure", InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_C, "key.modularrouters.category");
+        keybindModuleInfo = new KeyMapping("key.modularrouters.moduleInfo", InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_I, "key.modularrouters.category");
 
-        event.register(keybindConfigure);
-        event.register(keybindModuleInfo);
+        KeyBindingHelper.registerKeyBinding(keybindConfigure);
+        KeyBindingHelper.registerKeyBinding(keybindModuleInfo);
     }
 
-    public void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(ModMenuTypes.ROUTER_MENU.get(), ModularRouterScreen::new);
+    private void registerScreens() {
+        MenuScreens.register(ModMenuTypes.ROUTER_MENU.get(), ModularRouterScreen::new);
 
-        event.register(ModMenuTypes.BASE_MODULE_MENU.get(), ModuleScreen::new);
-        event.register(ModMenuTypes.ACTIVATOR_MENU.get(), ActivatorModuleScreen::new);
-        event.register(ModMenuTypes.BREAKER_MENU.get(), BreakerModuleScreen::new);
-        event.register(ModMenuTypes.DETECTOR_MENU.get(), DetectorModuleScreen::new);
-        event.register(ModMenuTypes.ENERGY_DISTRIBUTOR_MENU.get(), EnergyDistributorModuleScreen::new);
-        event.register(ModMenuTypes.DISTRIBUTOR_MENU.get(), DistributorModuleScreen::new);
-        event.register(ModMenuTypes.EXTRUDER2_MENU.get(), ExtruderModule2Screen::new);
-        event.register(ModMenuTypes.FLINGER_MENU.get(), FlingerModuleScreen::new);
-        event.register(ModMenuTypes.FLUID_MENU.get(), FluidModuleScreen::new);
-        event.register(ModMenuTypes.PLAYER_MENU.get(), PlayerModuleScreen::new);
-        event.register(ModMenuTypes.VACUUM_MENU.get(), VacuumModuleScreen::new);
+        MenuScreens.register(ModMenuTypes.BASE_MODULE_MENU.get(), ModuleScreen::new);
+        MenuScreens.register(ModMenuTypes.ACTIVATOR_MENU.get(), ActivatorModuleScreen::new);
+        MenuScreens.register(ModMenuTypes.BREAKER_MENU.get(), BreakerModuleScreen::new);
+        MenuScreens.register(ModMenuTypes.DETECTOR_MENU.get(), DetectorModuleScreen::new);
+        MenuScreens.register(ModMenuTypes.ENERGY_DISTRIBUTOR_MENU.get(), EnergyDistributorModuleScreen::new);
+        MenuScreens.register(ModMenuTypes.DISTRIBUTOR_MENU.get(), DistributorModuleScreen::new);
+        MenuScreens.register(ModMenuTypes.EXTRUDER2_MENU.get(), ExtruderModule2Screen::new);
+        MenuScreens.register(ModMenuTypes.FLINGER_MENU.get(), FlingerModuleScreen::new);
+        MenuScreens.register(ModMenuTypes.FLUID_MENU.get(), FluidModuleScreen::new);
+        MenuScreens.register(ModMenuTypes.PLAYER_MENU.get(), PlayerModuleScreen::new);
+        MenuScreens.register(ModMenuTypes.VACUUM_MENU.get(), VacuumModuleScreen::new);
 
-        event.register(ModMenuTypes.BULK_FILTER_MENU.get(), BulkItemFilterScreen::new);
-        event.register(ModMenuTypes.MOD_FILTER_MENU.get(), ModFilterScreen::new);
-        event.register(ModMenuTypes.TAG_FILTER_MENU.get(), TagFilterScreen::new);
+        MenuScreens.register(ModMenuTypes.BULK_FILTER_MENU.get(), BulkItemFilterScreen::new);
+        MenuScreens.register(ModMenuTypes.MOD_FILTER_MENU.get(), ModFilterScreen::new);
+        MenuScreens.register(ModMenuTypes.TAG_FILTER_MENU.get(), TagFilterScreen::new);
     }
 
     private static void registerItemModelOverrides() {
         for (var ro : List.of(ModItems.DISTRIBUTOR_MODULE, ModItems.ENERGY_DISTRIBUTOR_MODULE)) {
             ItemProperties.register(ro.get(), RL("mode"), (stack, world, entity, n) -> {
                 if (entity != null) {
-                    return stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS, DistributorSettings.DEFAULT).isPulling() ? 1f : 0f;
+                    return stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), DistributorSettings.DEFAULT).isPulling() ? 1f : 0f;
                 }
                 return 0f;
             });

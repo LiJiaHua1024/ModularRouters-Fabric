@@ -11,9 +11,9 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import me.desht.modularrouters.porting.items.IItemHandler;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
+import me.desht.modularrouters.porting.network.handling.IPayloadContext;
 
 import java.util.Optional;
 

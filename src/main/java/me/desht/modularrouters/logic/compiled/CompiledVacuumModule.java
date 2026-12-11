@@ -28,11 +28,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
+import me.desht.modularrouters.porting.capabilities.BlockCapabilityCache;
+import me.desht.modularrouters.porting.capabilities.Capabilities;
+import me.desht.modularrouters.porting.fluids.FluidStack;
+import me.desht.modularrouters.porting.fluids.capability.IFluidHandler;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -56,7 +56,7 @@ public class CompiledVacuumModule extends CompiledModule {
     public CompiledVacuumModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 
-        settings = stack.getOrDefault(ModDataComponents.VACUUM_SETTINGS, VacuumSettings.DEFAULT);
+        settings = stack.getOrDefault(ModDataComponents.VACUUM_SETTINGS.get(), VacuumSettings.DEFAULT);
         fastPickup = getAugmentCount(ModItems.FAST_PICKUP_AUGMENT) > 0;
         xpMode = getAugmentCount(ModItems.XP_VACUUM_AUGMENT) > 0;
 
@@ -216,10 +216,9 @@ public class CompiledVacuumModule extends CompiledModule {
         if (fluidReceiverCache == null) {
             for (Direction face : MiscUtil.DIRECTIONS) {
                 BlockPos pos = router.getBlockPos().relative(face);
-                IFluidHandler handler = serverLevel.getCapability(Capabilities.FluidHandler.BLOCK, pos, face.getOpposite());
+                IFluidHandler handler = Capabilities.findBlock(serverLevel, Capabilities.FluidHandler.BLOCK, pos, face.getOpposite());
                 if (handler != null && handler.fill(xpJuiceStack, IFluidHandler.FluidAction.SIMULATE) > 0) {
-                    fluidReceiverCache = BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, serverLevel, pos, face.getOpposite(),
-                            () -> true, () -> fluidReceiverCache = null);
+                    fluidReceiverCache = BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, serverLevel, pos, face.getOpposite());
                     break;
                 }
             }

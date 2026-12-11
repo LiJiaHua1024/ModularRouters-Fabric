@@ -3,8 +3,7 @@ package me.desht.modularrouters.util;
 import com.google.common.collect.Maps;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforgespi.language.IModInfo;
+import net.fabricmc.loader.api.FabricLoader;
 
 import java.util.Map;
 
@@ -15,11 +14,10 @@ public class ModNameCache {
     private static final Map<String, String> ID_2_NAME = Maps.newHashMap();
 
     public static void init() {
-        ModList.get().forEachModFile(modFile -> {
-            for (IModInfo info : modFile.getModInfos()) {
-                ID_2_NAME.put(info.getModId(), info.getDisplayName());
-                ID_2_NAME.put(info.getModId().toLowerCase(), info.getDisplayName());
-            }
+        FabricLoader.getInstance().getAllMods().forEach(mod -> {
+            String displayName = mod.getMetadata().getName();
+            ID_2_NAME.put(mod.getMetadata().getId(), displayName);
+            ID_2_NAME.put(mod.getMetadata().getId().toLowerCase(), displayName);
         });
         ID_2_NAME.put("minecraft", "Minecraft");
     }

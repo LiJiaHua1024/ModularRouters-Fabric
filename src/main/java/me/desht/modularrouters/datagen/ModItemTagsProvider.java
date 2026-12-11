@@ -18,7 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import me.desht.modularrouters.porting.registries.DeferredHolder;
 
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;

@@ -19,7 +19,7 @@ public class CompiledDetectorModule extends CompiledModule {
     public CompiledDetectorModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 
-        settings = stack.getOrDefault(ModDataComponents.DETECTOR_SETTINGS, DetectorSettings.DEFAULT);
+        settings = stack.getOrDefault(ModDataComponents.DETECTOR_SETTINGS.get(), DetectorSettings.DEFAULT);
     }
 
     @Override

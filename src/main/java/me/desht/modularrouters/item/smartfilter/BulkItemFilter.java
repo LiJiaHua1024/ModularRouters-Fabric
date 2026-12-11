@@ -19,7 +19,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
-import net.neoforged.neoforge.items.IItemHandler;
+import me.desht.modularrouters.porting.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Comparator;
@@ -74,7 +74,7 @@ public class BulkItemFilter extends SmartFilterItem {
                         ConfigHolder.common.sound.bleepVolume.get().floatValue(), 1.0f);
             } else {
                 MFLocator loc = MFLocator.heldFilter(ctx.getHand());
-                sp.openMenu(new FilterMenuProvider(sp, loc), loc::toNetwork);
+                sp.openMenu(new FilterMenuProvider(sp, loc));
             }
             return InteractionResult.SUCCESS;
         }

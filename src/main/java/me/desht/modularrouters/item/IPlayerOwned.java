@@ -11,12 +11,12 @@ import java.util.Optional;
 public interface IPlayerOwned {
     default Optional<GameProfile> getOwnerProfile(ItemStack stack) {
         //noinspection DataFlowIssue
-        return stack.has(ModDataComponents.OWNER) ?
-                Optional.of(stack.get(ModDataComponents.OWNER).gameProfile()) :
+        return stack.has(ModDataComponents.OWNER.get()) ?
+                Optional.of(stack.get(ModDataComponents.OWNER.get()).gameProfile()) :
                 Optional.empty();
     }
 
     default void setOwner(ItemStack stack, Player player) {
-        stack.set(ModDataComponents.OWNER, new ResolvableProfile(player.getGameProfile()));
+        stack.set(ModDataComponents.OWNER.get(), new ResolvableProfile(player.getGameProfile()));
     }
 }

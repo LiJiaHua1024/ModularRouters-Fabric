@@ -29,7 +29,7 @@ public class FlingerModule extends DropperModule {
 
     public FlingerModule() {
         super(ModItems.moduleProps()
-                        .component(ModDataComponents.FLINGER_SETTINGS, FlingerSettings.DEFAULT),
+                        .component(ModDataComponents.FLINGER_SETTINGS.get(), FlingerSettings.DEFAULT),
                 CompiledFlingerModule::new);
     }
 
@@ -37,7 +37,7 @@ public class FlingerModule extends DropperModule {
     public void addSettingsInformation(ItemStack stack, List<Component> list) {
         super.addSettingsInformation(stack, list);
 
-        FlingerSettings settings = stack.getOrDefault(ModDataComponents.FLINGER_SETTINGS, FlingerSettings.DEFAULT);
+        FlingerSettings settings = stack.getOrDefault(ModDataComponents.FLINGER_SETTINGS.get(), FlingerSettings.DEFAULT);
         list.add(xlate("modularrouters.itemText.misc.flingerDetails",
                 colorText(settings.speed(), ChatFormatting.AQUA),
                 colorText(settings.pitch(), ChatFormatting.AQUA),

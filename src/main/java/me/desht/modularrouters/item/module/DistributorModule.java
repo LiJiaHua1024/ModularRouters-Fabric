@@ -21,7 +21,7 @@ public class DistributorModule extends SenderModule2 {
 
     public DistributorModule() {
         super(ModItems.moduleProps()
-                .component(ModDataComponents.DISTRIBUTOR_SETTINGS, DistributorSettings.DEFAULT),
+                .component(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), DistributorSettings.DEFAULT),
                 CompiledDistributorModule::new);
     }
 
@@ -29,7 +29,7 @@ public class DistributorModule extends SenderModule2 {
     public void addSettingsInformation(ItemStack stack, List<Component> list) {
         super.addSettingsInformation(stack, list);
 
-        DistributorSettings settings = stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS, DistributorSettings.DEFAULT);
+        DistributorSettings settings = stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), DistributorSettings.DEFAULT);
         list.add(ClientUtil.xlate("modularrouters.guiText.tooltip.distributor.strategy").withStyle(ChatFormatting.YELLOW)
                 .append(": ").withStyle(ChatFormatting.YELLOW)
                 .append(ClientUtil.xlate(settings.strategy().getTranslationKey())).withStyle(ChatFormatting.AQUA));

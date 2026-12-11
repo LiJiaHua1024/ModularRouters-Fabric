@@ -3,7 +3,7 @@ package me.desht.modularrouters.core;
 import me.desht.modularrouters.ModularRouters;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import me.desht.modularrouters.porting.registries.DeferredRegister;
 
 import java.util.function.Supplier;
 

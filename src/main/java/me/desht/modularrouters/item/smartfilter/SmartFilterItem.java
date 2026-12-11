@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -68,20 +69,25 @@ public abstract class SmartFilterItem extends MRBaseItem {
         SmartFilterItem filter = (SmartFilterItem) stack.getItem();
         MFLocator loc = MFLocator.heldFilter(hand);
         if (player instanceof ServerPlayer sp && filter.hasMenu()) {
-            sp.openMenu(new FilterMenuProvider(player, loc), loc::toNetwork);
+            sp.openMenu(new FilterMenuProvider(player, loc));
         } else if (world.isClientSide && !hasMenu()) {
             FilterScreenFactory.openFilterGui(loc);
         }
         return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
     }
 
-    public static class FilterMenuProvider implements MenuProvider {
+    public static class FilterMenuProvider implements ExtendedScreenHandlerFactory<MFLocator> {
         private final MFLocator loc;
         private final ItemStack filterStack;
 
         public FilterMenuProvider(Player player, MFLocator loc) {
             this.loc = loc;
             this.filterStack = loc.getTargetItem(player);
+        }
+
+        @Override
+        public MFLocator getScreenOpeningData(net.minecraft.server.level.ServerPlayer player) {
+            return loc;
         }
 
         @Override

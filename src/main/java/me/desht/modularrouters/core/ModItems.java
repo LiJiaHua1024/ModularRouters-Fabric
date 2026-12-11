@@ -9,8 +9,8 @@ import me.desht.modularrouters.item.upgrade.*;
 import me.desht.modularrouters.logic.settings.ModuleSettings;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import me.desht.modularrouters.porting.registries.DeferredItem;
+import me.desht.modularrouters.porting.registries.DeferredRegister;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -93,10 +93,10 @@ public class ModItems {
 
     public static Item.Properties moduleProps() {
         return defaultProps()
-                .component(ModDataComponents.COMMON_MODULE_SETTINGS, ModuleSettings.DEFAULT)
-                .component(ModDataComponents.FILTER, ItemContainerContents.EMPTY)
-                .component(ModDataComponents.AUGMENTS, ItemContainerContents.EMPTY)
-                .component(ModDataComponents.RR_COUNTER, 0);
+                .component(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettings.DEFAULT)
+                .component(ModDataComponents.FILTER.get(), ItemContainerContents.EMPTY)
+                .component(ModDataComponents.AUGMENTS.get(), ItemContainerContents.EMPTY)
+                .component(ModDataComponents.RR_COUNTER.get(), 0);
     }
 
     public interface ITintable {

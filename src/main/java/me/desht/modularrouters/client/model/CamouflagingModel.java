@@ -1,25 +1,28 @@
 package me.desht.modularrouters.client.model;
 
 import me.desht.modularrouters.block.CamouflageableBlock;
+import me.desht.modularrouters.block.tile.ICamouflageable;
+import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
+import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
-import net.neoforged.neoforge.client.model.IDynamicBakedModel;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.Supplier;
 
-public abstract class CamouflagingModel implements IDynamicBakedModel {
+public abstract class CamouflagingModel implements BakedModel, FabricBakedModel {
     private final BakedModel baseModel;
 
     CamouflagingModel(BakedModel baseModel) {
@@ -27,32 +30,36 @@ public abstract class CamouflagingModel implements IDynamicBakedModel {
     }
 
     @Override
-    public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand, @NotNull ModelData modelData, @Nullable RenderType renderType) {
-        if (state == null || !(state.getBlock() instanceof CamouflageableBlock)) {
-            return baseModel.getQuads(state, side, rand, modelData, renderType);
-        }
-        BlockState camoState = modelData.get(CamouflageableBlock.CAMOUFLAGE_STATE);
-
-        if (renderType == null) {
-            renderType = RenderType.solid(); // workaround for when this isn't set (digging, etc.)
-        }
-        if ((camoState == null || camoState.getBlock() instanceof CamouflageableBlock) && renderType == RenderType.solid()) {
-            // No camo (or bad camo!)
-            return baseModel.getQuads(state, side, rand, modelData, renderType);
-        } else if (camoState != null && getRenderTypes(camoState, rand, modelData).contains(renderType)) {
-            // Steal camo's model
-            BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getBlockModel(camoState);
-            return model.getQuads(camoState, side, rand, modelData, renderType);
-        } else {
-            // Not rendering in this layer
-            return List.of();
-        }
+    public boolean isVanillaAdapter() {
+        return false;
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(@NotNull BlockState state, @NotNull RandomSource rand, @NotNull ModelData data) {
-        BlockState camoState = data.get(CamouflageableBlock.CAMOUFLAGE_STATE);
-        return IDynamicBakedModel.super.getRenderTypes(camoState == null ? state : camoState, rand, data);
+    public void emitBlockQuads(BlockAndTintGetter blockView, BlockState state, BlockPos pos, Supplier<RandomSource> randomSupplier, RenderContext context) {
+        BlockState camoState = camouflageAt(blockView, pos, state);
+        BlockState renderState = camoState == null ? state : camoState;
+        BakedModel model = camoState == null ? baseModel : Minecraft.getInstance().getBlockRenderer().getBlockModel(renderState);
+        ((FabricBakedModel) model).emitBlockQuads(blockView, renderState, pos, randomSupplier, context);
+    }
+
+    @Override
+    public void emitItemQuads(ItemStack stack, Supplier<RandomSource> randomSupplier, RenderContext context) {
+        ((FabricBakedModel) baseModel).emitItemQuads(stack, randomSupplier, context);
+    }
+
+    private static BlockState camouflageAt(BlockAndTintGetter blockView, BlockPos pos, BlockState state) {
+        if (!(state.getBlock() instanceof CamouflageableBlock)) return null;
+        BlockEntity be = blockView.getBlockEntity(pos);
+        if (be instanceof ICamouflageable camouflageable) {
+            BlockState camo = camouflageable.getCamouflage();
+            return camo == null || camo.getBlock() instanceof CamouflageableBlock ? null : camo;
+        }
+        return null;
+    }
+
+    @Override
+    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random) {
+        return baseModel.getQuads(state, side, random);
     }
 
     @Override
@@ -63,6 +70,11 @@ public abstract class CamouflagingModel implements IDynamicBakedModel {
     @Override
     public boolean isGui3d() {
         return baseModel.isGui3d();
+    }
+
+    @Override
+    public boolean usesBlockLight() {
+        return false;
     }
 
     @Override
@@ -85,19 +97,14 @@ public abstract class CamouflagingModel implements IDynamicBakedModel {
         return baseModel.getOverrides();
     }
 
-    @Override
-    public boolean usesBlockLight() {
-        return false;
-    }
-
     static class RouterModel extends CamouflagingModel {
-        RouterModel(BakedModel baseModel) {
+        public RouterModel(BakedModel baseModel) {
             super(baseModel);
         }
     }
 
     static class TemplateFrameModel extends CamouflagingModel {
-        TemplateFrameModel(BakedModel baseModel) {
+        public TemplateFrameModel(BakedModel baseModel) {
             super(baseModel);
         }
     }

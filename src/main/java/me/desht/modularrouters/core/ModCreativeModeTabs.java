@@ -11,8 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.fabricmc.loader.api.FabricLoader;
+import me.desht.modularrouters.porting.registries.DeferredRegister;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -27,7 +27,7 @@ public class ModCreativeModeTabs {
     public static final Supplier<CreativeModeTab> DEFAULT = TABS.register("default", ModCreativeModeTabs::buildDefaultTab);
 
     private static CreativeModeTab buildDefaultTab() {
-        return CreativeModeTab.builder()
+        return CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
                 .title(Component.literal(ModularRouters.MODNAME))
                 .icon(() -> new ItemStack(ModBlocks.MODULAR_ROUTER.get()))
                 .displayItems((params, output) -> output.acceptAll(collectItems()))
@@ -40,7 +40,7 @@ public class ModCreativeModeTabs {
                 .sorted(new ItemSorter())
                 .collect(Collectors.toCollection(ArrayList::new));
 
-        if (ModList.get().isLoaded("patchouli")) {
+        if (FabricLoader.getInstance().isModLoaded("patchouli")) {
             items.add(GuideBookRecipe.makeGuideBook());
         }
 

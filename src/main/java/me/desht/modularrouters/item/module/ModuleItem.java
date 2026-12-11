@@ -37,6 +37,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -51,7 +52,6 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 
-import net.neoforged.neoforge.common.CommonHooks;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -74,15 +74,15 @@ public abstract class ModuleItem extends MRBaseItem implements ModItems.ITintabl
     }
 
     public static ModuleSettings getCommonSettings(ItemStack moduleStack) {
-        return moduleStack.getOrDefault(ModDataComponents.COMMON_MODULE_SETTINGS, ModuleSettings.DEFAULT);
+        return moduleStack.getOrDefault(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettings.DEFAULT);
     }
 
     public static void setRoundRobinCounter(ItemStack moduleStack, int counter) {
-        moduleStack.set(ModDataComponents.RR_COUNTER, counter);
+        moduleStack.set(ModDataComponents.RR_COUNTER.get(), counter);
     }
 
     public static int getRoundRobinCounter(ItemStack moduleStack) {
-        return moduleStack.getOrDefault(ModDataComponents.RR_COUNTER, 0);
+        return moduleStack.getOrDefault(ModDataComponents.RR_COUNTER.get(), 0);
     }
 
     public static RedstoneBehaviour getRedstoneBehaviour(ItemStack moduleStack) {
@@ -152,7 +152,7 @@ public abstract class ModuleItem extends MRBaseItem implements ModItems.ITintabl
         super.appendHoverText(stack, context, list, flag);
 
         if (ClientUtil.getHoveredSlot() instanceof RouterMenu.InstalledModuleSlot && !ClientUtil.isKeyDown(ModularRoutersClient.keybindModuleInfo)) {
-            Component key = ModularRoutersClient.keybindConfigure.getKey().getDisplayName().copy().withStyle(ChatFormatting.DARK_AQUA);
+            Component key = ModularRoutersClient.keybindConfigure.key.getDisplayName().copy().withStyle(ChatFormatting.DARK_AQUA);
             Component middleClick = xlate("modularrouters.itemText.misc.middle_click").withStyle(ChatFormatting.DARK_AQUA);
             list.add(xlate("modularrouters.itemText.misc.configureHint", key, middleClick).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         }
@@ -216,7 +216,7 @@ public abstract class ModuleItem extends MRBaseItem implements ModItems.ITintabl
             ItemStack pick = pickaxeUser.getPickaxe(stack);
             list.add(xlate("modularrouters.itemText.misc.breakerPick").withStyle(ChatFormatting.YELLOW)
                     .append(pick.getHoverName().plainCopy().withStyle(ChatFormatting.AQUA)));
-			pick.getAllEnchantments(CommonHooks.resolveLookup(Registries.ENCHANTMENT)).entrySet().forEach(mapEntry -> {
+			EnchantmentHelper.getEnchantmentsForCrafting(pick).entrySet().forEach(mapEntry -> {
                 list.add(Component.literal("▶ ")
                         .append(Enchantment.getFullname(mapEntry.getKey(), mapEntry.getIntValue()).copy().withStyle(ChatFormatting.AQUA))
                         .withStyle(ChatFormatting.YELLOW));
@@ -304,7 +304,7 @@ public abstract class ModuleItem extends MRBaseItem implements ModItems.ITintabl
         if (!player.isShiftKeyDown()) {
             if (!world.isClientSide) {
                 MFLocator locator = MFLocator.heldModule(hand);
-                player.openMenu(new ModuleMenuProvider(player, locator), locator::toNetwork);
+                player.openMenu(new ModuleMenuProvider(player, locator));
             }
         } else {
             return onSneakRightClick(stack, world, player, hand);
@@ -346,13 +346,18 @@ public abstract class ModuleItem extends MRBaseItem implements ModItems.ITintabl
         adapter.doModuleValidation(stack, player);
     }
 
-    public static class ModuleMenuProvider implements MenuProvider {
+    public static class ModuleMenuProvider implements ExtendedScreenHandlerFactory<MFLocator> {
         private final MFLocator loc;
         private final ItemStack moduleStack;
 
         public ModuleMenuProvider(Player player, MFLocator loc) {
             this.loc = loc;
             this.moduleStack = loc.getModuleStack(player);
+        }
+
+        @Override
+        public MFLocator getScreenOpeningData(net.minecraft.server.level.ServerPlayer player) {
+            return loc;
         }
 
         @Override

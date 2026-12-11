@@ -15,8 +15,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import me.desht.modularrouters.porting.fluids.FluidStack;
+import me.desht.modularrouters.porting.fluids.FluidUtil;
 
 import java.util.List;
 
@@ -32,7 +32,7 @@ public class FluidModule1 extends ModuleItem {
 
     @Override
     public String getRegulatorTranslationKey(ItemStack stack) {
-        boolean isAbsolute = stack.getOrDefault(ModDataComponents.FLUID_SETTINGS, FluidModuleSettings.DEFAULT).regulateAbsolute();
+        boolean isAbsolute = stack.getOrDefault(ModDataComponents.FLUID_SETTINGS.get(), FluidModuleSettings.DEFAULT).regulateAbsolute();
         return "modularrouters.guiText.tooltip.regulator." + (isAbsolute ? "labelFluidmB" : "labelFluidPct");
     }
 

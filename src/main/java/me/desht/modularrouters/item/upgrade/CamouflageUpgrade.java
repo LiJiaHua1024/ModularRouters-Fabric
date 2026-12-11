@@ -28,11 +28,11 @@ public class CamouflageUpgrade extends UpgradeItem {
     }
 
     private static void setCamoState(ItemStack stack, BlockState camoState) {
-        stack.set(ModDataComponents.CAMOUFLAGE, camoState);
+        stack.set(ModDataComponents.CAMOUFLAGE.get(), camoState);
     }
 
     private static BlockState getCamoState(ItemStack stack) {
-        return stack.get(ModDataComponents.CAMOUFLAGE);
+        return stack.get(ModDataComponents.CAMOUFLAGE.get());
     }
 
     private static Component getCamoStateDisplayName(ItemStack stack) {

@@ -10,9 +10,9 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import me.desht.modularrouters.porting.items.IItemHandler;
+import me.desht.modularrouters.porting.items.ItemStackHandler;
+import me.desht.modularrouters.porting.network.handling.IPayloadContext;
 
 /**
  * Received on: CLIENT

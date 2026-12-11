@@ -29,7 +29,7 @@ public class CompiledFlingerModule extends CompiledDropperModule {
     public CompiledFlingerModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 
-        settings = stack.getOrDefault(ModDataComponents.FLINGER_SETTINGS, FlingerSettings.DEFAULT);
+        settings = stack.getOrDefault(ModDataComponents.FLINGER_SETTINGS.get(), FlingerSettings.DEFAULT);
     }
 
     @Override

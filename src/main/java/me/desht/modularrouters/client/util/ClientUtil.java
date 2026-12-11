@@ -50,7 +50,7 @@ public class ClientUtil {
     }
 
     public static boolean isInvKey(int keyCode) {
-        return keyCode == Minecraft.getInstance().options.keyInventory.getKey().getValue();
+        return keyCode == Minecraft.getInstance().options.keyInventory.key.getValue();
     }
 
     public static VertexConsumer posF(VertexConsumer builder, Matrix4f posMat, Vec3 vec) {
@@ -59,19 +59,18 @@ public class ClientUtil {
 
     public static Slot getHoveredSlot() {
         if (Minecraft.getInstance().screen instanceof AbstractContainerScreen<?> cs) {
-            return cs.getSlotUnderMouse();
+            return cs.hoveredSlot;
         }
         return null;
     }
 
     public static FormattedCharSequence ellipsize(Font font, String str, int maxWidth) {
-        return Language.getInstance().getVisualOrder(font.ellipsize(Component.literal(str), maxWidth));
+        return Language.getInstance().getVisualOrder(font.substrByWidth(Component.literal(str), maxWidth));
     }
 
     public static boolean isKeyDown(KeyMapping key) {
         return !key.isUnbound()
-                && InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), key.getKey().getValue())
-                && key.getKeyConflictContext().isActive();
+                && InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), key.key.getValue());
     }
 
     public static void setMultilineTooltip(AbstractWidget w, Component... lines) {

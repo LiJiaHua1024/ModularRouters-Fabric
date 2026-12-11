@@ -1,7 +1,7 @@
 package me.desht.modularrouters.container.handler;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import me.desht.modularrouters.porting.items.ItemStackHandler;
 
 public class GhostItemHandler extends ItemStackHandler {
     public GhostItemHandler(int size) {

@@ -5,7 +5,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import me.desht.modularrouters.porting.items.ItemStackHandler;
 
 public class CodecUtil {
     public static final StreamCodec<RegistryFriendlyByteBuf, ItemStackHandler> ITEM_HANDLER_STREAM_CODEC = new StreamCodec<>() {

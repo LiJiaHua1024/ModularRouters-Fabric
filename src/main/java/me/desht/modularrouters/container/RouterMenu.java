@@ -13,9 +13,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import me.desht.modularrouters.porting.common.NeoForge;
+import me.desht.modularrouters.porting.items.IItemHandler;
+import me.desht.modularrouters.porting.items.SlotItemHandler;
 
 import java.util.Map;
 

@@ -24,7 +24,7 @@ public class BreakerModule extends ModuleItem implements IPickaxeUser {
     public BreakerModule() {
         super(ModItems.moduleProps()
                         .component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)
-                        .component(ModDataComponents.BREAKER_SETTINGS, BreakerSettings.DEFAULT),
+                        .component(ModDataComponents.BREAKER_SETTINGS.get(), BreakerSettings.DEFAULT),
                 CompiledBreakerModule::new);
     }
 
@@ -42,7 +42,7 @@ public class BreakerModule extends ModuleItem implements IPickaxeUser {
     protected void addSettingsInformation(ItemStack stack, List<Component> list) {
         super.addSettingsInformation(stack, list);
 
-        BreakerSettings settings = stack.getOrDefault(ModDataComponents.BREAKER_SETTINGS, BreakerSettings.DEFAULT);
+        BreakerSettings settings = stack.getOrDefault(ModDataComponents.BREAKER_SETTINGS.get(), BreakerSettings.DEFAULT);
         list.add(ClientUtil.xlate(settings.matchType().getTranslationKey()).withStyle(ChatFormatting.YELLOW));
     }
 

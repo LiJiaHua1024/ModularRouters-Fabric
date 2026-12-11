@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
+import me.desht.modularrouters.porting.network.PacketDistributor;
 
 import javax.annotation.Nonnull;
 import java.util.Objects;
@@ -57,7 +57,7 @@ public class CompiledExtruderModule1 extends CompiledModule {
                 router.getExtensionData().putInt(NBT_EXTRUDER_DIST + dir, ++distance);
                 if (ConfigHolder.common.module.extruderSound.get()) {
                     router.playSound(null, placePos,
-                            state.getBlock().getSoundType(state, world, placePos, null).getPlaceSound(),
+                            state.getSoundType().getPlaceSound(),
                             SoundSource.BLOCKS, 1.0f, 0.5f + distance * 0.1f);
                 }
                 tryPushEntities(router.getLevel(), placePos, dir);
@@ -77,7 +77,7 @@ public class CompiledExtruderModule1 extends CompiledModule {
                 router.getExtensionData().putInt(NBT_EXTRUDER_DIST + dir, --distance);
                 if (ConfigHolder.common.module.extruderSound.get()) {
                     router.playSound(null, breakPos,
-                            oldBlock.getSoundType(oldState, world, breakPos, null).getBreakSound(),
+                            oldState.getSoundType().getBreakSound(),
                             SoundSource.BLOCKS, 1.0f, 0.5f + distance * 0.1f);
                 }
                 return true;

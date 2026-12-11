@@ -52,7 +52,7 @@ public class CompiledExtruderModule2 extends CompiledExtruderModule1 {
                         }
                     });
                     router.playSound(null, placePos,
-                            state.getBlock().getSoundType(state, world, placePos, null).getPlaceSound(),
+                            state.getSoundType().getPlaceSound(),
                             SoundSource.BLOCKS, 1.0f, 0.5f + distance * 0.1f);
                     router.getExtensionData().putInt(NBT_EXTRUDER_DIST + getAbsoluteFacing(), ++distance);
                     tryPushEntities(router.getLevel(), placePos, getAbsoluteFacing());
@@ -67,7 +67,7 @@ public class CompiledExtruderModule2 extends CompiledExtruderModule1 {
                 if (oldState.getBlock() == ModBlocks.TEMPLATE_FRAME.get()) {
                     world.removeBlock(breakPos, false);
                     router.playSound(null, breakPos,
-                            oldState.getBlock().getSoundType(oldState, world, breakPos, null).getPlaceSound(),
+                            oldState.getSoundType().getPlaceSound(),
                             SoundSource.BLOCKS, 1.0f, 0.5f + distance * 0.1f);
                 }
                 return true;

@@ -7,7 +7,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import me.desht.modularrouters.porting.energy.IEnergyStorage;
 
 import static me.desht.modularrouters.util.MiscUtil.RL;
 

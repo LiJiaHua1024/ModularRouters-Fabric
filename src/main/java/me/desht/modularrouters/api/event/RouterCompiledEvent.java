@@ -1,7 +1,7 @@
 package me.desht.modularrouters.api.event;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
-import net.neoforged.bus.api.Event;
+import me.desht.modularrouters.porting.bus.Event;
 import org.jetbrains.annotations.ApiStatus;
 
 /**

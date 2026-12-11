@@ -4,7 +4,7 @@ import dev.ftb.mods.ftbfiltersystem.api.FTBFilterSystemAPI;
 import me.desht.modularrouters.api.MRCapabilities;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import me.desht.modularrouters.porting.capabilities.RegisterCapabilitiesEvent;
 
 public class FFSSetup {
     public static void registerCaps(RegisterCapabilitiesEvent event) {

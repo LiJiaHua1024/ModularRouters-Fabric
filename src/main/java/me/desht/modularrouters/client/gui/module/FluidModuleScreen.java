@@ -22,7 +22,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.client.gui.widget.ExtendedButton;
+import me.desht.modularrouters.porting.client.ExtendedButton;
 import org.apache.commons.lang3.Range;
 
 import java.util.ArrayList;

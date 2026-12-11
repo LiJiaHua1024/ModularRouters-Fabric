@@ -38,8 +38,8 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
     }
 
     @Override
-    public AABB getRenderBoundingBox(ModularRouterBlockEntity blockEntity) {
-        return blockEntity.getRenderBoundingBox();
+    public boolean shouldRenderOffScreen(ModularRouterBlockEntity blockEntity) {
+        return true;
     }
 
     @Override

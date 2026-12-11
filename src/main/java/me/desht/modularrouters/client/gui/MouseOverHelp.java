@@ -10,8 +10,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,11 +46,11 @@ public class MouseOverHelp {
     }
 
     public void addHelpRegion(int x1, int y1, int x2, int y2, Component key, Predicate<AbstractContainerScreen<?>> showPredicate) {
-        List<FormattedCharSequence> l = ComponentRenderUtils.wrapComponents(key, screen.getXSize(), screen.getMinecraft().font);
+        List<FormattedCharSequence> l = ComponentRenderUtils.wrapComponents(key, screen.imageWidth, screen.minecraft.font);
         helpRegions.add(HelpRegion.create(x1, y1, x2, y2, l, showPredicate));
     }
 
-    private void onMouseOver(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void onMouseOver(GuiGraphics graphics, int mouseX, int mouseY) {
         if (active) {
             helpRegions.stream()
                     .filter(region -> region.extent.contains(mouseX, mouseY) && region.showPredicate.test(screen))
@@ -75,7 +73,7 @@ public class MouseOverHelp {
                 boxWidth = Math.max(boxWidth, fontRenderer.width(s));
             }
             // enlarge box width & height for a text margin
-            int xOff = rect.getX() - screen.getGuiLeft() < screen.getXSize() / 2 ? rect.getWidth() + 10 : -(boxWidth + TEXT_MARGIN + 10);
+            int xOff = rect.getX() - screen.leftPos < screen.imageWidth / 2 ? rect.getWidth() + 10 : -(boxWidth + TEXT_MARGIN + 10);
             int yOff = (rect.getHeight() - boxHeight - TEXT_MARGIN) / 2;
             return new Rect2i(rect.getX() + xOff, rect.getY() + yOff, boxWidth + TEXT_MARGIN, boxHeight + TEXT_MARGIN);
         } else {
@@ -86,8 +84,8 @@ public class MouseOverHelp {
     private static void showPopupBox(GuiGraphics graphics, AbstractContainerScreen<?> screen, Font fontRenderer, Rect2i rect, int borderColor, int bgColor, int textColor, List<FormattedCharSequence> helpText) {
         Rect2i actualRect = calcBounds(screen, fontRenderer, rect, helpText);
 
-        int x1 = actualRect.getX() - screen.getGuiLeft();
-        int y1 = actualRect.getY() - screen.getGuiTop();
+        int x1 = actualRect.getX() - screen.leftPos;
+        int y1 = actualRect.getY() - screen.topPos;
         int x2 = x1 + actualRect.getWidth();
         int y2 = y1 + actualRect.getHeight();
 
@@ -114,15 +112,6 @@ public class MouseOverHelp {
 
         static HelpRegion create(int x1, int y1, int x2, int y2, List<FormattedCharSequence> text, Predicate<AbstractContainerScreen<?>> showPredicate) {
             return new HelpRegion(new Rect2i(x1, y1, x2 -x1, y2 - y1), text, showPredicate);
-        }
-    }
-
-    @SubscribeEvent
-    public static void drawMouseOver(ContainerScreenEvent.Render.Foreground event) {
-        // using an event ensures this is done after all subclass drawing is done
-        // otherwise help region highlights can obscure text
-        if (event.getContainerScreen() instanceof IMouseOverHelpProvider provider) {
-            provider.getMouseOverHelp().onMouseOver(event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
         }
     }
 

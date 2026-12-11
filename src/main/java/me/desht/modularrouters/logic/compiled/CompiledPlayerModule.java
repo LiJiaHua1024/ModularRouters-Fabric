@@ -19,13 +19,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.wrapper.*;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import me.desht.modularrouters.porting.bus.SubscribeEvent;
+import me.desht.modularrouters.porting.common.NeoForge;
+import me.desht.modularrouters.porting.event.PlayerEvent;
+import me.desht.modularrouters.porting.items.IItemHandler;
+import me.desht.modularrouters.porting.items.wrapper.*;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
+
 
 import javax.annotation.Nonnull;
 import java.lang.ref.WeakReference;
@@ -40,11 +40,11 @@ public class CompiledPlayerModule extends CompiledModule {
     public CompiledPlayerModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 
-        settings = stack.getOrDefault(ModDataComponents.PLAYER_SETTINGS, PlayerSettings.DEFAULT);
+        settings = stack.getOrDefault(ModDataComponents.PLAYER_SETTINGS.get(), PlayerSettings.DEFAULT);
         playerProfile = ((IPlayerOwned) stack.getItem()).getOwnerProfile(stack).orElse(null);
 
         if (router != null && !router.nonNullLevel().isClientSide) {
-            Player player = playerProfile == null ? null : ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayer(playerProfile.getId());
+            Player player = playerProfile == null ? null : ModularRouters.getCurrentServer().getPlayerList().getPlayer(playerProfile.getId());
             playerRef = new WeakReference<>(player);
         } else {
             playerRef = new WeakReference<>(null);

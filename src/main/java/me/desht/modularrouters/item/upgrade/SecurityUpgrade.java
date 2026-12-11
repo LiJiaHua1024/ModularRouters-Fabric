@@ -35,7 +35,7 @@ public class SecurityUpgrade extends UpgradeItem implements IPlayerOwned {
 
     public SecurityUpgrade() {
         super(ModItems.defaultProps()
-                .component(ModDataComponents.SECURITY_LIST, SecurityList.DEFAULT)
+                .component(ModDataComponents.SECURITY_LIST.get(), SecurityList.DEFAULT)
         );
     }
 
@@ -68,7 +68,7 @@ public class SecurityUpgrade extends UpgradeItem implements IPlayerOwned {
     }
 
     private Set<UUID> getPlayerIDs(ItemStack stack) {
-        return stack.getOrDefault(ModDataComponents.SECURITY_LIST, SecurityList.DEFAULT).trusted().stream()
+        return stack.getOrDefault(ModDataComponents.SECURITY_LIST.get(), SecurityList.DEFAULT).trusted().stream()
                 .map(tp -> tp.gameProfile().getId())
                 .collect(Collectors.toSet());
     }
@@ -80,13 +80,13 @@ public class SecurityUpgrade extends UpgradeItem implements IPlayerOwned {
      * @return set of (displayable) player names
      */
     private static Set<String> getPlayerNames(ItemStack stack) {
-        return stack.getOrDefault(ModDataComponents.SECURITY_LIST, SecurityList.DEFAULT).trusted().stream()
+        return stack.getOrDefault(ModDataComponents.SECURITY_LIST.get(), SecurityList.DEFAULT).trusted().stream()
                 .map(tp -> tp.gameProfile().getName())
                 .collect(Collectors.toSet());
     }
 
     private static Result addPlayer(ItemStack stack, GameProfile profile) {
-        SecurityList securityList = stack.getOrDefault(ModDataComponents.SECURITY_LIST, SecurityList.DEFAULT);
+        SecurityList securityList = stack.getOrDefault(ModDataComponents.SECURITY_LIST.get(), SecurityList.DEFAULT);
         if (securityList.trusted.size() >= MAX_PLAYERS) {
             return Result.FULL;
         }
@@ -96,20 +96,20 @@ public class SecurityUpgrade extends UpgradeItem implements IPlayerOwned {
             return Result.ALREADY_ADDED;
         }
 
-        stack.set(ModDataComponents.SECURITY_LIST, newList);
+        stack.set(ModDataComponents.SECURITY_LIST.get(), newList);
 
         return Result.ADDED;
     }
 
     private static Result removePlayer(ItemStack stack, GameProfile profile) {
-        SecurityList securityList = stack.getOrDefault(ModDataComponents.SECURITY_LIST, SecurityList.DEFAULT);
+        SecurityList securityList = stack.getOrDefault(ModDataComponents.SECURITY_LIST.get(), SecurityList.DEFAULT);
 
         SecurityList newList = securityList.remove(profile);
         if (newList.trusted.size() == securityList.trusted.size()) {
             return Result.NOT_PRESENT;
         }
 
-        stack.set(ModDataComponents.SECURITY_LIST, newList);
+        stack.set(ModDataComponents.SECURITY_LIST.get(), newList);
 
         return Result.REMOVED;
     }

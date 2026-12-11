@@ -2,7 +2,8 @@ package me.desht.modularrouters.api;
 
 import me.desht.modularrouters.api.matching.MatcherProvider;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.ItemCapability;
+import me.desht.modularrouters.porting.capabilities.Capabilities;
+import me.desht.modularrouters.porting.capabilities.ItemCapability;
 
 import java.util.Optional;
 
@@ -18,6 +19,6 @@ public class MRCapabilities {
             = ItemCapability.createVoid(RL("item_matcher"), MatcherProvider.class);
 
     public static Optional<MatcherProvider> getMatcherProvider(ItemStack stack) {
-        return Optional.ofNullable(stack.getCapability(ITEM_MATCHER));
+        return Optional.ofNullable(Capabilities.findItem(stack, ITEM_MATCHER));
     }
 }

@@ -9,7 +9,7 @@ import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.gui.widget.ExtendedButton;
+import me.desht.modularrouters.porting.client.ExtendedButton;
 
 public abstract class TexturedButton extends ExtendedButton /*implements ITooltipButton*/ {
     static final ResourceLocation TEXTURE = MiscUtil.RL("textures/gui/widgets.png");

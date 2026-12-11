@@ -17,12 +17,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
+import me.desht.modularrouters.porting.capabilities.Capabilities;
+import me.desht.modularrouters.porting.energy.IEnergyStorage;
+import me.desht.modularrouters.porting.fluids.FluidUtil;
+import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
 
 import java.util.*;
 import java.util.function.BiPredicate;
@@ -168,23 +168,23 @@ public class InspectionMatcher implements IItemMatcher {
         private static Optional<Integer> getFoodValue(ItemStack stack) {
             //noinspection ConstantConditions
             return stack.has(DataComponents.FOOD) ?
-                    Optional.of(stack.getFoodProperties(null).nutrition()) :
+                    Optional.of(stack.get(DataComponents.FOOD).nutrition()) :
                     Optional.empty();
         }
 
         private static Optional<Integer> getHighestEnchantLevel(ItemStack stack) {
-            return stack.getAllEnchantments(CommonHooks.resolveLookup(Registries.ENCHANTMENT)).entrySet().stream()
+            return EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet().stream()
                     .map(Object2IntMap.Entry::getIntValue)
                     .max(Comparator.naturalOrder());
         }
 
         private static Optional<Integer> getEnergyPercent(ItemStack stack) {
-            IEnergyStorage storage = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+            IEnergyStorage storage = Capabilities.findItem(stack, Capabilities.EnergyStorage.ITEM);
             return storage == null ? Optional.empty() : Optional.of(asPercentage(storage.getEnergyStored(), storage.getMaxEnergyStored()));
         }
 
         private static Optional<Integer> getFluidPercent(ItemStack stack) {
-            return FluidUtil.getFluidHandler(stack)
+            return java.util.Optional.ofNullable(Capabilities.findItem(stack, Capabilities.FluidHandler.ITEM))
                     .map(handler -> {
                         int total = 0;
                         int max = 0;

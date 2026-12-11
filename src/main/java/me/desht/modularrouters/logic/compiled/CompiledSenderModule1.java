@@ -14,8 +14,8 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import me.desht.modularrouters.porting.capabilities.Capabilities;
+import me.desht.modularrouters.porting.items.IItemHandler;
 
 import javax.annotation.Nonnull;
 
@@ -78,7 +78,7 @@ public class CompiledSenderModule1 extends CompiledModule {
             Direction face = getTarget().face;
             Level level = router.nonNullLevel();
             for (int i = 1; i <= getRange(); i++) {
-                if (level.getCapability(Capabilities.ItemHandler.BLOCK, pos, getTarget().face) != null) {
+                if (Capabilities.findBlock(level, Capabilities.ItemHandler.BLOCK, pos, getTarget().face) != null) {
                     GlobalPos gPos = MiscUtil.makeGlobalPos(level, pos.immutable());
                     return new ModuleTarget(gPos, face, BlockUtil.getBlockName(level, pos));
                 } else if (!isPassable(level, pos, face)) {

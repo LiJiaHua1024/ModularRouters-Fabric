@@ -3,9 +3,8 @@ package me.desht.modularrouters.util;
 import com.google.common.primitives.Ints;
 import com.google.common.util.concurrent.AbstractListeningExecutorService;
 import me.desht.modularrouters.ModularRouters;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.LogicalSide;
-import net.neoforged.fml.util.thread.EffectiveSide;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
 
 import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -52,16 +51,6 @@ public final class Scheduler extends AbstractListeningExecutorService {
     }
 
     /**
-     * <p>Return {@link #client()} if {@code side} is {@code Side.CLIENT}, {@link #server()} otherwise.</p>
-     *
-     * @param side the side
-     * @return a Scheduler for the side
-     */
-    public static Scheduler forSide(Dist side) {
-        return side == Dist.CLIENT ? client : server;
-    }
-
-    /**
      * <p>Execute the given task after {@code tickDelay} ticks have passed.</p>
      *
      * @param r         the task
@@ -82,7 +71,7 @@ public final class Scheduler extends AbstractListeningExecutorService {
     }
 
     static {
-        if (EffectiveSide.get() == LogicalSide.CLIENT) {
+        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
             client = new Scheduler();
         } else {
             client = null;

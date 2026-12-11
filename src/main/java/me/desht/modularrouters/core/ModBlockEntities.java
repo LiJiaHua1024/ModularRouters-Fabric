@@ -6,7 +6,7 @@ import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.block.tile.TemplateFrameBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import me.desht.modularrouters.porting.registries.DeferredRegister;
 
 import java.util.function.Supplier;
 

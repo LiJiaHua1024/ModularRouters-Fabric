@@ -8,8 +8,8 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import me.desht.modularrouters.porting.fluids.FluidStack;
+import me.desht.modularrouters.porting.fluids.FluidUtil;
 
 import java.util.EnumMap;
 import java.util.EnumSet;

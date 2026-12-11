@@ -13,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -23,7 +24,7 @@ import static me.desht.modularrouters.client.util.ClientUtil.xlate;
 
 public class SyncUpgrade extends UpgradeItem {
     public SyncUpgrade() {
-        super(ModItems.defaultProps().component(ModDataComponents.SYNC_TUNING, 1));
+        super(ModItems.defaultProps().component(ModDataComponents.SYNC_TUNING.get(), 1));
     }
 
     @Override
@@ -45,7 +46,7 @@ public class SyncUpgrade extends UpgradeItem {
 
     public static void setTunedValue(ItemStack stack, int newValue) {
         if (stack.getItem() instanceof SyncUpgrade) {
-            stack.set(ModDataComponents.SYNC_TUNING.get(), newValue);
+            stack.set(ModDataComponents.SYNC_TUNING.get(), Mth.clamp(newValue, 0, 19));
         }
     }
 

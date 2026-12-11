@@ -13,7 +13,7 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
-import net.neoforged.fml.ModList;
+import net.fabricmc.loader.api.FabricLoader;
 
 public class GuideBookRecipe extends ShapelessRecipe {
     public GuideBookRecipe(CraftingBookCategory category) {
@@ -23,7 +23,7 @@ public class GuideBookRecipe extends ShapelessRecipe {
     }
 
     public static ItemStack makeGuideBook() {
-        return ModList.get().isLoaded("patchouli") ?
+        return FabricLoader.getInstance().isModLoaded("patchouli") ?
                 PatchouliHelper.makePatchouliBook() :
                 Util.make(new ItemStack(Items.BOOK),
                         s -> s.set(DataComponents.CUSTOM_NAME, Component.literal("Patchouli is not installed")));

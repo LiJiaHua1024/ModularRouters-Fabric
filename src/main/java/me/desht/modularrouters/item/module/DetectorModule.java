@@ -23,7 +23,7 @@ public class DetectorModule extends ModuleItem {
 
     public DetectorModule() {
         super(ModItems.moduleProps()
-                .component(ModDataComponents.DETECTOR_SETTINGS, DetectorSettings.DEFAULT),
+                .component(ModDataComponents.DETECTOR_SETTINGS.get(), DetectorSettings.DEFAULT),
                 CompiledDetectorModule::new);
     }
 
@@ -44,7 +44,7 @@ public class DetectorModule extends ModuleItem {
     public void addSettingsInformation(ItemStack stack, List<Component> list) {
         super.addSettingsInformation(stack, list);
 
-        DetectorSettings settings = stack.getOrDefault(ModDataComponents.DETECTOR_SETTINGS, DetectorSettings.DEFAULT);
+        DetectorSettings settings = stack.getOrDefault(ModDataComponents.DETECTOR_SETTINGS.get(), DetectorSettings.DEFAULT);
         list.add(xlate("modularrouters.itemText.misc.redstoneLevel",
                 settings.signalLevel(),
                 xlate("modularrouters.itemText.misc.strongSignal." + settings.strongSignal()).withStyle(ChatFormatting.AQUA)

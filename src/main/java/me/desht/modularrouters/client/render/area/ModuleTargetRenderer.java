@@ -12,9 +12,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import org.joml.Matrix4f;
 
 import java.util.BitSet;
@@ -29,8 +28,21 @@ public class ModuleTargetRenderer {
     private static ItemStack lastStack = ItemStack.EMPTY;
     private static CompiledPosition compiledPos = null;
 
-    @SubscribeEvent
-    public static void clientTick(ClientTickEvent.Pre event) {
+    public static void init() {
+        ClientTickEvents.START_CLIENT_TICK.register(client -> clientTick());
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
+            if (compiledPos != null && context.matrixStack() != null && context.consumers() instanceof MultiBufferSource.BufferSource buffer) {
+                PoseStack matrixStack = context.matrixStack();
+                matrixStack.pushPose();
+                Vec3 projectedView = context.camera().getPosition();
+                matrixStack.translate(-projectedView.x, -projectedView.y, -projectedView.z);
+                render(buffer, matrixStack, compiledPos);
+                matrixStack.popPose();
+            }
+        });
+    }
+
+    private static void clientTick() {
         if (Minecraft.getInstance().player != null) {
             ItemStack curItem = Minecraft.getInstance().player.getMainHandItem();
             if (curItem.getItem() instanceof IPositionProvider posProvider) {
@@ -42,22 +54,6 @@ public class ModuleTargetRenderer {
                 lastStack = ItemStack.EMPTY;
                 compiledPos = null;
             }
-        }
-    }
-
-    @SubscribeEvent
-    public static void renderWorldLastEvent(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && compiledPos != null) {
-            MultiBufferSource.BufferSource buffer = Minecraft.getInstance().renderBuffers().bufferSource();
-            PoseStack matrixStack = event.getPoseStack();
-
-            matrixStack.pushPose();
-
-            Vec3 projectedView = event.getCamera().getPosition();
-            matrixStack.translate(-projectedView.x, -projectedView.y, -projectedView.z);
-            render(buffer, matrixStack, compiledPos);
-
-            matrixStack.popPose();
         }
     }
 

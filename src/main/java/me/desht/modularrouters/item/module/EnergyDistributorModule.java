@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
-import net.neoforged.neoforge.capabilities.Capabilities;
+import me.desht.modularrouters.porting.capabilities.Capabilities;
 
 import java.util.List;
 
@@ -25,7 +25,7 @@ public class EnergyDistributorModule extends ModuleItem implements IRangedModule
 
     public EnergyDistributorModule() {
         super(ModItems.moduleProps()
-                .component(ModDataComponents.DISTRIBUTOR_SETTINGS, DistributorSettings.DEFAULT),
+                .component(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), DistributorSettings.DEFAULT),
                 CompiledEnergyDistributorModule::new);
     }
 
@@ -33,7 +33,7 @@ public class EnergyDistributorModule extends ModuleItem implements IRangedModule
     protected void addSettingsInformation(ItemStack stack, List<Component> list) {
         super.addSettingsInformation(stack, list);
 
-        DistributorSettings settings = stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS, DistributorSettings.DEFAULT);
+        DistributorSettings settings = stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), DistributorSettings.DEFAULT);
         list.add(ClientUtil.xlate(settings.direction().getTranslationKey()).withStyle(ChatFormatting.YELLOW));
     }
 
@@ -64,7 +64,7 @@ public class EnergyDistributorModule extends ModuleItem implements IRangedModule
 
     @Override
     public boolean isValidTarget(UseOnContext ctx) {
-        return ctx.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, ctx.getClickedPos(), ctx.getClickedFace()) != null;
+        return Capabilities.findBlock(ctx.getLevel(), Capabilities.EnergyStorage.BLOCK, ctx.getClickedPos(), ctx.getClickedFace()) != null;
     }
 
     @Override

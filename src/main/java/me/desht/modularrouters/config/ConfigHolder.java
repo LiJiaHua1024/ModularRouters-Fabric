@@ -1,12 +1,11 @@
 package me.desht.modularrouters.config;
 
 import me.desht.modularrouters.ModularRouters;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.config.ModConfigEvent;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import me.desht.modularrouters.porting.config.ModConfigSpec;
+import net.fabricmc.loader.api.FabricLoader;
 import org.apache.commons.lang3.tuple.Pair;
+
+import java.nio.file.Path;
 
 public class ConfigHolder {
     public static ClientConfig client;
@@ -14,28 +13,24 @@ public class ConfigHolder {
     private static ModConfigSpec configCommonSpec;
     private static ModConfigSpec configClientSpec;
 
-    public static void init(ModContainer container, IEventBus modBus) {
-        final Pair<ClientConfig, ModConfigSpec> spec1 = new ModConfigSpec.Builder().configure(ClientConfig::new);
-        client = spec1.getLeft();
-        configClientSpec = spec1.getRight();
+    public static void init() {
+        Pair<ClientConfig, ModConfigSpec> clientPair = new ModConfigSpec.Builder().configure(ClientConfig::new);
+        client = clientPair.getLeft();
+        configClientSpec = clientPair.getRight();
 
-        final Pair<CommonConfig, ModConfigSpec> spec2 = new ModConfigSpec.Builder().configure(CommonConfig::new);
-        common = spec2.getLeft();
-        configCommonSpec = spec2.getRight();
+        Pair<CommonConfig, ModConfigSpec> commonPair = new ModConfigSpec.Builder().configure(CommonConfig::new);
+        common = commonPair.getLeft();
+        configCommonSpec = commonPair.getRight();
 
-        container.registerConfig(ModConfig.Type.COMMON, ConfigHolder.configCommonSpec);
-        container.registerConfig(ModConfig.Type.CLIENT, ConfigHolder.configClientSpec);
-
-        modBus.addListener(ConfigHolder::onConfigChanged);
+        Path configDir = FabricLoader.getInstance().getConfigDir();
+        configCommonSpec.load(configDir.resolve("modularrouters-common.json"));
+        configClientSpec.load(configDir.resolve("modularrouters-client.json"));
     }
 
-    private static void onConfigChanged(final ModConfigEvent event) {
-        ModConfig config = event.getConfig();
-        if (config.getSpec() == ConfigHolder.configClientSpec) {
-            refreshClient();
-        } else if (config.getSpec() == ConfigHolder.configCommonSpec) {
-            refreshCommon();
-        }
+    public static void save() {
+        Path configDir = FabricLoader.getInstance().getConfigDir();
+        configCommonSpec.save(configDir.resolve("modularrouters-common.json"));
+        configClientSpec.save(configDir.resolve("modularrouters-client.json"));
     }
 
     static void refreshClient() {
