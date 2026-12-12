@@ -4,6 +4,7 @@ import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.item.module.FlingerModule;
+import me.desht.modularrouters.item.module.FluidModule1;
 import me.desht.modularrouters.logic.compiled.CompiledDetectorModule;
 import me.desht.modularrouters.logic.compiled.CompiledFlingerModule;
 import me.desht.modularrouters.logic.compiled.CompiledFluidModule;
@@ -88,8 +89,12 @@ public record ModuleSettingsMessage(MFLocator locator, DataComponentPatch patch)
     }
 
     private static void clampModuleSettings(ItemStack moduleStack) {
+        CompiledFluidModule.FluidModuleSettings fluid = moduleStack.getOrDefault(ModDataComponents.FLUID_SETTINGS.get(), CompiledFluidModule.FluidModuleSettings.DEFAULT);
+        int regulatorMax = moduleStack.getItem() instanceof FluidModule1 && fluid.regulateAbsolute()
+                ? Integer.MAX_VALUE
+                : moduleStack.getItem() instanceof FluidModule1 ? 100 : 64;
         ModuleSettings common = moduleStack.getOrDefault(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettings.DEFAULT);
-        int regulatorAmount = clamp(common.regulatorAmount(), 0, 64);
+        int regulatorAmount = clamp(common.regulatorAmount(), 0, regulatorMax);
         if (regulatorAmount != common.regulatorAmount()) {
             moduleStack.set(ModDataComponents.COMMON_MODULE_SETTINGS.get(), new ModuleSettings(
                     common.flags(), common.facing(), common.termination(), common.redstoneBehaviour(), regulatorAmount));
@@ -109,7 +114,6 @@ public record ModuleSettingsMessage(MFLocator locator, DataComponentPatch patch)
             moduleStack.set(ModDataComponents.DETECTOR_SETTINGS.get(), new CompiledDetectorModule.DetectorSettings(signal, detector.strongSignal()));
         }
 
-        CompiledFluidModule.FluidModuleSettings fluid = moduleStack.getOrDefault(ModDataComponents.FLUID_SETTINGS.get(), CompiledFluidModule.FluidModuleSettings.DEFAULT);
         int maxTransfer = clamp(fluid.maxTransfer(), 0,
                 ConfigHolder.common.router.baseTickRate.get() * ConfigHolder.common.router.fluidMaxTransferRate.get());
         if (maxTransfer != fluid.maxTransfer()) {

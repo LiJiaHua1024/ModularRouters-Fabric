@@ -1515,6 +1515,24 @@ public class ModularRoutersGameTests implements FabricGameTest {
             int maxFluid = me.desht.modularrouters.config.ConfigHolder.common.router.baseTickRate.get()
                     * me.desht.modularrouters.config.ConfigHolder.common.router.fluidMaxTransferRate.get();
             helper.assertValueEqual(module.get(ModDataComponents.FLUID_SETTINGS.get()).maxTransfer(), maxFluid, "fluid max transfer not clamped");
+
+            ItemStack fluidModule = ModItems.FLUID_MODULE.toStack();
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, fluidModule);
+            var fluidPercentPatch = net.minecraft.core.component.DataComponentPatch.builder()
+                    .set(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettingsBuilder.create().regulated(999).build())
+                    .set(ModDataComponents.FLUID_SETTINGS.get(), new me.desht.modularrouters.logic.compiled.CompiledFluidModule.FluidModuleSettings(0, TransferDirection.TO_ROUTER, false, false))
+                    .build();
+            me.desht.modularrouters.network.messages.ModuleSettingsMessage.handleData(
+                    new me.desht.modularrouters.network.messages.ModuleSettingsMessage(locator, fluidPercentPatch), context);
+            helper.assertValueEqual(me.desht.modularrouters.item.module.ModuleItem.getCommonSettings(fluidModule).regulatorAmount(), 100, "fluid percent regulator not clamped");
+
+            var fluidAbsolutePatch = net.minecraft.core.component.DataComponentPatch.builder()
+                    .set(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettingsBuilder.create().regulated(1500).build())
+                    .set(ModDataComponents.FLUID_SETTINGS.get(), new me.desht.modularrouters.logic.compiled.CompiledFluidModule.FluidModuleSettings(0, TransferDirection.TO_ROUTER, false, true))
+                    .build();
+            me.desht.modularrouters.network.messages.ModuleSettingsMessage.handleData(
+                    new me.desht.modularrouters.network.messages.ModuleSettingsMessage(locator, fluidAbsolutePatch), context);
+            helper.assertValueEqual(me.desht.modularrouters.item.module.ModuleItem.getCommonSettings(fluidModule).regulatorAmount(), 1500, "fluid absolute regulator was incorrectly clamped");
         }).thenSucceed();
     }
 
