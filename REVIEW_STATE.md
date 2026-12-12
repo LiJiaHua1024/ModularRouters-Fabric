@@ -61,8 +61,9 @@
 
 ## 当前待办
 
-1. 提交审计分支并开 PR。
-2. 用最终修复 commit hash 更新 `COVERAGE_MATRIX.md` 的“发现问题与修复 commit”列。
+1. 推送审计分支并开 PR。
+
+缺陷修复主提交：`fb7fe9cd`。
 
 ## 停止条件触发情况
 
