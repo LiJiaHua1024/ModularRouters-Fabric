@@ -6,7 +6,6 @@ import me.desht.modularrouters.client.gui.filter.Buttons.DeleteButton;
 import me.desht.modularrouters.client.gui.widgets.button.BackButton;
 import me.desht.modularrouters.client.gui.widgets.textfield.TextFieldWidgetMR;
 import me.desht.modularrouters.core.ModSounds;
-import me.desht.modularrouters.item.smartfilter.ModFilter;
 import me.desht.modularrouters.item.smartfilter.RegexFilter;
 import me.desht.modularrouters.network.messages.FilterUpdateMessage;
 import me.desht.modularrouters.util.MFLocator;
@@ -45,7 +44,7 @@ public class RegexFilterScreen extends AbstractFilterScreen {
     public RegexFilterScreen(ItemStack filterStack, MFLocator locator) {
         super(filterStack, locator);
 
-        regexList = RegexFilter.getRegexList(filterStack);
+        regexList = new ArrayList<>(RegexFilter.getRegexList(filterStack));
     }
 
     @Override
@@ -76,7 +75,7 @@ public class RegexFilterScreen extends AbstractFilterScreen {
     }
 
     private void sendRegexToServer(Collection<String> newFilters) {
-        ItemStack newStack = Util.make(filterStack.copy(), s -> ModFilter.setModList(s, List.copyOf(newFilters)));
+        ItemStack newStack = Util.make(filterStack.copy(), s -> RegexFilter.setRegexList(s, List.copyOf(newFilters)));
         PacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
     }
 

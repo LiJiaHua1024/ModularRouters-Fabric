@@ -1,6 +1,5 @@
 package me.desht.modularrouters.logic.compiled;
 
-import com.google.common.collect.ImmutableSet;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import me.desht.modularrouters.ModularRouters;
@@ -48,14 +47,6 @@ public class CompiledActivatorModule extends CompiledModule {
     private final ActivatorSettings settings;
     private int entityIdx;
 
-    private final Set<String> BLOCK_METHODS = ImmutableSet.of(
-            "onBlockActivated", "use"
-    );
-    private final Set<String> ITEM_METHODS = ImmutableSet.of(
-            "onItemUseFirst", // forge method, no SRG name
-            "onItemUse", "useOn",
-            "onItemRightClick", "use"
-    );
     private static final Set<Item> itemBlacklist = new HashSet<>();
     private static final Set<Block> blockBlacklist = new HashSet<>();
 
@@ -121,20 +112,18 @@ public class CompiledActivatorModule extends CompiledModule {
     }
 
     private void handleBlacklisting(ItemStack stack, BlockState state, Exception e) {
-        // look for (obfuscated) onItemUseFirst, onItemUse, onItemRightClick and onBlockActivated methods in stack trace
-        // blacklist the relevant block or item, as appropriate
-        for (StackTraceElement el : e.getStackTrace()) {
-            if (ITEM_METHODS.contains(el.getMethodName())) {
-                ModularRouters.LOGGER.error("Attempting to use item {} threw an exception. Blacklisting this item for the Activator Module until next server restart!", stack);
-                ModularRouters.LOGGER.error("Stacktrace:", e);
-                itemBlacklist.add(stack.getItem());
-                return;
-            } else if (BLOCK_METHODS.contains(el.getMethodName())) {
-                ModularRouters.LOGGER.error("Attempting to use block {} threw an exception. Blacklisting this block for the Activator Module until next server restart!", state);
-                ModularRouters.LOGGER.error("Stacktrace:", e);
-                blockBlacklist.add(state.getBlock());
-                return;
-            }
+        // Fabric production runtime uses intermediary method names, so the upstream
+        // stack-frame name heuristic cannot reliably identify the throwing item/block method.
+        // Blacklist the active item (or the activated block for empty-handed use) until restart;
+        // this preserves the upstream crash-isolation behaviour without depending on runtime names.
+        if (!stack.isEmpty()) {
+            ModularRouters.LOGGER.error("Attempting to use item {} threw an exception. Blacklisting this item for the Activator Module until next server restart!", stack);
+            ModularRouters.LOGGER.error("Stacktrace:", e);
+            itemBlacklist.add(stack.getItem());
+        } else {
+            ModularRouters.LOGGER.error("Attempting to use block {} threw an exception. Blacklisting this block for the Activator Module until next server restart!", state);
+            ModularRouters.LOGGER.error("Stacktrace:", e);
+            blockBlacklist.add(state.getBlock());
         }
     }
 

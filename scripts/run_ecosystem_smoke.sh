@@ -23,13 +23,10 @@ rm -rf run/mods
 mkdir -p run/mods
 cp verification/ecosystem-mods/*.jar run/mods/
 mkdir -p run/config
-# Lithium's chunk-access/inactive-navigation hooks generate synthetic-bridge
-# conflicts under the strict Mixin audit in Loom's named-mapping development
-# runtime. Keep strict mode enabled and disable only those optional hooks.
-printf 'mixin.world.chunk_access=false\nmixin.entity.inactive_navigations=false\n' > run/config/lithium.properties
+rm -f run/config/lithium.properties
 log=verification/logs/ecosystem_client.log
 set +e
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 timeout 180 xvfb-run -a ./gradlew runClientTitle --no-daemon >"$log" 2>&1
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 timeout 180 xvfb-run -a ./gradlew runClientTitleProduction --no-daemon >"$log" 2>&1
 rc=$?
 set -e
 rm -rf run/mods

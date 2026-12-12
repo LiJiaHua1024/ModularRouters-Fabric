@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p verification/logs verification/screenshots
 scripts/prepare_run_dir.sh
+# Bare server/client smoke is intentionally isolated from ecosystem mods left by other verification runs.
+rm -rf run/mods
+rm -f run/config/lithium.properties
 server_log=verification/logs/server_network.log
 client_log=verification/logs/client_network.log
 fifo=$(mktemp -u /tmp/mr-netserver-stdin.XXXXXX)

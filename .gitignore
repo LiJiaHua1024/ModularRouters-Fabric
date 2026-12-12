@@ -40,3 +40,5 @@ verification/upstream/
 verification/ecosystem-mods/
 verification/client_automation_status.txt
 verification/registry_diff.json
+
+verification/server_assertions_status.txt

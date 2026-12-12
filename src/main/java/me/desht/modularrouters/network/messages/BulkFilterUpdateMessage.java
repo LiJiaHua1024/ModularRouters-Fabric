@@ -1,6 +1,7 @@
 package me.desht.modularrouters.network.messages;
 
 import me.desht.modularrouters.container.BulkItemFilterMenu;
+import me.desht.modularrouters.item.module.ModuleItem;
 import me.desht.modularrouters.item.smartfilter.BulkItemFilter;
 import me.desht.modularrouters.logic.ModuleTarget;
 import me.desht.modularrouters.logic.settings.ModuleFlags;
@@ -46,21 +47,34 @@ public record BulkFilterUpdateMessage(FilterOp op, MFLocator locator, Optional<M
         return TYPE;
     }
 
-    public Optional<IItemHandler> getTargetInventory() {
-        return targetInv.flatMap(ModuleTarget::getItemHandler);
+    public Optional<IItemHandler> getTargetInventory(ServerPlayer player, BulkItemFilterMenu filterMenu) {
+        return targetInv
+                .filter(target -> isLegitimateModuleTarget(target, player, filterMenu))
+                .flatMap(ModuleTarget::getItemHandler);
+    }
+
+    private boolean isLegitimateModuleTarget(ModuleTarget target, ServerPlayer player, BulkItemFilterMenu filterMenu) {
+        if (filterMenu.getRouter() == null || !filterMenu.getRouter().isPermitted(player)
+                || !(filterMenu.getLocator().getModuleStack(player).getItem() instanceof ModuleItem moduleItem)) {
+            return false;
+        }
+        ModuleTarget effectiveTarget = moduleItem.compile(filterMenu.getRouter(), filterMenu.getLocator().getModuleStack(player))
+                .getEffectiveTarget(filterMenu.getRouter());
+        return target.equals(effectiveTarget);
     }
 
     public static void handleData(BulkFilterUpdateMessage message, IPayloadContext context) {
         ServerPlayer player = (ServerPlayer) context.player();
         MFLocator locator = message.locator();
 
-        if (locator.getTargetItem(player).getItem() instanceof BulkItemFilter && player.containerMenu instanceof BulkItemFilterMenu filterMenu) {
+        if (locator.getTargetItem(player).getItem() instanceof BulkItemFilter && player.containerMenu instanceof BulkItemFilterMenu filterMenu
+                && filterMenu.getLocator().equals(locator)) {
             ModuleFlags flags = ModuleFlags.forItem(locator.getModuleStack(player));
             switch (message.op()) {
                 case CLEAR_ALL -> filterMenu.clearSlots();
-                case MERGE -> message.getTargetInventory()
+                case MERGE -> message.getTargetInventory(player, filterMenu)
                         .ifPresent(h -> filterMenu.mergeInventory(h, flags, false));
-                case LOAD -> message.getTargetInventory()
+                case LOAD -> message.getTargetInventory(player, filterMenu)
                         .ifPresent(h -> filterMenu.mergeInventory(h, flags, true));
             }
         }

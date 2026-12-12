@@ -61,36 +61,65 @@ public class FluidStorageHandler implements IFluidHandler {
     @Override
     public int fill(FluidStack resource, FluidAction action) {
         if (resource == null || resource.isEmpty()) return 0;
+        FluidVariant variant = FluidTransfer.toVariant(resource);
+        int acceptedMb = FluidTransfer.dropletsToMb(simulateInsert(variant, FluidTransfer.mbToDroplets(resource.getAmount())));
+        if (!action.execute() || acceptedMb == 0) return acceptedMb;
+
+        long acceptedDroplets = FluidTransfer.mbToDroplets(acceptedMb);
         try (Transaction tx = Transaction.openOuter()) {
-            long inserted = storage.insert(FluidTransfer.toVariant(resource), FluidTransfer.mbToDroplets(resource.getAmount()), tx);
-            if (action.execute()) tx.commit();
-            return FluidTransfer.dropletsToMb(inserted);
+            long inserted = storage.insert(variant, acceptedDroplets, tx);
+            if (inserted == acceptedDroplets) {
+                tx.commit();
+                return acceptedMb;
+            }
+        }
+        return 0;
+    }
+
+    private long simulateInsert(FluidVariant variant, long maxDroplets) {
+        try (Transaction tx = Transaction.openOuter()) {
+            return storage.insert(variant, maxDroplets, tx);
         }
     }
 
     @Override
     public FluidStack drain(FluidStack resource, FluidAction action) {
         if (resource == null || resource.isEmpty()) return FluidStack.EMPTY.copy();
-        try (Transaction tx = Transaction.openOuter()) {
-            long extracted = storage.extract(FluidTransfer.toVariant(resource), FluidTransfer.mbToDroplets(resource.getAmount()), tx);
-            if (action.execute()) tx.commit();
-            return resource.copyWithAmount(FluidTransfer.dropletsToMb(extracted));
-        }
+        return drainExact(resource, FluidTransfer.toVariant(resource), resource.getAmount(), action);
     }
 
     @Override
     public FluidStack drain(int maxDrain, FluidAction action) {
         if (maxDrain <= 0) return FluidStack.EMPTY.copy();
         for (StorageView<FluidVariant> view : storage.nonEmptyViews()) {
-            FluidVariant variant = view.getResource();
-            try (Transaction tx = Transaction.openOuter()) {
-                long extracted = storage.extract(variant, FluidTransfer.mbToDroplets(maxDrain), tx);
-                if (action.execute()) tx.commit();
-                FluidStack result = FluidTransfer.fromVariant(variant, extracted);
-                if (!result.isEmpty()) return result;
+            FluidStack template = FluidTransfer.fromVariant(view.getResource(), maxDrain);
+            FluidStack result = drainExact(template, view.getResource(), maxDrain, action);
+            if (!result.isEmpty()) return result;
+        }
+        return FluidStack.EMPTY.copy();
+    }
+
+    private FluidStack drainExact(FluidStack template, FluidVariant variant, int maxDrainMb, FluidAction action) {
+        int availableMb = FluidTransfer.dropletsToMb(simulateExtract(variant, FluidTransfer.mbToDroplets(maxDrainMb)));
+        if (!action.execute() || availableMb == 0) {
+            return template.copyWithAmount(availableMb);
+        }
+
+        long availableDroplets = FluidTransfer.mbToDroplets(availableMb);
+        try (Transaction tx = Transaction.openOuter()) {
+            long extracted = storage.extract(variant, availableDroplets, tx);
+            if (extracted == availableDroplets) {
+                tx.commit();
+                return template.copyWithAmount(availableMb);
             }
         }
         return FluidStack.EMPTY.copy();
+    }
+
+    private long simulateExtract(FluidVariant variant, long maxDroplets) {
+        try (Transaction tx = Transaction.openOuter()) {
+            return storage.extract(variant, maxDroplets, tx);
+        }
     }
 
     public Storage<FluidVariant> getStorage() {

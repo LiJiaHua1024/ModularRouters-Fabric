@@ -2,9 +2,12 @@ package me.desht.modularrouters.client.model;
 
 import me.desht.modularrouters.block.CamouflageableBlock;
 import me.desht.modularrouters.block.tile.ICamouflageable;
+import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
+import net.fabricmc.fabric.api.renderer.v1.material.BlendMode;
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
@@ -39,7 +42,26 @@ public abstract class CamouflagingModel implements BakedModel, FabricBakedModel 
         BlockState camoState = camouflageAt(blockView, pos, state);
         BlockState renderState = camoState == null ? state : camoState;
         BakedModel model = camoState == null ? baseModel : Minecraft.getInstance().getBlockRenderer().getBlockModel(renderState);
-        ((FabricBakedModel) model).emitBlockQuads(blockView, renderState, pos, randomSupplier, context);
+        if (camoState == null) {
+            ((FabricBakedModel) model).emitBlockQuads(blockView, renderState, pos, randomSupplier, context);
+        } else {
+            // Vanilla/Indigo normally resolves BlendMode.DEFAULT from the block being rendered,
+            // which is still the router. Camouflaged quads must use the camouflage state's own
+            // chunk render layer, otherwise cutout/translucent camouflage (e.g. glass) renders opaque.
+            BlendMode blendMode = BlendMode.fromRenderLayer(ItemBlockRenderTypes.getChunkRenderType(renderState));
+            context.pushTransform(quad -> {
+                quad.material(RendererAccess.INSTANCE.getRenderer().materialFinder()
+                        .copyFrom(quad.material())
+                        .blendMode(blendMode)
+                        .find());
+                return true;
+            });
+            try {
+                ((FabricBakedModel) model).emitBlockQuads(blockView, renderState, pos, randomSupplier, context);
+            } finally {
+                context.popTransform();
+            }
+        }
     }
 
     @Override

@@ -113,7 +113,7 @@ public final class RouterGameTestHelper {
             return (20 - IntStream.range(0, router.getUpgradeSlotCount())
                     .mapToObj(router.getUpgrades()::getStackInSlot)
                     .filter(stack -> !stack.isEmpty() && stack.is(ModItems.SPEED_UPGRADE.get()))
-                    .mapToInt(ItemStack::getCount).sum() * 2) * routerTicks;
+                    .mapToInt(ItemStack::getCount).sum() * 2) * routerTicks + 1;
         }
     }
 

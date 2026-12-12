@@ -3,10 +3,12 @@ package me.desht.modularrouters.network.messages;
 import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.container.ModuleMenu;
+import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.item.module.ModuleItem;
 import me.desht.modularrouters.util.MFLocator;
 import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.PatchedDataComponentMap;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,6 +17,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import me.desht.modularrouters.porting.network.handling.IPayloadContext;
 
+import java.util.Set;
+
 /**
  * Received on: SERVER
  * <p>
@@ -22,6 +26,18 @@ import me.desht.modularrouters.porting.network.handling.IPayloadContext;
  */
 public record ModuleSettingsMessage(MFLocator locator, DataComponentPatch patch) implements CustomPacketPayload {
     public static final Type<ModuleSettingsMessage> TYPE = new Type<>(MiscUtil.RL("module_settings"));
+
+    private static final Set<DataComponentType<?>> ALLOWED_PATCH_COMPONENTS = Set.of(
+            ModDataComponents.COMMON_MODULE_SETTINGS.get(),
+            ModDataComponents.ACTIVATOR_SETTINGS.get(),
+            ModDataComponents.BREAKER_SETTINGS.get(),
+            ModDataComponents.DETECTOR_SETTINGS.get(),
+            ModDataComponents.DISTRIBUTOR_SETTINGS.get(),
+            ModDataComponents.FLINGER_SETTINGS.get(),
+            ModDataComponents.FLUID_SETTINGS.get(),
+            ModDataComponents.PLAYER_SETTINGS.get(),
+            ModDataComponents.VACUUM_SETTINGS.get()
+    );
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ModuleSettingsMessage> STREAM_CODEC = StreamCodec.composite(
             MFLocator.STREAM_CODEC, ModuleSettingsMessage::locator,
@@ -36,13 +52,18 @@ public record ModuleSettingsMessage(MFLocator locator, DataComponentPatch patch)
 
     public static void handleData(ModuleSettingsMessage message, IPayloadContext context) {
         Player player = context.player();
-        if (!(player.containerMenu instanceof ModuleMenu)) {
-            ModularRouters.LOGGER.warn("ignoring ModuleSettingsMessage for {} - player does not have a module GUI open", player.getGameProfile().getName());
+        if (!(player.containerMenu instanceof ModuleMenu menu) || !menu.getLocator().equals(message.locator())) {
+            ModularRouters.LOGGER.warn("ignoring ModuleSettingsMessage for {} - player does not have the matching module GUI open", player.getGameProfile().getName());
             return;
         }
 
         MFLocator locator = message.locator();
         ItemStack moduleStack = locator.getModuleStack(player);
+
+        if (message.patch().entrySet().stream().anyMatch(entry -> !ALLOWED_PATCH_COMPONENTS.contains(entry.getKey()))) {
+            ModularRouters.LOGGER.warn("ignoring ModuleSettingsMessage for {} - patch contains a non-settings component", player.getGameProfile().getName());
+            return;
+        }
 
         if (moduleStack.getItem() instanceof ModuleItem && moduleStack.getComponents() instanceof PatchedDataComponentMap pdcm) {
             pdcm.applyPatch(message.patch);

@@ -11,6 +11,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
 import me.desht.modularrouters.porting.network.handling.IPayloadContext;
 
@@ -47,9 +48,12 @@ public record RouterSettingsMessage(boolean ecoMode, RedstoneBehaviour redstoneB
         Level level = context.player().level();
         if (level.isLoaded(message.pos())) {
             level.getBlockEntity(message.pos(), ModBlockEntities.MODULAR_ROUTER.get()).ifPresent(router -> {
-                router.setRedstoneBehaviour(message.redstoneBehaviour());
-                router.setEcoMode(message.ecoMode());
-                router.setEnergyDirection(message.energyDirection());
+                if (level.isClientSide || (router.isPermitted(context.player())
+                        && context.player().distanceToSqr(Vec3.atCenterOf(router.getBlockPos())) < 64.0)) {
+                    router.setRedstoneBehaviour(message.redstoneBehaviour());
+                    router.setEcoMode(message.ecoMode());
+                    router.setEnergyDirection(message.energyDirection());
+                }
             });
         }
     }

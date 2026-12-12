@@ -1,5 +1,7 @@
 # Modular Routers Fabric 移植状态（热数据）
 
+> 历史移植阶段记录。当前对抗式审计/发布质量状态以 `REVIEW_STATE.md` 与 `COVERAGE_MATRIX.md` 为准。
+
 更新时间：2026-12-12 02:07 UTC
 
 ## 当前阶段
@@ -41,8 +43,8 @@
    - 结果：server 出现 `Done`、正常 `/stop` 落盘；client automation `OK`；client/server log forbidden markers 均为 0；截图为 4 张。
 5. 生态兼容：
    - 命令：`scripts/run_ecosystem_smoke.sh`
-   - 结果：Fabric API + Sodium + Lithium + EMI + Jade + Mod Menu 到达标题界面，client rc=0，log forbidden markers 为 0。
-   - 测试环境限制：strict named-mapping 开发运行时中仅禁用 Lithium 的两个可选优化组 `world.chunk_access` 与 `entity.inactive_navigations`；详见 `PORT_DECISIONS.md`。
+   - 历史结果：Fabric API + Sodium + Lithium + EMI + Jade + Mod Menu 到达标题界面，client rc=0，log forbidden markers 为 0。
+   - 注：该早期结果曾禁用两个 Lithium 优化组，已不作为发布验收依据；当前进世界验收使用默认 Lithium 配置，结论见 `REVIEW_STATE.md`。
 
 ## GameTest 覆盖现状（31/31）
 

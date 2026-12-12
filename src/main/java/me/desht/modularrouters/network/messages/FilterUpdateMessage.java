@@ -8,6 +8,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import me.desht.modularrouters.porting.network.PacketDistributor;
 import me.desht.modularrouters.porting.network.handling.IPayloadContext;
 
@@ -36,9 +37,13 @@ public record FilterUpdateMessage(MFLocator locator, ItemStack newFilterStack) i
         MFLocator locator = message.locator();
         ItemStack filterStack = locator.getTargetItem(player);
 
-        if (filterStack.getItem() instanceof SmartFilterItem && filterStack.getItem() == message.newFilterStack.getItem()) {
-            locator.setFilterStack(player, message.newFilterStack);
-            PacketDistributor.sendToPlayer(player, new GuiSyncMessage(message.newFilterStack));
+        boolean permitted = locator.getRouter(player.level())
+                .map(router -> router.isPermitted(player) && player.distanceToSqr(Vec3.atCenterOf(router.getBlockPos())) < 64.0)
+                .orElse(true);
+        if (permitted && filterStack.getItem() instanceof SmartFilterItem && filterStack.getItem() == message.newFilterStack.getItem()) {
+            ItemStack replacement = message.newFilterStack.copyWithCount(filterStack.getCount());
+            locator.setFilterStack(player, replacement);
+            PacketDistributor.sendToPlayer(player, new GuiSyncMessage(replacement));
         }
     }
 }

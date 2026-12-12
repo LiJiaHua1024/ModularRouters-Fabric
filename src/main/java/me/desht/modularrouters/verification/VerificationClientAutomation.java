@@ -1,9 +1,14 @@
 package me.desht.modularrouters.verification;
 
 import me.desht.modularrouters.ModularRouters;
+import me.desht.modularrouters.client.gui.ModularRouterScreen;
+import me.desht.modularrouters.client.gui.filter.BulkItemFilterScreen;
+import me.desht.modularrouters.client.gui.filter.RegexFilterScreen;
+import me.desht.modularrouters.client.gui.module.BreakerModuleScreen;
+import me.desht.modularrouters.client.gui.module.EnergyDistributorModuleScreen;
+import me.desht.modularrouters.client.gui.module.FluidModuleScreen;
+import me.desht.modularrouters.client.gui.module.ModuleScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -11,54 +16,43 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.phys.BlockHitResult;
-import me.desht.modularrouters.client.gui.ModularRouterScreen;
-import me.desht.modularrouters.client.gui.module.ModuleScreen;
-import me.desht.modularrouters.client.gui.module.FluidModuleScreen;
-import me.desht.modularrouters.client.gui.module.EnergyDistributorModuleScreen;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
-/** End-to-end client smoke automation; inert unless explicitly enabled by system property. */
+/** End-to-end in-world client verification; inert unless explicitly enabled by system property. */
 public final class VerificationClientAutomation {
     public static final String PROPERTY = "modularrouters.verify.client";
     public static final String TITLE_PROPERTY = "modularrouters.verify.clientTitle";
     private static final Path ROOT_DIR = FabricLoader.getInstance().getGameDir().getParent();
     private static final Path STATUS_FILE = ROOT_DIR.resolve("verification").resolve("client_automation_status.txt");
+    private static final Path SHOT_DIR = ROOT_DIR.resolve("verification").resolve("screenshots");
 
-    private enum State {
-        CONNECT,
-        WAIT_FOR_WORLD,
-        OPEN_ROUTER,
-        WAIT_ROUTER_SCREEN,
-        CAPTURE_ROUTER,
-        OPEN_SENDER,
-        WAIT_SENDER_SCREEN,
-        CAPTURE_SENDER,
-        OPEN_FLUID,
-        WAIT_FLUID_SCREEN,
-        CAPTURE_FLUID,
-        OPEN_ENERGY,
-        WAIT_ENERGY_SCREEN,
-        CAPTURE_ENERGY,
-        FINISH,
-        FAILED
-    }
-
-    private static State state = State.CONNECT;
+    private static int phase = -1;
     private static int ticks;
+    private static boolean finished;
+    private static boolean failed;
+    private static boolean titleStopRequested;
     private static boolean captureInitiated;
     private static int captureSettleTicks;
-    private static boolean titleStopRequested;
+    private static boolean emiActivated;
 
     private VerificationClientAutomation() {
     }
@@ -80,126 +74,351 @@ public final class VerificationClientAutomation {
             return;
         }
         ClientTickEvents.END_CLIENT_TICK.register(VerificationClientAutomation::tick);
-        ClientLoginConnectionEvents.INIT.register((handler, client) ->
-                ModularRouters.LOGGER.info("[MR_VERIFY] client login init"));
-        ClientConfigurationConnectionEvents.START.register((handler, client) ->
-                ModularRouters.LOGGER.info("[MR_VERIFY] client configuration start"));
-        ClientConfigurationConnectionEvents.COMPLETE.register((handler, client) ->
-                ModularRouters.LOGGER.info("[MR_VERIFY] client configuration complete"));
-        ClientPlayConnectionEvents.INIT.register((handler, client) ->
-                ModularRouters.LOGGER.info("[MR_VERIFY] client play init"));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
                 ModularRouters.LOGGER.info("[MR_VERIFY] client play join"));
     }
 
     private static void tick(Minecraft mc) {
-        if (state == State.FINISH || state == State.FAILED) return;
+        if (finished || failed) return;
         ticks++;
-
         try {
-            switch (state) {
-                case CONNECT -> {
-                    if (mc.screen instanceof TitleScreen) {
-                        ServerAddress address = ServerAddress.parseString("127.0.0.1:25565");
-                        ServerData data = new ServerData("ModularRoutersVerify", "127.0.0.1:25565", ServerData.Type.OTHER);
-                        ConnectScreen.startConnecting(mc.screen, mc, address, data, false, null);
-                        advance(State.WAIT_FOR_WORLD);
-                    }
-                    timeout(6000, "title screen did not load");
-                }
-                case WAIT_FOR_WORLD -> {
-                    if (mc.screen instanceof DisconnectedScreen disconnected) {
-                        throw new IllegalStateException("disconnected while joining: " + disconnectReason(disconnected));
-                    }
-                    if (ticksInState() % 200 == 0) {
-                        ModularRouters.LOGGER.info("[MR_VERIFY] waiting for world: screen={} connection={}",
-                                mc.screen == null ? "<none>" : mc.screen.getClass().getName(), mc.getConnection());
-                    }
-                    if (mc.player != null && mc.level != null && mc.gameMode != null && mc.screen == null && ticksInState() > 100) {
-                        advance(State.OPEN_ROUTER);
-                    }
-                    timeout(3600, "client world did not load; current screen=" + (mc.screen == null ? "<none>" : mc.screen.getClass().getName()));
-                }
-                case OPEN_ROUTER -> {
-                    BlockPos pos = VerificationServerSetup.ROUTER_POS;
-                    BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false);
-                    mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
-                    advance(State.WAIT_ROUTER_SCREEN);
-                }
-                case WAIT_ROUTER_SCREEN -> waitForScreen(mc, ModularRouterScreen.class, "router", State.CAPTURE_ROUTER);
-                case CAPTURE_ROUTER -> capture(mc, "router_main.png", State.OPEN_SENDER);
-                case OPEN_SENDER -> useModule(mc, 0, State.WAIT_SENDER_SCREEN);
-                case WAIT_SENDER_SCREEN -> waitForScreen(mc, ModuleScreen.class, "sender module", State.CAPTURE_SENDER);
-                case CAPTURE_SENDER -> capture(mc, "module_sender.png", State.OPEN_FLUID);
-                case OPEN_FLUID -> useModule(mc, 1, State.WAIT_FLUID_SCREEN);
-                case WAIT_FLUID_SCREEN -> waitForScreen(mc, FluidModuleScreen.class, "fluid module", State.CAPTURE_FLUID);
-                case CAPTURE_FLUID -> capture(mc, "module_fluid.png", State.OPEN_ENERGY);
-                case OPEN_ENERGY -> useModule(mc, 2, State.WAIT_ENERGY_SCREEN);
-                case WAIT_ENERGY_SCREEN -> waitForScreen(mc, EnergyDistributorModuleScreen.class, "energy distributor module", State.CAPTURE_ENERGY);
-                case CAPTURE_ENERGY -> capture(mc, "module_energy_distributor.png", State.FINISH);
-                case FINISH -> finish(mc, "OK");
-                case FAILED -> {
-                }
+            if (phase == -1) {
+                connect(mc);
+            } else if (phase == 0) {
+                waitForWorld(mc);
+            } else {
+                runWorldVerification(mc);
             }
         } catch (Throwable t) {
             fail(mc, t.toString());
         }
     }
 
-    private static void useModule(Minecraft mc, int slot, State next) {
-        if (ticks == 1) {
-            mc.player.setYRot(180.0f);
-            mc.player.setXRot(-80.0f);
+    private static void connect(Minecraft mc) {
+        if (mc.screen instanceof TitleScreen) {
+            ServerAddress address = ServerAddress.parseString("127.0.0.1:25565");
+            ServerData data = new ServerData("ModularRoutersVerify", "127.0.0.1:25565", ServerData.Type.OTHER);
+            ConnectScreen.startConnecting(mc.screen, mc, address, data, false, null);
+            advance(0);
         }
-        if (ticks < 15) return;
-        mc.player.getInventory().selected = slot;
-        mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-        advance(next);
+        timeout(6000, "title screen did not load");
     }
 
-    private static void waitForScreen(Minecraft mc, Class<? extends net.minecraft.client.gui.screens.Screen> screenClass, String description, State next) {
-        if (screenClass.isInstance(mc.screen)) {
+    private static void waitForWorld(Minecraft mc) {
+        if (mc.screen instanceof DisconnectedScreen disconnected) {
+            throw new IllegalStateException("disconnected while joining: " + disconnectReason(disconnected));
+        }
+        if (mc.player != null && mc.level != null && mc.gameMode != null && mc.screen == null && ticks > 100) {
+            advance(1);
+        }
+        timeout(3600, "client world did not load; current screen=" + (mc.screen == null ? "<none>" : mc.screen.getClass().getName()));
+    }
+
+    private static void runWorldVerification(Minecraft mc) {
+        switch (phase) {
+            case 1 -> openRouter(mc);
+            case 2 -> interactRouter(mc);
+            case 3 -> openModule(mc, 0, ModuleScreen.class, 4);
+            case 4 -> interactSender(mc);
+            case 5 -> openSenderSubFilter(mc, 1, BulkItemFilterScreen.class, 6);
+            case 6 -> captureThenEscape(mc, "filter_bulk.png", 7);
+            case 7 -> openSenderSubFilter(mc, 0, RegexFilterScreen.class, 8);
+            case 8 -> interactRegex(mc);
+            case 9 -> closeModuleToRouter(mc, 10);
+            case 10 -> openModule(mc, 1, FluidModuleScreen.class, 11);
+            case 11 -> interactFluid(mc);
+            case 12 -> openModule(mc, 2, EnergyDistributorModuleScreen.class, 13);
+            case 13 -> captureThenEscape(mc, "module_energy.png", 14);
+            case 14 -> openModule(mc, 3, BreakerModuleScreen.class, 15);
+            case 15 -> interactBreaker(mc);
+            case 16 -> openModule(mc, 4, ModuleScreen.class, 17);
+            case 17 -> interactExtruder(mc);
+            case 18 -> closeRouterToWorld(mc);
+            case 19 -> captureWorld(mc, "world_camo_stone_glass.png", 20);
+            case 20 -> captureWorld(mc, "world_beam_extruder.png", 21);
+            case 21 -> captureJade(mc);
+            case 22 -> {
+                if (FabricLoader.getInstance().isModLoaded("emi")) {
+                    verifyEmi(mc);
+                } else {
+                    advance(23);
+                }
+            }
+            case 23 -> finish(mc, "OK");
+        }
+        if (phase > 0) timeout(1200, "verification phase timed out: " + phase + " screen=" + (mc.screen == null ? "<none>" : mc.screen.getClass().getName()));
+    }
+
+    private static void openRouter(Minecraft mc) {
+        if (ticks == 1) {
+            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(VerificationServerSetup.ROUTER_POS), Direction.SOUTH, VerificationServerSetup.ROUTER_POS, false);
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        }
+        if (mc.screen instanceof ModularRouterScreen) advance(2);
+    }
+
+    private static void interactRouter(Minecraft mc) {
+        if (!(mc.screen instanceof ModularRouterScreen screen)) return;
+        if (ticks == 2 || ticks == 4) clickWidget(screen, 152, 10, 16, 16, 0); // ALWAYS -> LOW -> HIGH
+        if (ticks == 7) clickSlot(screen, 0, 0);                       // pick up energy upgrade
+        if (ticks == 10) clickSlot(screen, 46, 0);                     // router upgrade slot 0
+        if (ticks >= 15 && capture(mc, "router_main_after_edit.png", 8)) advance(3);
+    }
+
+    private static void openModule(Minecraft mc, int moduleSlot, Class<? extends ModuleScreen> screenClass, int next) {
+        if (mc.screen instanceof ModularRouterScreen routerScreen) {
+            if (ticks == 1) clickSlot(routerScreen, 37 + moduleSlot, 2);
+            timeout(200, "still in router GUI opening module slot " + moduleSlot);
+            return;
+        }
+        if (screenClass.isInstance(mc.screen) && (screenClass != ModuleScreen.class || mc.screen.getClass() == ModuleScreen.class)) {
+            ModuleScreen module = (ModuleScreen) mc.screen;
+            if (module.getMenu().getLocator().routerSlot() == moduleSlot) advance(next);
+        }
+    }
+
+    private static void interactSender(Minecraft mc) {
+        if (!(mc.screen instanceof ModuleScreen screen)) return;
+        if (ticks == 2) clickWidget(screen, 7, 75, 16, 16, 0);          // whitelist
+        if (ticks == 5 || ticks == 7) clickWidget(screen, 170, 93, 16, 16, 0); // ALWAYS -> LOW -> HIGH
+        if (ticks == 10) clickSlot(screen, 41, 0);                      // hotbar bulk filter
+        if (ticks == 13) clickSlot(screen, 1, 0);                       // ghost filter slot 1
+        if (ticks == 16) clickSlot(screen, 41, 0);                      // restore carried item
+        if (ticks >= 18 && capture(mc, "module_sender_after_edit.png", 8)) advance(5);
+    }
+
+    private static void openSenderSubFilter(Minecraft mc, int filterSlot, Class<?> screenClass, int next) {
+        if (mc.screen instanceof ModuleScreen screen) {
+            if (ticks == 1) clickSlot(screen, filterSlot, 2);
+            timeout(240, "filter GUI did not open from sender slot " + filterSlot + "; current=" + mc.screen.getClass().getName());
+        } else if (screenClass.isInstance(mc.screen)) {
             advance(next);
         }
-        timeout(400, description + " screen did not open; current=" + (mc.screen == null ? "<none>" : mc.screen.getClass().getName()));
     }
 
-    private static void capture(Minecraft mc, String fileName, State next) {
-        Path outputDir = ROOT_DIR.resolve("verification");
-        Path screenshots = outputDir.resolve("screenshots");
-        if (!captureInitiated) {
-            int initialDelay = fileName.equals("router_main.png") ? 60 : 10;
-            if (ticksInState() < initialDelay) return;
-            captureInitiated = true;
-            captureSettleTicks = 0;
-            screenshots.toFile().mkdirs();
-            mc.getToasts().clear();
-            mc.gui.getChat().clearMessages(false);
-        } else if (captureSettleTicks < 2) {
-            captureSettleTicks++;
-            mc.getToasts().clear();
-            mc.gui.getChat().clearMessages(false);
-        } else if (captureSettleTicks == 2) {
-            captureSettleTicks++;
-            Screenshot.grab(outputDir.toFile(), fileName, mc.getMainRenderTarget(), component -> { });
-        } else if (ticksInState() > 20 && Files.exists(screenshots.resolve(fileName))) {
-            mc.player.closeContainer();
-            ticks = 0;
-            captureInitiated = false;
-            captureSettleTicks = 0;
-            if (next == State.FINISH) {
-                finish(mc, "OK");
-            } else {
-                state = next;
+    private static void captureThenEscape(Minecraft mc, String file, int next) {
+        if (capture(mc, file, 8)) {
+            pressEscape(mc);
+            advance(next);
+        }
+    }
+
+    private static void interactRegex(Minecraft mc) {
+        if (!(mc.screen instanceof RegexFilterScreen screen)) return;
+        int xPos = (screen.width - 176) / 2;
+        int yPos = (screen.height - 186) / 2;
+        if (ticks == 1) clickRaw(screen, xPos + 15, yPos + 32, 0);
+        if (ticks >= 3 && ticks < 3 + "^stone".length()) {
+            screen.charTyped("^stone".charAt(ticks - 3), 0);
+        }
+        if (ticks == 12) screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        if (ticks >= 22 && capture(mc, "filter_regex_after_edit.png", 8)) {
+            pressEscape(mc);
+            advance(9);
+        }
+    }
+
+    private static void closeModuleToRouter(Minecraft mc, int next) {
+        if (mc.screen instanceof ModuleScreen) {
+            if (ticks == 1) pressEscape(mc);
+        } else if (mc.screen instanceof ModularRouterScreen) {
+            advance(next);
+        }
+    }
+
+    private static void interactFluid(Minecraft mc) {
+        if (!(mc.screen instanceof FluidModuleScreen screen)) return;
+        if (ticks == 1) clickWidget(screen, 152, 23, 34, 12, 0);
+        if (ticks == 2) screen.keyPressed(GLFW.GLFW_KEY_END, 0, 0);
+        if (ticks >= 3 && ticks <= 10) screen.keyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, 0);
+        if (ticks >= 12 && ticks < 15) screen.charTyped("500".charAt(ticks - 12), 0);
+        if (ticks >= 21 && capture(mc, "module_fluid_500.png", 8)) {
+            pressEscape(mc);
+            advance(12);
+        }
+    }
+
+    private static void interactBreaker(Minecraft mc) {
+        if (!(mc.screen instanceof BreakerModuleScreen screen)) return;
+        if (ticks == 1) clickWidget(screen, 147, 20, 20, 20, 0);
+        if (ticks >= 8 && capture(mc, "module_breaker.png", 8)) {
+            pressEscape(mc);
+            advance(16);
+        }
+    }
+
+    private static void interactExtruder(Minecraft mc) {
+        if (!(mc.screen instanceof ModuleScreen screen) || mc.screen.getClass() != ModuleScreen.class) return;
+        if (ticks == 1) clickWidget(screen, 7, 75, 16, 16, 0);
+        if (ticks >= 8 && capture(mc, "module_extruder.png", 8)) {
+            pressEscape(mc);
+            advance(18);
+        }
+    }
+
+    private static void closeRouterToWorld(Minecraft mc) {
+        if (mc.screen instanceof ModularRouterScreen) {
+            if (ticks == 1) pressEscape(mc);
+        } else if (mc.screen == null) {
+            mc.player.setYRot(180.0f);
+            mc.player.setXRot(14.0f);
+            advance(19);
+        }
+    }
+
+    private static void captureWorld(Minecraft mc, String file, int next) {
+        if (mc.screen != null) return;
+        mc.player.setYRot(180.0f);
+        mc.player.setXRot(14.0f);
+        if (mc.level != null && mc.level.getBlockEntity(VerificationServerSetup.ROUTER_POS) instanceof me.desht.modularrouters.block.tile.ModularRouterBlockEntity router) {
+            ModularRouters.LOGGER.info("[MR_VERIFY] client beam count before {} capture: {}", file, router.beams.size());
+        }
+        if (capture(mc, file, 15)) advance(next);
+    }
+
+    private static void captureJade(Minecraft mc) {
+        mc.player.setYRot(180.0f);
+        mc.player.setXRot(17.0f);
+        if (ticks > 10 && mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK) {
+            BlockPos pos = ((BlockHitResult) mc.hitResult).getBlockPos();
+            ModularRouters.LOGGER.info("[MR_VERIFY] crosshair block before Jade capture: {}", pos);
+        }
+        if (capture(mc, "jade_router_hud.png", 20)) advance(22);
+    }
+
+    private static void verifyEmi(Minecraft mc) {
+        if (!(mc.screen instanceof InventoryScreen)) {
+            if (ticks == 1) mc.setScreen(new InventoryScreen(mc.player));
+            return;
+        }
+        if (ticks == 20 && !emiActivated) {
+            emiActivated = activateEmiSearch();
+            if (!emiActivated) throw new IllegalStateException("EMI search API unavailable");
+        }
+        if (emiActivated && ticks > 25 && ticks % 20 == 0) {
+            int count = emiResultCount();
+            ModularRouters.LOGGER.info("[MR_VERIFY] EMI modularrouters search result count: {}", count);
+            if (count > 0 && capture(mc, "emi_search_modularrouters.png", 5)) {
+                mc.player.closeContainer();
+                advance(23);
             }
         }
-        timeout(600, "screenshot timed out: " + fileName);
     }
 
+    private static boolean activateEmiSearch() {
+        try {
+            Class<?> manager = Class.forName("dev.emi.emi.screen.EmiScreenManager");
+            Object searchWidget = manager.getField("search").get(null);
+            invokeCompatible(searchWidget, new String[]{"setValue", "method_25365"}, "@modularrouters");
+            Class<?> search = Class.forName("dev.emi.emi.search.EmiSearch");
+            search.getMethod("search", String.class).invoke(null, "@modularrouters");
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            ModularRouters.LOGGER.warn("[MR_VERIFY] EMI reflection activation failed", e);
+            return false;
+        }
+    }
+
+    private static int emiResultCount() {
+        try {
+            Object stacks = Class.forName("dev.emi.emi.search.EmiSearch").getField("stacks").get(null);
+            return stacks instanceof List<?> list ? list.size() : 0;
+        } catch (ReflectiveOperationException e) {
+            return 0;
+        }
+    }
+
+    private static void invokeCompatible(Object target, String[] names, String value) throws ReflectiveOperationException {
+        for (String name : names) {
+            try {
+                Method method = target.getClass().getMethod(name, String.class);
+                method.invoke(target, value);
+                return;
+            } catch (NoSuchMethodException ignored) {
+            }
+        }
+        throw new NoSuchMethodException("no compatible setValue method on " + target.getClass().getName());
+    }
+
+    private static void clickWidget(AbstractContainerScreen<?> screen, int relX, int relY, int width, int height, int button) {
+        clickRaw(screen, left(screen) + relX + width / 2, top(screen) + relY + height / 2, button);
+    }
+
+    private static void clickSlot(AbstractContainerScreen<?> screen, int menuSlot, int button) {
+        Slot slot = screen.getMenu().slots.get(menuSlot);
+        setHoveredSlot(screen, slot);
+        clickRaw(screen, left(screen) + slot.x + 8, top(screen) + slot.y + 8, button);
+    }
+
+    private static void clickRaw(net.minecraft.client.gui.screens.Screen screen, int x, int y, int button) {
+        screen.mouseClicked(x, y, button);
+        screen.mouseReleased(x, y, button);
+    }
+
+    private static void pressEscape(Minecraft mc) {
+        if (mc.screen != null) mc.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+    }
+
+    private static int left(AbstractContainerScreen<?> screen) {
+        return fieldInt(screen, "leftPos");
+    }
+
+    private static int top(AbstractContainerScreen<?> screen) {
+        return fieldInt(screen, "topPos");
+    }
+
+    private static int fieldInt(AbstractContainerScreen<?> screen, String name) {
+        try {
+            Field field = AbstractContainerScreen.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.getInt(screen);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void setHoveredSlot(AbstractContainerScreen<?> screen, Slot slot) {
+        try {
+            Field field = AbstractContainerScreen.class.getDeclaredField("hoveredSlot");
+            field.setAccessible(true);
+            field.set(screen, slot);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static boolean capture(Minecraft mc, String fileName, int initialDelay) {
+        if (!captureInitiated) {
+            if (ticks < initialDelay) return false;
+            captureInitiated = true;
+            captureSettleTicks = 0;
+            SHOT_DIR.toFile().mkdirs();
+            mc.getToasts().clear();
+            mc.gui.getChat().clearMessages(false);
+            return false;
+        }
+        if (captureSettleTicks < 2) {
+            captureSettleTicks++;
+            mc.getToasts().clear();
+            mc.gui.getChat().clearMessages(false);
+            return false;
+        }
+        if (captureSettleTicks == 2) {
+            captureSettleTicks++;
+            Screenshot.grab(ROOT_DIR.resolve("verification").toFile(), fileName, mc.getMainRenderTarget(), component -> { });
+            return false;
+        }
+        if (ticks > initialDelay + 15 && Files.exists(SHOT_DIR.resolve(fileName))) {
+            captureInitiated = false;
+            captureSettleTicks = 0;
+            return true;
+        }
+        return false;
+    }
 
     private static String disconnectReason(DisconnectedScreen screen) {
         try {
-            java.lang.reflect.Field field = DisconnectedScreen.class.getDeclaredField("details");
+            Field field = DisconnectedScreen.class.getDeclaredField("details");
             field.setAccessible(true);
             Object details = field.get(screen);
             Object reason = details.getClass().getMethod("reason").invoke(details);
@@ -209,22 +428,15 @@ public final class VerificationClientAutomation {
         }
     }
 
-    private static int ticksInState() {
-        return ticks;
-    }
-
-    private static void advance(State next) {
-        state = next;
+    private static void advance(int next) {
+        phase = next;
         ticks = 0;
-        if (state == State.FINISH) {
-            // handled on next tick
-        }
+        captureInitiated = false;
+        captureSettleTicks = 0;
     }
 
     private static void timeout(int maxTicks, String message) {
-        if (ticksInState() > maxTicks) {
-            throw new IllegalStateException(message);
-        }
+        if (ticks > maxTicks) throw new IllegalStateException(message);
     }
 
     private static void finish(Minecraft mc, String result) {
@@ -232,14 +444,14 @@ public final class VerificationClientAutomation {
         if (mc.getConnection() != null) {
             mc.getConnection().getConnection().disconnect(net.minecraft.network.chat.Component.literal("verification complete"));
         }
-        state = State.FINISH;
+        finished = true;
         mc.stop();
     }
 
     private static void fail(Minecraft mc, String message) {
         ModularRouters.LOGGER.error("[MR_VERIFY] client automation failed: {}", message);
         writeStatus("FAILED: " + message);
-        state = State.FAILED;
+        failed = true;
         mc.stop();
     }
 

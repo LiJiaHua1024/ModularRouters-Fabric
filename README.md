@@ -24,7 +24,7 @@ See `LICENSE` for the complete text.
 
 ### Botania-derived code
 
-This project includes, with minor alterations, source code from the Botania project. Under the terms of the [Botania license](http://botaniamod.net/license.php) (Copyleft clause), code in the `me.desht.modularrouters.client.fx` package is attributable to Vazkii; copying that code requires compliance with the Botania license.
+This project includes, with minor alterations, source code from the Botania project. Code in the `me.desht.modularrouters.client.fx` package is attributable to Vazkii. The applicable Botania License terms require appropriate credit, indication of alterations, and copyleft: the project source must remain visible and redistribution/modification must be allowed. See `LICENSE` for the reproduced clauses and the [upstream Botania license](http://botaniamod.net/license.php).
 
 ### Sound attribution
 

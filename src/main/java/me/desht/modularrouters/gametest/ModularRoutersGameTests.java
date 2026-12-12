@@ -492,6 +492,35 @@ public class ModularRoutersGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void breakingConfiguredRouterDropsExactContentsWithoutDuplication(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addDirectionalModule(ModItems.SENDER_MODULE_1, RelativeDirection.UP);
+        router.addUpgrade(ModItems.SPEED_UPGRADE.toStack(2));
+        router.insertBuffer(new ItemStack(Items.APPLE, 5));
+        BlockPos abs = helper.absolutePos(new BlockPos(1, 1, 1));
+
+        helper.startSequence()
+                .thenExecute(() -> helper.assertTrue(router.router().getFakePlayer().gameMode.destroyBlock(abs), "router was not broken"))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                            new net.minecraft.world.phys.AABB(abs).inflate(2.0));
+                    int apples = drops.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem)
+                            .filter(stack -> stack.is(Items.APPLE)).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+                    helper.assertValueEqual(apples, 5, "buffer drop count");
+                    var routerDrops = drops.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem)
+                            .filter(stack -> stack.is(ModBlocks.MODULAR_ROUTER.get().asItem())).toList();
+                    helper.assertValueEqual(routerDrops.size(), 1, "router item drop count");
+                    net.minecraft.world.item.ItemStack routerDrop = routerDrops.get(0);
+                    helper.assertValueEqual(routerDrop.getOrDefault(ModDataComponents.SAVED_MODULES.get(), net.minecraft.world.item.component.ItemContainerContents.EMPTY)
+                            .stream().filter(stack -> stack.is(ModItems.SENDER_MODULE_1.get())).count(), 1L, "saved module count");
+                    helper.assertValueEqual(routerDrop.getOrDefault(ModDataComponents.SAVED_UPGRADES.get(), net.minecraft.world.item.component.ItemContainerContents.EMPTY)
+                            .stream().filter(stack -> stack.is(ModItems.SPEED_UPGRADE.get())).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum(), 2, "saved upgrade count");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
     public void invalidSyncTuningDoesNotCrashRouter(GameTestHelper helper) {
         var router = placeRouter(helper, 1, 1, 1);
         net.minecraft.world.item.ItemStack sync = ModItems.SYNC_UPGRADE.toStack();
@@ -631,5 +660,648 @@ public class ModularRoutersGameTests implements FabricGameTest {
                 .thenExecute(() -> helper.assertBlockPresent(ModBlocks.MODULAR_ROUTER.get(), 1, 1, 1))
                 .thenSucceed();
     }
+
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void pullerMk2TransfersFromRemoteTarget(GameTestHelper helper) {
+        var router = placeRouter(helper, 4, 4, 4);
+        ChestBlockEntity chest = placeChest(helper, 1, 1, 1);
+        chest.setItem(0, new ItemStack(Items.APPLE, 8));
+        router.addTargetedModule(ModItems.PULLER_MODULE_2, 1, 1, 1, Direction.UP);
+
+        helper.startSequence()
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    router.assertBuffer(Items.APPLE, 1);
+                    helper.assertValueEqual(chest.countItem(Items.APPLE), 7, "remote pull source remainder");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1500)
+    public void senderMk3TransfersAcrossDimensions(GameTestHelper helper) {
+        var router = placeRouter(helper, 4, 4, 4);
+        BlockPos rel = new BlockPos(1, 1, 1);
+        BlockPos abs = helper.absolutePos(rel);
+        net.minecraft.server.level.ServerLevel nether = helper.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        BlockPos netherPos = new BlockPos(abs.getX(), 100, abs.getZ());
+        nether.setBlock(netherPos, Blocks.CHEST.defaultBlockState(), 3);
+        ChestBlockEntity chest = (ChestBlockEntity) nether.getBlockEntity(netherPos);
+        net.minecraft.world.item.ItemStack module = router.addTargetedModule(ModItems.SENDER_MODULE_3, List.of(new me.desht.modularrouters.logic.ModuleTarget(
+                net.minecraft.core.GlobalPos.of(net.minecraft.world.level.Level.NETHER, netherPos), Direction.UP, "")));
+
+        helper.startSequence()
+                .thenExecute(() -> {
+                    router.insertBuffer(new ItemStack(Items.ENDER_PEARL, 3));
+                    var compiled = new me.desht.modularrouters.logic.compiled.CompiledSenderModule3(router.router(), module.copy());
+                    helper.assertTrue(compiled.execute(router.router()), "cross-dimensional sender did not execute");
+                    helper.assertValueEqual(chest.countItem(Items.ENDER_PEARL), 1, "cross-dimensional transfer count");
+                    router.assertBuffer(Items.ENDER_PEARL, 2);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void senderMk3UnloadedTargetDoesNotLoadChunkOrTransfer(GameTestHelper helper) {
+        var router = placeRouter(helper, 4, 4, 4);
+        net.minecraft.server.level.ServerLevel nether = helper.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+        BlockPos unloadedPos = new BlockPos(1_000_000, 100, 1_000_000);
+        net.minecraft.world.item.ItemStack module = router.addTargetedModule(ModItems.SENDER_MODULE_3, List.of(new me.desht.modularrouters.logic.ModuleTarget(
+                net.minecraft.core.GlobalPos.of(net.minecraft.world.level.Level.NETHER, unloadedPos), Direction.UP, "")));
+
+        helper.startSequence()
+                .thenExecute(() -> {
+                    router.insertBuffer(new ItemStack(Items.ENDER_PEARL, 2));
+                    var compiled = new me.desht.modularrouters.logic.compiled.CompiledSenderModule3(router.router(), module.copy());
+                    helper.assertTrue(compiled.getTarget() != null, "unloaded cross-dimensional target missing");
+                    helper.assertTrue(!compiled.execute(router.router()), "unloaded cross-dimensional target transferred");
+                    helper.assertTrue(!nether.getChunkSource().hasChunk(unloadedPos.getX() >> 4, unloadedPos.getZ() >> 4),
+                            "unloaded cross-dimensional target was chunk-loaded by capability query");
+                    router.assertBuffer(Items.ENDER_PEARL, 2);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void breakerCannotBreakBedrock(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        helper.setBlock(1, 2, 1, Blocks.BEDROCK);
+        router.addDirectionalModule(ModItems.BREAKER_MODULE, RelativeDirection.UP);
+
+        helper.startSequence()
+                .thenIdle(router.routerTicks(2))
+                .thenExecute(() -> {
+                    helper.assertBlockPresent(Blocks.BEDROCK, 1, 2, 1);
+                    router.assertBufferEmpty();
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1600)
+    public void extruderMk1ExtendsAndRetractsWithoutDuplication(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addDirectionalModule(ModItems.EXTRUDER_MODULE_1, RelativeDirection.UP);
+        helper.setBlock(0, 1, 1, Blocks.REDSTONE_BLOCK);
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.STONE, 3)))
+                .thenIdle(router.routerTicks(3) + 5)
+                .thenExecute(() -> {
+                    helper.assertBlockPresent(Blocks.STONE, 1, 2, 1);
+                    helper.assertBlockPresent(Blocks.STONE, 1, 3, 1);
+                    helper.assertBlockPresent(Blocks.STONE, 1, 4, 1);
+                    router.assertBufferEmpty();
+                })
+                .thenExecute(() -> helper.setBlock(0, 1, 1, Blocks.AIR))
+                .thenIdle(router.routerTicks(3) + 5)
+                .thenExecute(() -> {
+                    helper.assertBlockNotPresent(Blocks.STONE, 1, 2, 1);
+                    helper.assertBlockNotPresent(Blocks.STONE, 1, 3, 1);
+                    helper.assertBlockNotPresent(Blocks.STONE, 1, 4, 1);
+                    router.assertBuffer(Items.COBBLESTONE, 3);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1600)
+    public void extruderMk2TemplateRoundTripAndMimic(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        ItemStack module = ModItems.EXTRUDER_MODULE_2.toStack();
+        module.set(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettingsBuilder.create().facing(RelativeDirection.UP).build());
+        me.desht.modularrouters.container.Extruder2ModuleMenu.TemplateHandler template = new me.desht.modularrouters.container.Extruder2ModuleMenu.TemplateHandler(module, null);
+        template.setStackInSlot(0, new ItemStack(Items.STONE_BRICKS, 2));
+        template.save();
+        router.addModule(module);
+        router.modifyAugments(0, handler -> handler.insertItem(0, ModItems.MIMIC_AUGMENT.toStack(), false));
+        helper.setBlock(0, 1, 1, Blocks.REDSTONE_BLOCK);
+
+        helper.startSequence()
+                .thenIdle(router.routerTicks(2) + 5)
+                .thenExecute(() -> {
+                    helper.assertBlockPresent(ModBlocks.TEMPLATE_FRAME.get(), 1, 2, 1);
+                    helper.assertBlockPresent(ModBlocks.TEMPLATE_FRAME.get(), 1, 3, 1);
+                    var frame = (me.desht.modularrouters.block.tile.TemplateFrameBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(1, 2, 1)));
+                    helper.assertTrue(frame.extendedMimic(), "mimic augment not applied");
+                    helper.assertTrue(frame.getCamouflage() != null && frame.getCamouflage().is(Blocks.STONE_BRICKS), "template camouflage mismatch");
+                })
+                .thenExecute(() -> helper.setBlock(0, 1, 1, Blocks.AIR))
+                .thenIdle(router.routerTicks(2) + 5)
+                .thenExecute(() -> {
+                    helper.assertBlockNotPresent(ModBlocks.TEMPLATE_FRAME.get(), 1, 2, 1);
+                    helper.assertBlockNotPresent(ModBlocks.TEMPLATE_FRAME.get(), 1, 3, 1);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void activatorUsesWaterBucketOnCauldron(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        helper.setBlock(1, 2, 1, Blocks.CAULDRON);
+        router.addDirectionalModule(ModItems.ACTIVATOR_MODULE, RelativeDirection.UP);
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.WATER_BUCKET)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    helper.assertBlockPresent(Blocks.WATER_CAULDRON, 1, 2, 1);
+                    router.assertBuffer(Items.BUCKET, 1);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void activatorMilksCowWithRealEntityInteraction(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.COW, 1, 2, 1);
+        ItemStack module = ModItems.ACTIVATOR_MODULE.toStack();
+        module.set(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettingsBuilder.create().facing(RelativeDirection.UP).build());
+        module.set(ModDataComponents.ACTIVATOR_SETTINGS.get(), new me.desht.modularrouters.logic.compiled.CompiledActivatorModule.ActivatorSettings(
+                me.desht.modularrouters.logic.compiled.CompiledActivatorModule.ActionType.USE_ITEM_ON_ENTITY,
+                me.desht.modularrouters.logic.compiled.CompiledActivatorModule.LookDirection.LEVEL,
+                me.desht.modularrouters.logic.compiled.CompiledActivatorModule.EntityMode.NEAREST,
+                false));
+        router.addModule(module);
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.BUCKET)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> router.assertBuffer(Items.MILK_BUCKET, 1))
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void flingerDropsExactItemWithConfiguredVelocity(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        ItemStack module = ModItems.FLINGER_MODULE.toStack();
+        module.set(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettingsBuilder.create().facing(RelativeDirection.UP).build());
+        module.set(ModDataComponents.FLINGER_SETTINGS.get(), new me.desht.modularrouters.logic.compiled.CompiledFlingerModule.FlingerSettings(0.5f, 0f, 0f));
+        router.addModule(module);
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.DIAMOND)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    var item = helper.findOneEntity(net.minecraft.world.entity.EntityType.ITEM);
+                    helper.assertValueEqual(item.getItem().getCount(), 1, "flinger item count");
+                    helper.assertTrue(item.getDeltaMovement().y > 0.4, "flinger vertical velocity not applied");
+                    router.assertBufferEmpty();
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void detectorEmitsConfiguredSignalLevel(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        ItemStack module = ModItems.DETECTOR_MODULE.toStack();
+        module.set(ModDataComponents.DETECTOR_SETTINGS.get(), new me.desht.modularrouters.logic.compiled.CompiledDetectorModule.DetectorSettings(7, false));
+        router.addModule(module);
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.APPLE)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    int max = java.util.Arrays.stream(net.minecraft.core.Direction.values()).mapToInt(d -> router.router().getRedstoneLevel(d, false)).max().orElse(0);
+                    helper.assertValueEqual(max, 7, "detector redstone level");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void creativeModuleGeneratesExactConfiguredItems(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addModule(ModItems.CREATIVE_MODULE.toStack());
+        router.modifyModule(0, module -> putModuleFilter(module, router.router(), new ItemStack(Items.DIAMOND)));
+
+        helper.startSequence()
+                .thenIdle(router.routerTicks(2))
+                .thenExecute(() -> router.assertBuffer(Items.DIAMOND, 2))
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1200)
+    public void playerModuleTransfersToOwnerInventory(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        var router = placeRouter(helper, 1, 1, 1);
+        ItemStack module = ModItems.PLAYER_MODULE.toStack();
+        ((me.desht.modularrouters.item.IPlayerOwned) module.getItem()).setOwner(module, player);
+        module.set(ModDataComponents.PLAYER_SETTINGS.get(), new me.desht.modularrouters.logic.compiled.CompiledPlayerModule.PlayerSettings(
+                TransferDirection.FROM_ROUTER,
+                me.desht.modularrouters.logic.compiled.CompiledPlayerModule.Section.MAIN));
+        router.addModule(module);
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.APPLE, 2)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(player.getInventory().countItem(Items.APPLE), 1, "player received count");
+                    router.assertBuffer(Items.APPLE, 1);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void fluidAdapterTransfersExactlyWholeBucketsInDroplets(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            var storage = net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage.withFixedCapacity(81040, () -> {});
+            var handler = new me.desht.modularrouters.porting.fluids.capability.FluidStorageHandler(storage);
+            int filled = handler.fill(new me.desht.modularrouters.porting.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1001), me.desht.modularrouters.porting.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            helper.assertValueEqual(filled, 1000, "fractional droplet fill accepted as mB");
+            helper.assertValueEqual(storage.getAmount(), 81000L, "filled droplets");
+            int second = handler.fill(new me.desht.modularrouters.porting.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1), me.desht.modularrouters.porting.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            helper.assertValueEqual(second, 0, "fractional remainder incorrectly filled");
+            helper.assertValueEqual(storage.getAmount(), 81000L, "fractional fill mutated storage");
+
+            try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+                storage.insert(net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(net.minecraft.world.level.material.Fluids.WATER), 40, tx);
+                tx.commit();
+            }
+            var drained = handler.drain(1000, me.desht.modularrouters.porting.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            helper.assertValueEqual(drained.getAmount(), 1000, "whole-bucket drain amount");
+            helper.assertValueEqual(storage.getAmount(), 40L, "fractional droplets lost during drain");
+            var none = handler.drain(1, me.desht.modularrouters.porting.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            helper.assertTrue(none.isEmpty(), "sub-mB fluid incorrectly drained");
+            helper.assertValueEqual(storage.getAmount(), 40L, "sub-mB drain mutated storage");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void itemAdapterSupportsOversizedSlots(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            ItemStack[] backing = {new ItemStack(Items.APPLE, 80)};
+            var storage = new net.fabricmc.fabric.api.transfer.v1.item.base.SingleStackStorage() {
+                @Override protected ItemStack getStack() { return backing[0]; }
+                @Override protected void setStack(ItemStack stack) { backing[0] = stack; }
+                @Override protected int getCapacity(net.fabricmc.fabric.api.transfer.v1.item.ItemVariant variant) { return 128; }
+            };
+            var handler = new me.desht.modularrouters.porting.items.ItemStorageHandler(storage);
+            helper.assertValueEqual(handler.getSlotLimit(0), 128, "oversized slot limit");
+            ItemStack extracted = handler.extractItem(0, 80, false);
+            helper.assertValueEqual(extracted.getCount(), 80, "oversized extraction count");
+            helper.assertTrue(backing[0].isEmpty(), "oversized backing slot not emptied");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void energyUpgradeAndExternalTransactionsRespectRedstoneGate(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addUpgrade(ModItems.ENERGY_UPGRADE.toStack());
+
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(router.router().getEnergyStorage().getMaxEnergyStored(), 50000, "energy upgrade capacity");
+                    var fabricStorage = (team.reborn.energy.api.EnergyStorage) router.router().getEnergyStorage();
+                    router.router().setRedstoneBehaviour(RedstoneBehaviour.HIGH);
+                    try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+                        helper.assertValueEqual(fabricStorage.insert(100, tx), 0L, "ungated external energy insertion");
+                        tx.commit();
+                    }
+                    router.router().setRedstoneBehaviour(RedstoneBehaviour.LOW);
+                    try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+                        helper.assertValueEqual(fabricStorage.insert(100, tx), 100L, "gated external energy insertion");
+                        tx.commit();
+                    }
+                    helper.assertValueEqual(router.router().getEnergyStorage().getEnergyStored(), 100, "external energy commit amount");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void fluidUpgradeRaisesExactTransferRate(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addUpgrade(ModItems.FLUID_UPGRADE.toStack(2));
+
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> helper.assertValueEqual(router.router().getFluidTransferRate(), 70, "fluid transfer rate with two upgrades"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1200)
+    public void redstoneAugmentHighModeGatesTransfer(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        ChestBlockEntity chest = placeChest(helper, 1, 2, 1);
+        router.addDirectionalModule(ModItems.SENDER_MODULE_1, RelativeDirection.UP);
+        router.modifyModuleSettings(0, settings -> settings.redstone(RedstoneBehaviour.HIGH));
+        router.modifyAugments(0, handler -> handler.insertItem(0, ModItems.REDSTONE_AUGMENT.toStack(), false));
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.APPLE, 2)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> helper.assertValueEqual(chest.countItem(Items.APPLE), 0, "unpowered high-mode transfer"))
+                .thenExecute(() -> helper.setBlock(0, 1, 1, Blocks.REDSTONE_BLOCK))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> helper.assertValueEqual(chest.countItem(Items.APPLE), 1, "powered high-mode transfer count"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1200)
+    public void fastPickupAugmentIgnoresPickupDelay(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addDirectionalModule(ModItems.VACUUM_MODULE, RelativeDirection.UP);
+        router.modifyAugments(0, handler -> handler.insertItem(0, ModItems.FAST_PICKUP_AUGMENT.toStack(), false));
+        var item = helper.spawnItem(Items.DIAMOND, 1, 2, 1);
+        item.setPickUpDelay(10000);
+
+        helper.startSequence()
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> router.assertBuffer(Items.DIAMOND, 1))
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1200)
+    public void filterRoundRobinAugmentCyclesExactFilterEntries(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        ChestBlockEntity chest = placeChest(helper, 1, 2, 1);
+        router.addDirectionalModule(ModItems.SENDER_MODULE_1, RelativeDirection.UP);
+        router.modifyModuleSettings(0, builder -> builder.flags(new ModuleFlags(true, true, false, false, false)));
+        router.modifyModule(0, module -> {
+            me.desht.modularrouters.container.handler.BaseModuleHandler.ModuleFilterHandler handler = new me.desht.modularrouters.container.handler.BaseModuleHandler.ModuleFilterHandler(module, router.router());
+            handler.setStackInSlot(0, new ItemStack(Items.APPLE));
+            handler.setStackInSlot(1, new ItemStack(Items.DIAMOND));
+            handler.save();
+        });
+        router.modifyAugments(0, handler -> handler.insertItem(0, ModItems.FILTER_ROUND_ROBIN_AUGMENT.toStack(), false));
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.APPLE)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(chest.countItem(Items.APPLE), 1, "round-robin first match");
+                    router.insertBuffer(new ItemStack(Items.DIAMOND));
+                })
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(chest.countItem(Items.DIAMOND), 1, "round-robin second match");
+                    router.insertBuffer(new ItemStack(Items.DIAMOND));
+                })
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(chest.countItem(Items.DIAMOND), 1, "round-robin did not cycle back to apple");
+                    router.assertBuffer(Items.DIAMOND, 1);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1200)
+    public void xpVacuumAugmentConvertsExactExperience(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addModule(ModItems.VACUUM_MODULE.toStack());
+        router.modifyAugments(0, handler -> handler.insertItem(0, ModItems.XP_VACUUM_AUGMENT.toStack(), false));
+
+        helper.startSequence()
+                .thenExecute(() -> {
+                    BlockPos abs = helper.absolutePos(new BlockPos(1, 2, 1));
+                    helper.getLevel().addFreshEntity(new net.minecraft.world.entity.ExperienceOrb(helper.getLevel(), abs.getX() + 0.5, abs.getY() + 0.5, abs.getZ() + 0.5, 8));
+                })
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> router.assertBuffer(Items.EXPERIENCE_BOTTLE, 1))
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void stackAugmentTransfersExactDoubleAmount(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        ChestBlockEntity chest = placeChest(helper, 1, 2, 1);
+        router.addDirectionalModule(ModItems.SENDER_MODULE_1, RelativeDirection.UP);
+        router.modifyAugments(0, handler -> handler.insertItem(0, ModItems.STACK_AUGMENT.toStack(), false));
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.APPLE, 4)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(chest.countItem(Items.APPLE), 2, "stack augment transfer count");
+                    router.assertBuffer(Items.APPLE, 2);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1400)
+    public void rangeUpAugmentExtendsSenderRange(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        ChestBlockEntity chest = placeChest(helper, 3, 1, 1);
+        router.addTargetedModule(ModItems.SENDER_MODULE_2, 3, 1, 1, Direction.UP);
+
+        helper.startSequence()
+                .thenExecute(() -> {
+                    var installed = router.router().getModules().getStackInSlot(0);
+                    var unmodified = ((me.desht.modularrouters.item.module.ModuleItem) installed.getItem()).compile(router.router(), installed);
+                    helper.assertValueEqual(unmodified.getRange(), 24, "sender mk2 base range");
+                    router.modifyAugments(0, handler -> handler.insertItem(0, ModItems.RANGE_DOWN_AUGMENT.toStack(23), false));
+                    router.insertBuffer(new ItemStack(Items.APPLE, 1));
+                })
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(chest.countItem(Items.APPLE), 0, "target in reduced range without range-up");
+                    router.modifyAugments(0, handler -> handler.insertItem(1, ModItems.RANGE_UP_AUGMENT.toStack(), false));
+                })
+                .thenIdle(router.routerTicks(2))
+                .thenExecute(() -> {
+                    var installed = router.router().getModules().getStackInSlot(0);
+                    var counter = new me.desht.modularrouters.item.augment.AugmentItem.AugmentCounter(installed);
+                    var compiled = ((me.desht.modularrouters.item.module.ModuleItem) installed.getItem()).compile(router.router(), installed);
+                    helper.assertValueEqual(counter.getAugmentCount(ModItems.RANGE_DOWN_AUGMENT), 23, "range-down augment count");
+                    helper.assertValueEqual(counter.getAugmentCount(ModItems.RANGE_UP_AUGMENT), 1, "range-up augment count");
+                    helper.assertValueEqual(compiled.getRange(), 2, "sender mk2 augmented range");
+                    helper.assertTrue(compiled.getTarget() != null, "range-up target not compiled");
+                    helper.assertValueEqual(chest.countItem(Items.APPLE), 1, "range-up target transfer count");
+                    router.assertBufferEmpty();
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void regexFilterMatchesExactItemIdPattern(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        ChestBlockEntity chest = placeChest(helper, 1, 2, 1);
+        router.addDirectionalModule(ModItems.SENDER_MODULE_1, RelativeDirection.UP);
+        router.modifyModuleSettings(0, builder -> builder.flags(new ModuleFlags(true, true, false, false, false)));
+        router.modifyModule(0, module -> {
+            ItemStack regex = ModItems.REGEX_FILTER.toStack();
+            me.desht.modularrouters.item.smartfilter.RegexFilter.setRegexList(regex, List.of("^app"));
+            putModuleFilter(module, router.router(), regex);
+        });
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.DIAMOND)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(chest.countItem(Items.DIAMOND), 0, "regex non-match transferred");
+                    router.clearBuffer();
+                    router.insertBuffer(new ItemStack(Items.APPLE));
+                })
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> helper.assertValueEqual(chest.countItem(Items.APPLE), 1, "regex match blocked"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1200)
+    public void fluidModuleMk2PoursAtRemoteTarget(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        ItemStack module = ModItems.FLUID_MODULE_2.toStack();
+        module.set(ModDataComponents.MODULE_TARGET_LIST.get(), new me.desht.modularrouters.logic.ModuleTargetList(List.of(router.target(4, 1, 1, Direction.UP))));
+        module.set(ModDataComponents.FLUID_SETTINGS.get(), new FluidModuleSettings(1000, TransferDirection.FROM_ROUTER, false, false));
+        router.addModule(module);
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.WATER_BUCKET)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    helper.assertBlockPresent(Blocks.WATER, 4, 1, 1);
+                    router.assertBuffer(Items.BUCKET, 1);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void pushingAugmentPushesEntityWithAugmentedVelocity(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        net.minecraft.world.item.ItemStack module = router.addDirectionalModule(ModItems.EXTRUDER_MODULE_1, RelativeDirection.FRONT);
+        router.modifyAugments(0, handler -> handler.insertItem(0, ModItems.PUSHING_AUGMENT.toStack(), false));
+        var chicken = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.CHICKEN, 1, 1, 0);
+
+        helper.startSequence()
+                .thenExecute(() -> {
+                    net.minecraft.world.item.ItemStack installedModule = router.router().getModules().getStackInSlot(0).copy();
+                    helper.assertValueEqual(installedModule.getOrDefault(ModDataComponents.AUGMENTS.get(), net.minecraft.world.item.component.ItemContainerContents.EMPTY)
+                            .stream().filter(stack -> stack.is(ModItems.PUSHING_AUGMENT.get())).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum(), 1, "pushing augment count");
+                    try {
+                        var compiled = new me.desht.modularrouters.logic.compiled.CompiledExtruderModule1(router.router(), installedModule);
+                        var method = me.desht.modularrouters.logic.compiled.CompiledExtruderModule1.class.getDeclaredMethod(
+                                "tryPushEntities", net.minecraft.world.level.Level.class, BlockPos.class, Direction.class);
+                        method.setAccessible(true);
+                        method.invoke(compiled, helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 0)), Direction.NORTH);
+                    } catch (ReflectiveOperationException e) {
+                        throw new RuntimeException(e);
+                    }
+                    helper.assertTrue(chicken.getDeltaMovement().z() < -0.69 && chicken.getDeltaMovement().z() > -0.71,
+                            "augmented push velocity: " + chicken.getDeltaMovement());
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void routerSettingsPacketRejectsUnauthorizedPlayer(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        GameProfile trustedProfile = new GameProfile(UUID.randomUUID(), "trusted");
+        ItemStack security = ModItems.SECURITY_UPGRADE.toStack();
+        security.set(ModDataComponents.SECURITY_LIST.get(), new SecurityList(List.of(new ResolvableProfile(trustedProfile))));
+        router.addUpgrade(security);
+
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    router.router().setRedstoneBehaviour(RedstoneBehaviour.LOW);
+                    var stranger = net.fabricmc.fabric.api.entity.FakePlayer.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "stranger"));
+                    me.desht.modularrouters.network.messages.RouterSettingsMessage.handleData(
+                            new me.desht.modularrouters.network.messages.RouterSettingsMessage(false, RedstoneBehaviour.HIGH, ModularRouterBlockEntity.EnergyDirection.NONE, router.router().getBlockPos()),
+                            me.desht.modularrouters.porting.network.handling.IPayloadContext.of(stranger));
+                    helper.assertValueEqual(router.router().getRedstoneBehaviour(), RedstoneBehaviour.LOW, "unauthorized router settings accepted");
+                    var trusted = net.fabricmc.fabric.api.entity.FakePlayer.get(helper.getLevel(), trustedProfile);
+                    trusted.moveTo(router.router().getBlockPos().getX() + 0.5, router.router().getBlockPos().getY() + 1.0,
+                            router.router().getBlockPos().getZ() + 0.5, 0.0f, 0.0f);
+                    me.desht.modularrouters.network.messages.RouterSettingsMessage.handleData(
+                            new me.desht.modularrouters.network.messages.RouterSettingsMessage(false, RedstoneBehaviour.HIGH, ModularRouterBlockEntity.EnergyDirection.NONE, router.router().getBlockPos()),
+                            me.desht.modularrouters.porting.network.handling.IPayloadContext.of(trusted));
+                    helper.assertValueEqual(router.router().getRedstoneBehaviour(), RedstoneBehaviour.HIGH, "authorized router settings rejected");
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void bulkFilterPacketRejectsForgedTargetButAcceptsModuleTarget(GameTestHelper helper) {
+        ChestBlockEntity legitimateChest = placeChest(helper, 1, 2, 1);
+        legitimateChest.setItem(0, new ItemStack(Items.APPLE, 3));
+        ChestBlockEntity forgedChest = placeChest(helper, 2, 2, 1);
+        forgedChest.setItem(0, new ItemStack(Items.DIAMOND, 3));
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addTargetedModule(ModItems.SENDER_MODULE_2, 1, 2, 1, Direction.UP);
+        ItemStack installedModule = router.router().getModules().getStackInSlot(0);
+        putModuleFilter(installedModule, router.router(), ModItems.BULK_ITEM_FILTER.toStack());
+
+        helper.startSequence().thenExecute(() -> {
+            var player = net.fabricmc.fabric.api.entity.FakePlayer.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "bulk-filter-tester"));
+            var context = me.desht.modularrouters.porting.network.handling.IPayloadContext.of(player);
+            var locator = me.desht.modularrouters.util.MFLocator.filterInInstalledModule(router.router().getBlockPos(), 0, 0);
+            player.containerMenu = new me.desht.modularrouters.container.BulkItemFilterMenu(1, player.getInventory(), locator);
+
+            var forgedTarget = new me.desht.modularrouters.logic.ModuleTarget(helper.getLevel(), helper.absolutePos(new BlockPos(2, 2, 1)), Direction.UP);
+            me.desht.modularrouters.network.messages.BulkFilterUpdateMessage.handleData(
+                    me.desht.modularrouters.network.messages.BulkFilterUpdateMessage.targeted(
+                            me.desht.modularrouters.network.messages.BulkFilterUpdateMessage.FilterOp.LOAD, locator, forgedTarget), context);
+            ItemStack filterAfterForgery = new ModuleFilterHandler(router.router().getModules().getStackInSlot(0), router.router()).getStackInSlot(0);
+            helper.assertTrue(new BulkFilterHandler(filterAfterForgery, null).getStackInSlot(0).isEmpty(), "forged bulk-filter target loaded items");
+
+            var legitimateTarget = new me.desht.modularrouters.logic.ModuleTarget(helper.getLevel(), helper.absolutePos(new BlockPos(1, 2, 1)), Direction.UP);
+            me.desht.modularrouters.network.messages.BulkFilterUpdateMessage.handleData(
+                    me.desht.modularrouters.network.messages.BulkFilterUpdateMessage.targeted(
+                            me.desht.modularrouters.network.messages.BulkFilterUpdateMessage.FilterOp.LOAD, locator, legitimateTarget), context);
+            ItemStack filterAfterLegitimate = new ModuleFilterHandler(router.router().getModules().getStackInSlot(0), router.router()).getStackInSlot(0);
+            helper.assertValueEqual(new BulkFilterHandler(filterAfterLegitimate, null).getStackInSlot(0).getItem(), Items.APPLE,
+                    "legitimate module target rejected");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void networkPacketsRejectInvalidOpenGuiAndMalformedModulePatch(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addDirectionalModule(ModItems.SENDER_MODULE_1, RelativeDirection.UP);
+        helper.startSequence().thenExecute(() -> {
+            var player = net.fabricmc.fabric.api.entity.FakePlayer.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), "packet-tester"));
+            var context = me.desht.modularrouters.porting.network.handling.IPayloadContext.of(player);
+
+            me.desht.modularrouters.network.messages.OpenGuiMessage.handleData(
+                    me.desht.modularrouters.network.messages.OpenGuiMessage.openModuleInHand(
+                            me.desht.modularrouters.util.MFLocator.heldModule(net.minecraft.world.InteractionHand.MAIN_HAND)), context);
+            helper.assertTrue(player.containerMenu == player.inventoryMenu, "invalid empty-hand module GUI opened");
+
+            ItemStack module = ModItems.SENDER_MODULE_1.toStack();
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, module);
+            var locator = me.desht.modularrouters.util.MFLocator.heldModule(net.minecraft.world.InteractionHand.MAIN_HAND);
+            player.containerMenu = new me.desht.modularrouters.container.ModuleMenu(
+                    me.desht.modularrouters.core.ModMenuTypes.BASE_MODULE_MENU.get(), 1, player.getInventory(), locator);
+
+            var badPatch = net.minecraft.core.component.DataComponentPatch.builder()
+                    .set(ModDataComponents.AUGMENTS.get(), net.minecraft.world.item.component.ItemContainerContents.fromItems(
+                            java.util.List.of(ModItems.STACK_AUGMENT.toStack())))
+                    .build();
+            me.desht.modularrouters.network.messages.ModuleSettingsMessage.handleData(
+                    new me.desht.modularrouters.network.messages.ModuleSettingsMessage(locator, badPatch), context);
+            helper.assertValueEqual(module.getOrDefault(ModDataComponents.AUGMENTS.get(), net.minecraft.world.item.component.ItemContainerContents.EMPTY)
+                    .stream().filter(stack -> !stack.isEmpty()).count(), 0L, "malformed augment patch applied");
+
+            var goodPatch = net.minecraft.core.component.DataComponentPatch.builder()
+                    .set(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettingsBuilder.create().redstone(RedstoneBehaviour.HIGH).build())
+                    .build();
+            me.desht.modularrouters.network.messages.ModuleSettingsMessage.handleData(
+                    new me.desht.modularrouters.network.messages.ModuleSettingsMessage(locator, goodPatch), context);
+            helper.assertValueEqual(module.getOrDefault(ModDataComponents.COMMON_MODULE_SETTINGS.get(), me.desht.modularrouters.logic.settings.ModuleSettings.DEFAULT)
+                    .redstoneBehaviour(), RedstoneBehaviour.HIGH, "legitimate module settings patch rejected");
+
+            BlockPos routerPos = router.router().getBlockPos();
+            var badFilterLocator = me.desht.modularrouters.util.MFLocator.filterInInstalledModule(routerPos, 0, 99);
+            var badModuleLocator = me.desht.modularrouters.util.MFLocator.filterInInstalledModule(routerPos, 99, 0);
+            helper.assertTrue(badFilterLocator.getTargetItem(player).isEmpty(), "out-of-range filter slot resolved");
+            helper.assertTrue(badModuleLocator.getModuleStack(player).isEmpty(), "out-of-range router module slot resolved");
+            me.desht.modularrouters.network.messages.OpenGuiMessage.handleData(
+                    me.desht.modularrouters.network.messages.OpenGuiMessage.openFilterInInstalledModule(badFilterLocator), context);
+            me.desht.modularrouters.network.messages.OpenGuiMessage.handleData(
+                    me.desht.modularrouters.network.messages.OpenGuiMessage.openFilterInInstalledModule(badModuleLocator), context);
+
+            BlockPos unloadedRouterPos = new BlockPos(1_000_000, 100, 1_000_000);
+            var unloadedLocator = me.desht.modularrouters.util.MFLocator.moduleInRouter(unloadedRouterPos, 0);
+            helper.assertTrue(unloadedLocator.getRouter(helper.getLevel()).isEmpty(), "unloaded router locator resolved");
+            helper.assertTrue(!helper.getLevel().getChunkSource().hasChunk(unloadedRouterPos.getX() >> 4, unloadedRouterPos.getZ() >> 4),
+                    "router locator chunk-loaded network-supplied position");
+
+            player.containerMenu = player.inventoryMenu;
+            player.moveTo(routerPos.getX() + 100.5, routerPos.getY() + 1.0, routerPos.getZ() + 0.5, 0.0f, 0.0f);
+            me.desht.modularrouters.network.messages.OpenGuiMessage.handleData(
+                    me.desht.modularrouters.network.messages.OpenGuiMessage.openRouter(
+                            me.desht.modularrouters.util.MFLocator.moduleInRouter(routerPos, 0)), context);
+            helper.assertTrue(player.containerMenu == player.inventoryMenu, "remote router GUI opened beyond interaction range");
+        }).thenSucceed();
+    }
+
 
 }

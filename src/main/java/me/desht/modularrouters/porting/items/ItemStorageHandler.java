@@ -81,7 +81,7 @@ public class ItemStorageHandler implements IItemHandler {
     @Override
     public int getSlotLimit(int slot) {
         StorageView<ItemVariant> view = view(slot);
-        return view == null ? 64 : (int) Math.min(64, Math.max(1, view.getCapacity()));
+        return view == null ? 64 : (int) Math.min(Integer.MAX_VALUE, Math.max(1, view.getCapacity()));
     }
 
     @Override
