@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "modularrouters:blank_upgrade"
+    },
+    "I": {
+      "item": "minecraft:iron_bars"
+    },
+    "O": {
+      "tag": "c:obsidians"
+    }
+  },
+  "pattern": [
+    "IOI",
+    "OBO",
+    "IOI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "modularrouters:blast_upgrade"
+  }
+}

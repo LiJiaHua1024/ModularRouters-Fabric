@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "modularrouters:blank_upgrade"
+    },
+    "N": {
+      "tag": "c:nuggets/gold"
+    },
+    "Q": {
+      "tag": "c:gems/quartz"
+    },
+    "R": {
+      "tag": "c:dusts/redstone"
+    }
+  },
+  "pattern": [
+    " Q ",
+    "NBN",
+    " R "
+  ],
+  "result": {
+    "count": 1,
+    "id": "modularrouters:security_upgrade"
+  }
+}

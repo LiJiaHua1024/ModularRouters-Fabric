@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}+mc${minecraft_version}-fabric",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": [
+    "Des Herriott",
+    "Unofficial Fabric port"
+  ],
+  "contact": {
+    "sources": "https://github.com/LiJiaHua1024/ModularRouters-Fabric",
+    "issues": "https://github.com/LiJiaHua1024/ModularRouters-Fabric/issues"
+  },
+  "license": "${mod_license}",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "me.desht.modularrouters.ModularRouters"
+    ],
+    "client": [
+      "me.desht.modularrouters.client.ModularRoutersClient"
+    ],
+    "modmenu": [
+      "me.desht.modularrouters.integration.modmenu.ModMenuIntegration"
+    ],
+    "fabric-gametest": [
+      "me.desht.modularrouters.gametest.ModularRoutersGameTests"
+    ]
+  },
+  "mixins": [
+    "mixins.modularrouters.json"
+  ],
+  "accessWidener": "modularrouters.accesswidener",
+  "depends": {
+    "java": ">=21",
+    "minecraft": "~1.21.1",
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*",
+    "emi": "*",
+    "jade": "*"
+  },
+  "custom": {
+    "modmenu": {
+      "badges": []
+    },
+    "unofficial_port": true,
+    "upstream": "https://github.com/desht/ModularRouters/tree/v13.2.7"
+  }
+}

@@ -1,0 +1,2269 @@
+{
+  "augments": [
+    "FastPickupAugment",
+    "FilterRoundRobinAugment",
+    "MimicAugment",
+    "PickupDelayAugment",
+    "PushingAugment",
+    "RangeAugments",
+    "RedstoneAugment",
+    "RegulatorAugment",
+    "StackAugment",
+    "XPVacuumAugment"
+  ],
+  "counts": {
+    "augments": 10,
+    "modules": 25,
+    "network_messages": 12,
+    "registries": {
+      "block_entities": 2,
+      "blocks": 2,
+      "creative_tabs": 1,
+      "data_components": 24,
+      "items": 51,
+      "menus": 15,
+      "recipes": 4,
+      "sounds": 3
+    },
+    "resource_files": {
+      "assets": 219,
+      "data": 1,
+      "generated_assets": 61,
+      "generated_data": 124
+    },
+    "smart_filters": 5,
+    "upgrades": 10
+  },
+  "modules": [
+    "ActivatorModule",
+    "BreakerModule",
+    "CreativeModule",
+    "DetectorModule",
+    "DistributorModule",
+    "DropperModule",
+    "EnergyDistributorModule",
+    "EnergyOutputModule",
+    "ExtruderModule1",
+    "ExtruderModule2",
+    "FlingerModule",
+    "FluidModule1",
+    "FluidModule2",
+    "IRangedModule",
+    "ITargetedModule",
+    "ModuleItem",
+    "PlacerModule",
+    "PlayerModule",
+    "PullerModule1",
+    "PullerModule2",
+    "SenderModule1",
+    "SenderModule2",
+    "SenderModule3",
+    "VacuumModule",
+    "VoidModule"
+  ],
+  "network_messages": [
+    "BulkFilterUpdateMessage",
+    "FilterUpdateMessage",
+    "GuiSyncMessage",
+    "ItemBeamMessage",
+    "ModuleFilterMessage",
+    "ModuleSettingsMessage",
+    "OpenGuiMessage",
+    "PushEntityMessage",
+    "RouterSettingsMessage",
+    "RouterUpgradesSyncMessage",
+    "SyncUpgradeSettingsMessage",
+    "ValidateModuleMessage"
+  ],
+  "registries": {
+    "block_entities": [
+      "modular_router",
+      "template_frame"
+    ],
+    "blocks": [
+      "modular_router",
+      "template_frame"
+    ],
+    "creative_tabs": [
+      "default"
+    ],
+    "data_components": [
+      "activator_settings",
+      "augments",
+      "breaker_settings",
+      "camouflage",
+      "common_module_settings",
+      "comparison_list",
+      "detector_settings",
+      "distributor_settings",
+      "ex2_template",
+      "filter",
+      "filter_strings",
+      "flinger_settings",
+      "fluid_settings",
+      "module_target_list",
+      "pickaxe",
+      "player_settings",
+      "rr_counter",
+      "saved_modules",
+      "saved_redstone",
+      "saved_upgrades",
+      "security_list",
+      "security_owner",
+      "sync_tuning",
+      "vacuum_settings"
+    ],
+    "items": [
+      "activator_module",
+      "augment_core",
+      "blank_module",
+      "blank_upgrade",
+      "blast_upgrade",
+      "breaker_module",
+      "bulk_item_filter",
+      "camouflage_upgrade",
+      "creative_module",
+      "detector_module",
+      "distributor_module",
+      "dropper_module",
+      "energy_distributor_module",
+      "energy_output_module",
+      "energy_upgrade",
+      "extruder_module_1",
+      "extruder_module_2",
+      "fast_pickup_augment",
+      "filter_round_robin_augment",
+      "flinger_module",
+      "fluid_module",
+      "fluid_module_2",
+      "fluid_upgrade",
+      "inspection_filter",
+      "mimic_augment",
+      "mod_filter",
+      "muffler_upgrade",
+      "override_card",
+      "pickup_delay_augment",
+      "placer_module",
+      "player_module",
+      "puller_module_1",
+      "puller_module_2",
+      "pushing_augment",
+      "range_down_augment",
+      "range_up_augment",
+      "redstone_augment",
+      "regex_filter",
+      "regulator_augment",
+      "security_upgrade",
+      "sender_module_1",
+      "sender_module_2",
+      "sender_module_3",
+      "speed_upgrade",
+      "stack_augment",
+      "stack_upgrade",
+      "sync_upgrade",
+      "tag_filter",
+      "vacuum_module",
+      "void_module",
+      "xp_vacuum_augment"
+    ],
+    "menus": [
+      "bulk_item_filter",
+      "mod_filter",
+      "modular_router",
+      "module_activator",
+      "module_basic",
+      "module_breaker",
+      "module_detector",
+      "module_distributor",
+      "module_extruder_2",
+      "module_flinger",
+      "module_fluid",
+      "module_player",
+      "module_vacuum",
+      "moduleenergy_distributor",
+      "tag_filter"
+    ],
+    "recipes": [
+      "breaker_module",
+      "extruder_module_1",
+      "guide_book",
+      "module_reset"
+    ],
+    "sounds": [
+      "error",
+      "success",
+      "thud"
+    ]
+  },
+  "resources": {
+    "assets": {
+      "modularrouters": [
+        {
+          "bytes": 42817,
+          "path": "modularrouters/lang/en_us.json",
+          "sha256": "77a7ed0e5dfef201c8c82d54a7427d201e2d1aa4ac391047dd2103265e8d4825"
+        },
+        {
+          "bytes": 46522,
+          "path": "modularrouters/lang/fr_fr.json",
+          "sha256": "f44b1c44ec694ec5705122b8f59cac53bab299e7e0c006cd38d14acc96408e58"
+        },
+        {
+          "bytes": 54174,
+          "path": "modularrouters/lang/ja_jp.json",
+          "sha256": "015b43cb8bda10473e2dc27326ebb8477c028e359feab675ccf2d36fa902edc5"
+        },
+        {
+          "bytes": 45847,
+          "path": "modularrouters/lang/ko_kr.json",
+          "sha256": "b02c66dc5a2b42e0514a5d6f6100bf67200c42e6fe205f3506db5b0cd6d9d5c9"
+        },
+        {
+          "bytes": 60579,
+          "path": "modularrouters/lang/ru_ru.json",
+          "sha256": "a14333bf57ccdd7869ac729fdefffaa14d5ecafe9c1e7aec181ca70c61a39382"
+        },
+        {
+          "bytes": 40960,
+          "path": "modularrouters/lang/zh_cn.json",
+          "sha256": "074a4a49da9217c35c56546b5bb87c69a605078d263a2e2e6c18c311558b6868"
+        },
+        {
+          "bytes": 192,
+          "path": "modularrouters/patchouli_books/book/en_us/categories/augments.json",
+          "sha256": "bd0438be468ad8e42b165ebd25a05c5ac5537004f9dbdc12dee87adc79f002f7"
+        },
+        {
+          "bytes": 287,
+          "path": "modularrouters/patchouli_books/book/en_us/categories/filters.json",
+          "sha256": "b37abe22ee96e3c36e879dbfff36cd182c567fa549e6fc44b298dd4e11cdc359"
+        },
+        {
+          "bytes": 124,
+          "path": "modularrouters/patchouli_books/book/en_us/categories/intro.json",
+          "sha256": "a2ebe500c0fcfddad6efed60140793d88d1a2b8ad41c24d8e3db2146f3e6f8d8"
+        },
+        {
+          "bytes": 184,
+          "path": "modularrouters/patchouli_books/book/en_us/categories/modules.json",
+          "sha256": "415b32dae017c410ce67824fd40c580a46dd128e950eaf54680cefc0048b810c"
+        },
+        {
+          "bytes": 167,
+          "path": "modularrouters/patchouli_books/book/en_us/categories/router.json",
+          "sha256": "1f1ed1ff44ed2ad1e23d2ddac4489181ee6532af69fbf4e301e734bc21f59466"
+        },
+        {
+          "bytes": 189,
+          "path": "modularrouters/patchouli_books/book/en_us/categories/upgrades.json",
+          "sha256": "0f6e1ee5901fde9033eb52c08665a2c2ed42189c42722610539a001649729f53"
+        },
+        {
+          "bytes": 642,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/augments/fast_pickup.json",
+          "sha256": "f3cb37f0105d5f33fd41dbaf017c9b332aa9376313a1bdc5341bd151d14aa737"
+        },
+        {
+          "bytes": 576,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/augments/mimic.json",
+          "sha256": "0de291f76d945a4b6324845f71ba64c9d8d10de979c6ed6f7094725302d11916"
+        },
+        {
+          "bytes": 621,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/augments/pickup_delay.json",
+          "sha256": "9da510595f4d0267f0759c309bd15bc69d91db1141da4aa19ed2243916a9372d"
+        },
+        {
+          "bytes": 514,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/augments/pushing.json",
+          "sha256": "9bec767d3adee457b05f9572f9ac96e9d5640ff2dc51fc538e91200234e967e9"
+        },
+        {
+          "bytes": 874,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/augments/range_down.json",
+          "sha256": "9d4550b42c6f0aad530750e5d78dffb8092cce7687b684c22b9ca5a865b4db77"
+        },
+        {
+          "bytes": 737,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/augments/range_up.json",
+          "sha256": "6a93a92c1e5ae454afacb07ab918f89981febb7d0f5b9965805498635bbb8deb"
+        },
+        {
+          "bytes": 548,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/augments/redstone.json",
+          "sha256": "ab7064c075389300bb1a8aecd2ab4bdd5ce3927c92bc902a567877d20717289e"
+        },
+        {
+          "bytes": 2209,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/augments/regulator.json",
+          "sha256": "6cc22849e0618ebe4017496b88574ecc78016ab98fc857a4ba50fc0dd3f66a41"
+        },
+        {
+          "bytes": 943,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/augments/stack.json",
+          "sha256": "a533fba01e5d5f2902892de7dd0c214a1d4a7b60eb06c47a1e36f416ab5bb4ad"
+        },
+        {
+          "bytes": 972,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/augments/xp_vacuum.json",
+          "sha256": "ba91e00154f1a22848a46714c2930756b0680a4f08cfd2075d11510006175955"
+        },
+        {
+          "bytes": 1721,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/filters/bulk_item.json",
+          "sha256": "7247ee8a91995c412e6b5a40c5b7f5213e50c36d0ec0473bd1ef4f4d2fd39b21"
+        },
+        {
+          "bytes": 757,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/filters/ftb_filter_system.json",
+          "sha256": "5a0e5ad25c1243d333b34099c6f85bc31f47775c4fbe948c67023605223c1a52"
+        },
+        {
+          "bytes": 1394,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/filters/inspection.json",
+          "sha256": "ac54431bbdadc34a9f1b6a5f9b5d7ca64a47d4457401d941cc31522c8a7e745b"
+        },
+        {
+          "bytes": 974,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/filters/mod.json",
+          "sha256": "dd75a7e5d2fcfdb320230c530465af9c632dbef584b097d22e56e96f50127c1b"
+        },
+        {
+          "bytes": 2620,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/filters/regex.json",
+          "sha256": "edb1ee2c48e89cad2a5deb7eb3baeec9fe424036a272dae2de2042bc424d1339"
+        },
+        {
+          "bytes": 710,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/intro/augments.json",
+          "sha256": "04dc379bc0020eef261f4cac54d5696c4f15647834e0c3f08e0f63a539afbb6d"
+        },
+        {
+          "bytes": 800,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/intro/filters.json",
+          "sha256": "91ee5ffccdc788ff314ba7f4fd18f00520c386d96bbf16fc15508210ad66ceee"
+        },
+        {
+          "bytes": 643,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/intro/misc.json",
+          "sha256": "cdf9a907f7028e561a4cb429a745f966bf1cdb327d38bd0f4e53f2b1a71fde96"
+        },
+        {
+          "bytes": 1042,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/intro/modular_router.json",
+          "sha256": "56603f8ee18226ecae941b693b9318747a07736b07a84704b5f0eaef80a112d7"
+        },
+        {
+          "bytes": 3318,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/intro/modules.json",
+          "sha256": "2164ce09ee0eaafe789ba13372fe75cff551dc4ddf16ba48bae2660ed88e7fff"
+        },
+        {
+          "bytes": 799,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/intro/overview.json",
+          "sha256": "57212aa81bac84c55b4d45810ee84e1b790c7972f3eaa86204c6f9800e6fc344"
+        },
+        {
+          "bytes": 582,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/intro/upgrades.json",
+          "sha256": "5885b1fce8e51cfd027bd6d4e32ae39f26b138c5450cd408de98cab669f86854"
+        },
+        {
+          "bytes": 2352,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/activator.json",
+          "sha256": "b42f21957730a0398eb05bba4a4552075f5974bff10bedae23313a79261c6efa"
+        },
+        {
+          "bytes": 1739,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/breaker.json",
+          "sha256": "5e745534cdabb7b35cae3d0026e0bb562f8b7a24042d166b965f828e93731de9"
+        },
+        {
+          "bytes": 522,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/creative.json",
+          "sha256": "0ae0c6dc4b87b095f1ee549f48fc7c7b63902882aef9342d9c3c0217d3aa4a3b"
+        },
+        {
+          "bytes": 645,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/detector.json",
+          "sha256": "07857e64568fe82ed942ff352d5ce808c988574390aa1a776715b987426b22d5"
+        },
+        {
+          "bytes": 1054,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/distributor.json",
+          "sha256": "862a20436dbf5ca99cb6d2d3920a3d7ccff5dd9f2224e07cfbd943e30baf62e5"
+        },
+        {
+          "bytes": 611,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/dropper.json",
+          "sha256": "c38fc3015f02a1c9b75315c9b8f8fad5836abc788e00674eaa94a9b6a63d337b"
+        },
+        {
+          "bytes": 1042,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/energy_distributor.json",
+          "sha256": "2346ab5989519451bdd618daf3e38fb4f140e9fda9dd66117d46c62c63ff42d1"
+        },
+        {
+          "bytes": 672,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/energy_output.json",
+          "sha256": "ee6782967a35f541d3309616aedb5c4348d13327f986b0897210faf7cf6686cd"
+        },
+        {
+          "bytes": 2246,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/extruder_1.json",
+          "sha256": "c7a66792c503ff5971a3dfd3ec48ff11826ef9243421bfcd16e836bcca8a2b07"
+        },
+        {
+          "bytes": 1160,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/extruder_2.json",
+          "sha256": "e7525cad675c9bf9cafa86aa63f1e702c534c811b2518c723360d26afe5bc43a"
+        },
+        {
+          "bytes": 1068,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/flinger.json",
+          "sha256": "a660646ca2c20419030704fdab8f675f9c2173b37f843721a7d3fe4880a549cd"
+        },
+        {
+          "bytes": 2431,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/fluid.json",
+          "sha256": "776ba79eef566fb4bf7d810a6433ddf5e155cc08841899deebe4476d181ae3a8"
+        },
+        {
+          "bytes": 909,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/fluid_2.json",
+          "sha256": "65431cd026cfead2bd0cc6352dd9c69c22a84837d51451c2abbed3693a358172"
+        },
+        {
+          "bytes": 869,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/placer.json",
+          "sha256": "fd4aa358e832b2bc02a9ccb98a0e9f754dd423d8d8ec3bf2bb2ee6d16acb9077"
+        },
+        {
+          "bytes": 1882,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/player.json",
+          "sha256": "fd5978ec6e6d522bcdbf31e4bd97e46efbda465cc8cf8cb3cac88ba8ec2eb7b5"
+        },
+        {
+          "bytes": 547,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/puller_1.json",
+          "sha256": "34b636f1bdecd8aa32dbc85c3e208c2bc623718869b4519e443943acc7c4da23"
+        },
+        {
+          "bytes": 873,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/puller_2.json",
+          "sha256": "be1831278bd0aa39ff91852064dca1122b55e42a1f3712b36a1650394eb72872"
+        },
+        {
+          "bytes": 808,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/sender_1.json",
+          "sha256": "978a6dbc2f917c45f2c48bf68865751d84a2dc23bbd047f83f9053367b32ba17"
+        },
+        {
+          "bytes": 904,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/sender_2.json",
+          "sha256": "b5113815dc5b27fd5d40f3e537fab35a6db9bf2cca771c2bf9fe4274348439b2"
+        },
+        {
+          "bytes": 522,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/sender_3.json",
+          "sha256": "ac737966b46a1ff2af645a49473835dd05b9f758711619fe522ecaf15afab725"
+        },
+        {
+          "bytes": 1133,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/vacuum.json",
+          "sha256": "f47ce1b81335bc6ed204fa66e4be4134178ce00841922e5fc0d5738d3455146b"
+        },
+        {
+          "bytes": 488,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/modules/void.json",
+          "sha256": "a152399ec4ee9d93d4e9f27d716fdafbc746b1beb0c79346f8cb2e6337275660"
+        },
+        {
+          "bytes": 3527,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/router/modular_router.json",
+          "sha256": "76c994bdbcb77ac320a511490405c543799cab32a0b5e4d83bbc04d40ee04ffc"
+        },
+        {
+          "bytes": 1582,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/router/termination.json",
+          "sha256": "29dd32f4105955b09c14e8a3620025f5960fd0bc9471255c60f4f42291ddf882"
+        },
+        {
+          "bytes": 373,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/upgrades/blast.json",
+          "sha256": "d2b54486f03fb8e7bcffc49ef1b1ff2c27c55c158aadfcd1d91fd99c0a2d9090"
+        },
+        {
+          "bytes": 633,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/upgrades/camouflage.json",
+          "sha256": "68405299cad45d9bb55514516462af60d262fe37dbd439a41ce108dd5b04abe9"
+        },
+        {
+          "bytes": 2268,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/upgrades/energy.json",
+          "sha256": "d7c65ff153e08276284b3a939e7d3e299547eda450f1a97e577fae817a5bf863"
+        },
+        {
+          "bytes": 673,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/upgrades/fluid.json",
+          "sha256": "ff68cbaa879fdc30e6fb7f5adb91906bf89c0e805e10d9970fab57655991b554"
+        },
+        {
+          "bytes": 944,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/upgrades/muffler.json",
+          "sha256": "72d2d3c614c35d47f0ddbbb52903db4b8c1b42eb3732437b76d81fcb4de80e65"
+        },
+        {
+          "bytes": 2636,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/upgrades/security.json",
+          "sha256": "ef54ddf0d2dc57b446c67732e2f94fcb8c02079344e66462d254d7c4bb982713"
+        },
+        {
+          "bytes": 1106,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/upgrades/speed.json",
+          "sha256": "512ec5db82d4f1f2796e660b2888d24e21e06576bb258b61de2d1cd32ce33e12"
+        },
+        {
+          "bytes": 887,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/upgrades/stack.json",
+          "sha256": "c10bed09317fa331bbd36c9be6eabe06cfec4b020128b6854c6087f268096017"
+        },
+        {
+          "bytes": 2291,
+          "path": "modularrouters/patchouli_books/book/en_us/entries/upgrades/sync.json",
+          "sha256": "062d2a4b400dab71f91caf8b3a0a508d386a9d2512320b5589a09bc89fb20340"
+        },
+        {
+          "bytes": 241,
+          "path": "modularrouters/patchouli_books/book/ja_jp/categories/augments.json",
+          "sha256": "45310fdca02e37ebe6f0cd65c8172d59b2c435ec075690767e1349ed1b2a5e2c"
+        },
+        {
+          "bytes": 384,
+          "path": "modularrouters/patchouli_books/book/ja_jp/categories/filters.json",
+          "sha256": "11507ad8d84c62e794f300e27a32bfd96ccf95ed6d87e66ff4cf879a0a6808e1"
+        },
+        {
+          "bytes": 126,
+          "path": "modularrouters/patchouli_books/book/ja_jp/categories/intro.json",
+          "sha256": "17b5435cbea951401096912a9e8a81611840c07a29b6ab5a76a40cedc4ac2d17"
+        },
+        {
+          "bytes": 218,
+          "path": "modularrouters/patchouli_books/book/ja_jp/categories/modules.json",
+          "sha256": "818fd50de00c98243d5f0efa6e7e3b2b0678f591d7f9904c8d21e1604c164622"
+        },
+        {
+          "bytes": 203,
+          "path": "modularrouters/patchouli_books/book/ja_jp/categories/router.json",
+          "sha256": "73f8baec7f943061eedbc1bbc1b75b71a9c9f0a0feeb3a70ac28fdecb1f1ed01"
+        },
+        {
+          "bytes": 249,
+          "path": "modularrouters/patchouli_books/book/ja_jp/categories/upgrades.json",
+          "sha256": "070d6a9b914069d63eac1d23e85356770d8e2b8e4e844ec72459948d00677fbb"
+        },
+        {
+          "bytes": 877,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/augments/fast_pickup.json",
+          "sha256": "77c2033618066ff3b88ad00f5963c0c6d97b8fb29ba5f6f4e20135aa1799466a"
+        },
+        {
+          "bytes": 728,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/augments/mimic.json",
+          "sha256": "79ccb06079d7e591bbddf44ed2e11cc4c63d294f32a1cc27437a635ef67f3098"
+        },
+        {
+          "bytes": 832,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/augments/pickup_delay.json",
+          "sha256": "ad2e7afc0c640255cfc1a855ff8dab7e343537d8627f2b5e0e46310e4f74a9ac"
+        },
+        {
+          "bytes": 663,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/augments/pushing.json",
+          "sha256": "82206959679dd0d3b52ff7e29282373c1037bd893d8f24d021a185c970c42377"
+        },
+        {
+          "bytes": 1103,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/augments/range_down.json",
+          "sha256": "2250caf0afe71531174f689e4f9b94b9ca94f92b08683d466c83ca83cd351e99"
+        },
+        {
+          "bytes": 904,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/augments/range_up.json",
+          "sha256": "154e35081619a16593df6eec55024cc330e8cb657069203f57b53fdb1ed5b383"
+        },
+        {
+          "bytes": 739,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/augments/redstone.json",
+          "sha256": "18e148087ccd4181379068e9b20fb5e46f3672c6d65ec54807d1a6ddc4259eb8"
+        },
+        {
+          "bytes": 2724,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/augments/regulator.json",
+          "sha256": "8fa9920b6577bf5eb260f2f1b87c85955d69e758cfe773ea29350ffad6232438"
+        },
+        {
+          "bytes": 1339,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/augments/stack.json",
+          "sha256": "4bfe12d1a51fa09e340eae92f82c6e6d990d3cabdf0b49272775a471dcc8b40b"
+        },
+        {
+          "bytes": 1193,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/augments/xp_vacuum.json",
+          "sha256": "f2a0f4a9219925d8408bdcca48fa9353ee601f4e819290d91558c053f0a2a08d"
+        },
+        {
+          "bytes": 2344,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/filters/bulk_item.json",
+          "sha256": "85c088987cf2db6cc0be244cea00a17ccab8c0ff1ce59114760e0963c92a6e61"
+        },
+        {
+          "bytes": 1084,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/filters/ftb_filter_system.json",
+          "sha256": "e71b13aa068fa36c310e21954b267cca02cc104d0f1ef07b29353cb18039a8ac"
+        },
+        {
+          "bytes": 1721,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/filters/inspection.json",
+          "sha256": "9268b3cd53f99030033562857cdfde968692637fa866a546ce1d094ae8f94937"
+        },
+        {
+          "bytes": 1277,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/filters/mod.json",
+          "sha256": "4a4865e5a5b8239f66f16c388175f748ef2cd43f8290969afcc9802410b93e65"
+        },
+        {
+          "bytes": 3513,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/filters/regex.json",
+          "sha256": "73daec0df9f6dadc74ae396b101edd084d8ad6381c8c0029de0ff86d4dcf8c7e"
+        },
+        {
+          "bytes": 918,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/intro/augments.json",
+          "sha256": "910edf9e8d0340d58ed6059ce2cf2cc60583000fb9cf91c3a606577bf9998450"
+        },
+        {
+          "bytes": 968,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/intro/filters.json",
+          "sha256": "936c0e846363963bf06d39b6c360954b1d3c065227fca670aef83be691fe3e07"
+        },
+        {
+          "bytes": 717,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/intro/misc.json",
+          "sha256": "749c1bf0bf6b1efd5de8693fa0d4f5f5e046664b2b02a91b08d81292ab78105f"
+        },
+        {
+          "bytes": 1448,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/intro/modular_router.json",
+          "sha256": "5446a4d587bd62de73e6b1b4d2b9cf7f58c4ac0d63a9b8ee15b46b3ccc7a5460"
+        },
+        {
+          "bytes": 4485,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/intro/modules.json",
+          "sha256": "77266991fb864a34b7065fb57d6442027549466f936bac18316bde3fde66126e"
+        },
+        {
+          "bytes": 1350,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/intro/overview.json",
+          "sha256": "09cf3f97f5c235121c757180d2966ed3f101d84353e94b51b7d70ba0bb9cd87c"
+        },
+        {
+          "bytes": 807,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/intro/upgrades.json",
+          "sha256": "1669c3cb1df49c100c4de968e212f06aa7793cab13f5a1e166aa3bac79d0ba49"
+        },
+        {
+          "bytes": 3156,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/activator.json",
+          "sha256": "cb01a0d3b36c495865110f03311677197c309aa7886924717265d1d8a1174452"
+        },
+        {
+          "bytes": 2184,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/breaker.json",
+          "sha256": "b153d48aa5ec1e1515db1746fc40f2a1ff391554a5d6057368a707f18d4b9504"
+        },
+        {
+          "bytes": 702,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/creative.json",
+          "sha256": "ea76b3b8a74064cfe1f231aca3b0cd95a12b4e1bb721f57d1f7fbc3e5c67215c"
+        },
+        {
+          "bytes": 746,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/detector.json",
+          "sha256": "8596b67e2bf8d0e26c194d9e1723bc952330fee3dad249fce3f77739d2bfc19c"
+        },
+        {
+          "bytes": 1277,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/distributor.json",
+          "sha256": "aa79627d9bd2b1b130eb7e5c24988ccb1a957229ef8abfa9fdbd959553f48b49"
+        },
+        {
+          "bytes": 751,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/dropper.json",
+          "sha256": "8776e33293ac56d04432f4a6994b2c6fe562d074c242fa1adc9e28e947aac41f"
+        },
+        {
+          "bytes": 1354,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/energy_distributor.json",
+          "sha256": "379aa359561ed6be128111ff5aaefce6576643a52ed7676686708088a986947c"
+        },
+        {
+          "bytes": 853,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/energy_output.json",
+          "sha256": "54a795014cc0e8025dd45f0e6774f2b16406aa9685fa994a72b431292046f5b4"
+        },
+        {
+          "bytes": 2923,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/extruder_1.json",
+          "sha256": "a0808519a070a1763286f191fca8f18bda1505a02b11bee95432bf0a9e11db4d"
+        },
+        {
+          "bytes": 1582,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/extruder_2.json",
+          "sha256": "1783758f2581c92c92bd977e378905b9824af79875f72cf960fafe2f2328600f"
+        },
+        {
+          "bytes": 1362,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/flinger.json",
+          "sha256": "36d89af64be0882d61d26d8894b54061fbb3894c9a40e788498cea10955ff951"
+        },
+        {
+          "bytes": 3022,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/fluid.json",
+          "sha256": "d9ae060ed5bf3a67f25be12ce59e8a3a8998351d77d6c7f261a8f45d664596f4"
+        },
+        {
+          "bytes": 1153,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/fluid_2.json",
+          "sha256": "dda032c8ae1a27515a3b9b816ba26dcc066819b51bcd9ccbc75e9a9f0c950caa"
+        },
+        {
+          "bytes": 1128,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/placer.json",
+          "sha256": "02cba9edac04cdcc06113e7e49630645b9e37a61f2cec14c0b43f0756524d18d"
+        },
+        {
+          "bytes": 2634,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/player.json",
+          "sha256": "78fd19edf774558c4a35d4f998cbae31bd40af1ba6bd8a3dd5538e5585d37c47"
+        },
+        {
+          "bytes": 672,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/puller_1.json",
+          "sha256": "72d8b1b8a1335443a505d944fc353808100b7c8e643e0c579f6e6ba448d6b8bf"
+        },
+        {
+          "bytes": 1192,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/puller_2.json",
+          "sha256": "76a6f470dfadec9026310954336037e481790b6078acc577dc85dc698aece395"
+        },
+        {
+          "bytes": 1068,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/sender_1.json",
+          "sha256": "22aae72073dc76e57a3c82b114b6ebad2427f58fe25facb15c379fec2c289742"
+        },
+        {
+          "bytes": 1171,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/sender_2.json",
+          "sha256": "888e172344a15cf18fbbcc4a04d61da0710bf8bc2c94a0cd0ac7e3698522ca04"
+        },
+        {
+          "bytes": 668,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/sender_3.json",
+          "sha256": "93e177133c316921372f4f9a372150254e6f36bc08aaf1bb57982e0fc4a2edd5"
+        },
+        {
+          "bytes": 1481,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/vacuum.json",
+          "sha256": "9a11a955b8b8973f03c577131388b303a0762c7b52659c04f1eeaecbec9ae597"
+        },
+        {
+          "bytes": 586,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/modules/void.json",
+          "sha256": "6e8dee64163cc3c43960bf44710b155b08e47c1742a39673e98189a05e664e67"
+        },
+        {
+          "bytes": 4544,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/router/modular_router.json",
+          "sha256": "549d6447e3d53f9451106f36da7d90c8c53176c59c552ff8d729e18bd370dc39"
+        },
+        {
+          "bytes": 2029,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/router/termination.json",
+          "sha256": "f268385226593ab89974c1470217a6ee455a0b575f1a75a6507196fc6526984d"
+        },
+        {
+          "bytes": 447,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/upgrades/blast.json",
+          "sha256": "ab39f5e968c3537c3f7155692f1f2fbb4dc59568a5f017c8aea99f9e09dd2ab7"
+        },
+        {
+          "bytes": 814,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/upgrades/camouflage.json",
+          "sha256": "654dc976edda3cea8a69d80a3359f7a4886ff0bd684d8e44491384de709d068c"
+        },
+        {
+          "bytes": 3129,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/upgrades/energy.json",
+          "sha256": "9f4d5bb2233f617dea72642e1531141eb29a4a23e730f693d73ded4abd7107d5"
+        },
+        {
+          "bytes": 769,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/upgrades/fluid.json",
+          "sha256": "6e3012347148a067ef2d0b9f18ed7e37cb759eeafe7a88ea338ba798f2717953"
+        },
+        {
+          "bytes": 1336,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/upgrades/muffler.json",
+          "sha256": "c91560e29b650c75905141b559e15b762e2bdce22c0ca60d5467e93e45a56d56"
+        },
+        {
+          "bytes": 3730,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/upgrades/security.json",
+          "sha256": "b563ff6d5014c885cfb099cd9620253b12624a23099d187842337e1c5bf0ea02"
+        },
+        {
+          "bytes": 1550,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/upgrades/speed.json",
+          "sha256": "2603f77b79d0d2d574e3c2bfee9de11f6826897b2f52886209f7e51315d30253"
+        },
+        {
+          "bytes": 1168,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/upgrades/stack.json",
+          "sha256": "5e1f8e23b0b5bc10c85fb866d984510c7956981ecb7a70f5b2bc403e1daa27c5"
+        },
+        {
+          "bytes": 3241,
+          "path": "modularrouters/patchouli_books/book/ja_jp/entries/upgrades/sync.json",
+          "sha256": "a4b32f94e3aae2bb2d430e72cdaa469113e865cab1521980bc96a38ad4472fde"
+        },
+        {
+          "bytes": 6192,
+          "path": "modularrouters/sounds/error.ogg",
+          "sha256": "dc8b71eb04a15e49960498cb47813d45f07b43dc2a051e33f9b99339e9235a61"
+        },
+        {
+          "bytes": 11487,
+          "path": "modularrouters/sounds/success.ogg",
+          "sha256": "63f76852f152733cc7e8de8463227f51a7d83719ef0f9dc08747a93947f7d175"
+        },
+        {
+          "bytes": 6701,
+          "path": "modularrouters/sounds/thud.ogg",
+          "sha256": "05e4cb912d5a083cdef40874d0536bb74341a1d015cbe5322bb57c4b678cb696"
+        },
+        {
+          "bytes": 443,
+          "path": "modularrouters/sounds.json",
+          "sha256": "8678bcf927d1a229a3e53affba4399dfbd081d8b8a79396234e11e7cf5c0063d"
+        },
+        {
+          "bytes": 3804,
+          "path": "modularrouters/textures/block/modular_router_back.png",
+          "sha256": "b0a12158cb48895a442e7f023dbd38fef12f8e14f9513c309258536aaec910bc"
+        },
+        {
+          "bytes": 2056,
+          "path": "modularrouters/textures/block/modular_router_bottom.png",
+          "sha256": "0a3d482e63c457763312e6de0bbc6df0940ae5d3ea8b2bd06bd9eab3db1ddac8"
+        },
+        {
+          "bytes": 2174,
+          "path": "modularrouters/textures/block/modular_router_front.png",
+          "sha256": "5726b7bf305b402d6943cc10aeec3baf17f085a33056bcd12a5ff5089abfde68"
+        },
+        {
+          "bytes": 3225,
+          "path": "modularrouters/textures/block/modular_router_front_active.png",
+          "sha256": "51062bf2a2e81ae6d28c6cfd4ed620790dd64e1b2db45fc2e42b563aac3d8fa1"
+        },
+        {
+          "bytes": 86,
+          "path": "modularrouters/textures/block/modular_router_front_active.png.mcmeta",
+          "sha256": "814c135dd7b53c5e284a6511e5622c33cfeb7b27e42664ed7c982c84cb08e67e"
+        },
+        {
+          "bytes": 490,
+          "path": "modularrouters/textures/block/modular_router_other.png",
+          "sha256": "d2803651a65301939e6552d0667c9a319a00c6f268a324a988b3ca19b60969c0"
+        },
+        {
+          "bytes": 2076,
+          "path": "modularrouters/textures/block/modular_router_side.png",
+          "sha256": "d670d0eed43bb44828d1c7ed477962024d747dc0bf418b013425ab5a51400062"
+        },
+        {
+          "bytes": 2058,
+          "path": "modularrouters/textures/block/modular_router_top.png",
+          "sha256": "8969ef79fc82ea0583d4b89d01dd440ac25201150c11abec91c761419c174528"
+        },
+        {
+          "bytes": 1823,
+          "path": "modularrouters/textures/block/port_closed.png",
+          "sha256": "e29b2e4d6067d2670230e95b41668d3581985fa7779cb8f390bff9df7c494c7f"
+        },
+        {
+          "bytes": 1831,
+          "path": "modularrouters/textures/block/port_open.png",
+          "sha256": "2d5e1611931fd17a4f347cec5ce75d107724dfaf79385a623ef6f6085567449c"
+        },
+        {
+          "bytes": 132,
+          "path": "modularrouters/textures/block/template_frame.png",
+          "sha256": "53caf22c273e9b41416a1639ba6e322e63e8474ad3173ad9cb5c02050ac35197"
+        },
+        {
+          "bytes": 1871,
+          "path": "modularrouters/textures/gui/bulkitemfilter.png",
+          "sha256": "b7eb2b30c545924c2592d24a90b2a7106805ed70010bc30b1dab397c0eff576a"
+        },
+        {
+          "bytes": 640,
+          "path": "modularrouters/textures/gui/energy_widget.png",
+          "sha256": "2aa9e8844dc25b56d2cb2c19bc46c4f4aa56ae72e7e14e8fd3607a7f277f99ae"
+        },
+        {
+          "bytes": 21134,
+          "path": "modularrouters/textures/gui/inspectionfilter.png",
+          "sha256": "e8ff24a511468b36db6e5dd1e6c9bfa11665b6cb89f27e22161f1ff7a840e512"
+        },
+        {
+          "bytes": 20562,
+          "path": "modularrouters/textures/gui/modfilter.png",
+          "sha256": "4feb721ef5a0bc8163100428079de9fbb3f5be94ba423df9f100981a58918799"
+        },
+        {
+          "bytes": 3663,
+          "path": "modularrouters/textures/gui/module.png",
+          "sha256": "6f9c46ccdbaab453433eb5d910733d5e6c8c94a91e33943c3c0b635ad9ed12fe"
+        },
+        {
+          "bytes": 20800,
+          "path": "modularrouters/textures/gui/regexfilter.png",
+          "sha256": "ada6e8f985da89d2e3dbf40458a0660d54e905acab6d3d39672a6581b000ce95"
+        },
+        {
+          "bytes": 2577,
+          "path": "modularrouters/textures/gui/router.png",
+          "sha256": "156978bcbc877fec67d9ba9f723a115e088b79568d948a4c9f1b34a9f30b6521"
+        },
+        {
+          "bytes": 682,
+          "path": "modularrouters/textures/gui/sync_upgrade.png",
+          "sha256": "2d152fdd9a2eb3e263dedf14a5f63911a721ad137e34a16f7be35c7151604ea8"
+        },
+        {
+          "bytes": 30301,
+          "path": "modularrouters/textures/gui/tagfilter.png",
+          "sha256": "a7b1291ee6f2834a75cd20cb3b6d37e09bce25b3f4afb66c78f997aae3ebd79d"
+        },
+        {
+          "bytes": 22875,
+          "path": "modularrouters/textures/gui/widgets.png",
+          "sha256": "43b88e90bf129c1eae3a52b480f3801c60620a2097d05d3014b13c27a52c7c6f"
+        },
+        {
+          "bytes": 2570,
+          "path": "modularrouters/textures/item/augment/augment_layer0.png",
+          "sha256": "b1a5ccc2a8f656396f30cbaf38e34809df717b87f90058f2816b002751fb3f17"
+        },
+        {
+          "bytes": 2646,
+          "path": "modularrouters/textures/item/augment/fast_pickup_augment.png",
+          "sha256": "6ba40ecc9a5db0ee3cedd0c6fff5aea507b6633c30b5ad746d500370a1f28082"
+        },
+        {
+          "bytes": 258,
+          "path": "modularrouters/textures/item/augment/filter_round_robin_augment.png",
+          "sha256": "9f3b587611e6e76c8806b71026c79ffd9328f3c7674c508bb7e4a14d8fb04756"
+        },
+        {
+          "bytes": 2664,
+          "path": "modularrouters/textures/item/augment/mimic_augment.png",
+          "sha256": "96fe6c665bb57f02a3477f15d51debe0fbb2b32bb9d50033a5c6f21751a0615b"
+        },
+        {
+          "bytes": 2715,
+          "path": "modularrouters/textures/item/augment/pickup_delay_augment.png",
+          "sha256": "017c5a10e523814c5b534c244ea24dde4a5ab9c7c2ac5be60bbe30726af6a822"
+        },
+        {
+          "bytes": 2760,
+          "path": "modularrouters/textures/item/augment/pushing_augment.png",
+          "sha256": "c0a470c69d2b9deb152a10e3502ef9e51b1bfcd237a85d43f2e515abf0d53687"
+        },
+        {
+          "bytes": 2652,
+          "path": "modularrouters/textures/item/augment/range_down_augment.png",
+          "sha256": "31b97779cad09d72a5826f8bb692e9cd94f870c0b39af521d92d01985d61e5b4"
+        },
+        {
+          "bytes": 2611,
+          "path": "modularrouters/textures/item/augment/range_up_augment.png",
+          "sha256": "fbd35ae9959b0475c834a2675abc10715adbe101a40a441068254dbfd1360751"
+        },
+        {
+          "bytes": 2665,
+          "path": "modularrouters/textures/item/augment/redstone_augment.png",
+          "sha256": "ec42396c66cffd05dbbdd386076473ac3508bb2d087c17009c0a640fb662727b"
+        },
+        {
+          "bytes": 2599,
+          "path": "modularrouters/textures/item/augment/regulator_augment.png",
+          "sha256": "77158e01f17afeb0540174c80ecd4cf60b49fc970821f47c59159625cfd7fdf7"
+        },
+        {
+          "bytes": 2655,
+          "path": "modularrouters/textures/item/augment/stack_augment.png",
+          "sha256": "39369faef5122240b0e3dd1b6137c71a316f96e8d37f5807efb7f480eb542c77"
+        },
+        {
+          "bytes": 2762,
+          "path": "modularrouters/textures/item/augment/xp_vacuum_augment.png",
+          "sha256": "b03d3b710f76f0a4376a31e5d306489f31a37f2ac3ca8504a4170c73796502e4"
+        },
+        {
+          "bytes": 3550,
+          "path": "modularrouters/textures/item/augment_core.png",
+          "sha256": "5595b7aaecdf8b915040878801f9c0e7ad6bc4ba9fede5dcb54cd216a1707858"
+        },
+        {
+          "bytes": 3527,
+          "path": "modularrouters/textures/item/blank_module.png",
+          "sha256": "ed94803b2a1652de000610e27b1bb165b6a39fa232b8fba8e7fdbad7775f5462"
+        },
+        {
+          "bytes": 3594,
+          "path": "modularrouters/textures/item/blank_upgrade.png",
+          "sha256": "abddb93f202b5d1c09d1eb50f8aec102b23b63eca6fbe2887792398e4678aab7"
+        },
+        {
+          "bytes": 3744,
+          "path": "modularrouters/textures/item/filter/bulk_item_filter.png",
+          "sha256": "d968d370e6a4a2f3b2592b2d774beeef6a667187261f795f00d778f932902efd"
+        },
+        {
+          "bytes": 3758,
+          "path": "modularrouters/textures/item/filter/inspection_filter.png",
+          "sha256": "f9c803f9643b9f3e5880c34f7fd85ce6a30b3c4443fe871e2f58a118c620a795"
+        },
+        {
+          "bytes": 3760,
+          "path": "modularrouters/textures/item/filter/mod_filter.png",
+          "sha256": "3c910c031321d19b58b8cec6a7ce2056cd92810d1f2ebb95608ae41b4cef90d9"
+        },
+        {
+          "bytes": 3763,
+          "path": "modularrouters/textures/item/filter/regex_filter.png",
+          "sha256": "f132949781dd84b1f34eb52fc095946de99fb04071d9990e78beae2bad477575"
+        },
+        {
+          "bytes": 453,
+          "path": "modularrouters/textures/item/filter/tag_filter.png",
+          "sha256": "72df938c177a15959de7480fc0e656ac08bf628dd9a90030142d95aa7f232039"
+        },
+        {
+          "bytes": 500,
+          "path": "modularrouters/textures/item/manual.png",
+          "sha256": "30637fc42f92711992f025ff2dc96e37919d3ac2da003d6582058202bb814d1e"
+        },
+        {
+          "bytes": 3319,
+          "path": "modularrouters/textures/item/module/activator_module.png",
+          "sha256": "ce24b4cb4692e8011e23ff276d98e3534c76862322ac47aec11ff65cacbc003f"
+        },
+        {
+          "bytes": 2989,
+          "path": "modularrouters/textures/item/module/breaker_module.png",
+          "sha256": "288734205a0b0622db04fca339b9c869bec5e575690aa460a38492e552d308b1"
+        },
+        {
+          "bytes": 2952,
+          "path": "modularrouters/textures/item/module/creative_module.png",
+          "sha256": "9d1c3cf55c7c8312df269f6ef9473706bcc0d431eec0a02cdd527508d86c7f45"
+        },
+        {
+          "bytes": 2932,
+          "path": "modularrouters/textures/item/module/detector_module.png",
+          "sha256": "019cc2a64dce34ba8388f3be832f8e22de116ece8f6e9f1aea3aace387bfd829"
+        },
+        {
+          "bytes": 2897,
+          "path": "modularrouters/textures/item/module/distributor_module.png",
+          "sha256": "cfc0ce0b3cdcf64e9efdb046c68d185e82e26fd100f0dbbb9fe900dd0f234063"
+        },
+        {
+          "bytes": 336,
+          "path": "modularrouters/textures/item/module/distributor_module_pull.png",
+          "sha256": "d9b201f2751a82c8b8504d70b3ac98724e8994e7b6221a9376f86b753c15b3d5"
+        },
+        {
+          "bytes": 3008,
+          "path": "modularrouters/textures/item/module/dropper_module.png",
+          "sha256": "549db9ba13bfc4e8857077747649f370c41b2edbf116af1608b5479d49bf49c8"
+        },
+        {
+          "bytes": 357,
+          "path": "modularrouters/textures/item/module/energy_distributor_module.png",
+          "sha256": "c98a989bf1fa796a19f4f4455ff35b5cddbe1fd2026ec1c52c7cefd30c44855e"
+        },
+        {
+          "bytes": 4386,
+          "path": "modularrouters/textures/item/module/energy_distributor_module_pull.png",
+          "sha256": "144090c909e56b9eed3c8390360b1ce14655674a29026824020248f9c5ae5317"
+        },
+        {
+          "bytes": 317,
+          "path": "modularrouters/textures/item/module/energy_output_module.png",
+          "sha256": "77a3817e7ce1ea06803d046f779ffb8e12e0b27cfadb5310d86916c723739df3"
+        },
+        {
+          "bytes": 2759,
+          "path": "modularrouters/textures/item/module/extruder_module_1.png",
+          "sha256": "f5936a4cb17e73844127e1990c41895a992793047a5221ccef205d7c7d3a647d"
+        },
+        {
+          "bytes": 2791,
+          "path": "modularrouters/textures/item/module/extruder_module_2.png",
+          "sha256": "7468e7ea8f19199d8cbfc8754508ba56d074b87a22a66bb8ef67ccca6f23d5a4"
+        },
+        {
+          "bytes": 2639,
+          "path": "modularrouters/textures/item/module/flinger_module.png",
+          "sha256": "41672523be567557b2c4f1e60df77e81c06d0943ee9427062c197d6318c53997"
+        },
+        {
+          "bytes": 2751,
+          "path": "modularrouters/textures/item/module/fluid_module.png",
+          "sha256": "cedb666fec617944581944ebee1e9dee361cbe0538c882146dce68919a0ad48a"
+        },
+        {
+          "bytes": 2777,
+          "path": "modularrouters/textures/item/module/fluid_module_2.png",
+          "sha256": "84ad8599e2c727a75ac9f8a1f8e984b2f2ec96fef7784e3f7c4977456980248e"
+        },
+        {
+          "bytes": 2551,
+          "path": "modularrouters/textures/item/module/module_layer0.png",
+          "sha256": "32ac70dae7e4cf7c610be1792aec3cd160228349551c43d7126db5fde06ff3e1"
+        },
+        {
+          "bytes": 3558,
+          "path": "modularrouters/textures/item/module/module_layer1.png",
+          "sha256": "bfe0328dbca5bac7cfa08140535d276c64dd6c67f679110cc39a5f9c4f4f072b"
+        },
+        {
+          "bytes": 3044,
+          "path": "modularrouters/textures/item/module/placer_module.png",
+          "sha256": "efb7444620145d3c4c9b0d1ed40ae7113c3e2d8cd4ad736bcadf21c51267d4b1"
+        },
+        {
+          "bytes": 2747,
+          "path": "modularrouters/textures/item/module/player_module.png",
+          "sha256": "79c36d70a24b118b3afe7c70b649e51a3dde3930b7f694afe9964d9253332cc4"
+        },
+        {
+          "bytes": 2748,
+          "path": "modularrouters/textures/item/module/puller_module_1.png",
+          "sha256": "06039909b0cc140c2c7255d6bcb8feb72f60b8da1a580adff5c418e141919b83"
+        },
+        {
+          "bytes": 2766,
+          "path": "modularrouters/textures/item/module/puller_module_2.png",
+          "sha256": "b74794d60fa956c917955e95e9cb2228a45710d2c6f6b875f67bb7bb72530c6e"
+        },
+        {
+          "bytes": 2734,
+          "path": "modularrouters/textures/item/module/sender_module_1.png",
+          "sha256": "9692a4f186b7a2cfeb4853969b95a0ca0b76a67c361fd96ce6279fe3ed972b77"
+        },
+        {
+          "bytes": 2751,
+          "path": "modularrouters/textures/item/module/sender_module_2.png",
+          "sha256": "af2f6771df16380acbe48017ca123e05e2d6c40e214618a297668cc8830b819b"
+        },
+        {
+          "bytes": 2778,
+          "path": "modularrouters/textures/item/module/sender_module_3.png",
+          "sha256": "6ad8e809ccb841e6cfdbdd3ac1a7baa55d702d0027c8bf45c4a58318f3a5809e"
+        },
+        {
+          "bytes": 3385,
+          "path": "modularrouters/textures/item/module/vacuum_module.png",
+          "sha256": "4a7bf4895eb415f8a1e415e8254e749a5f8f3a24e9abe9f2a62c5bf643cce8ab"
+        },
+        {
+          "bytes": 2910,
+          "path": "modularrouters/textures/item/module/void_module.png",
+          "sha256": "4fe5666fd87a9d6ec6a05fcfe04aa8203418c7f2c76e2f23b9e67f166278f3d6"
+        },
+        {
+          "bytes": 3674,
+          "path": "modularrouters/textures/item/override_card.png",
+          "sha256": "a8025699aab7bb15f0b5f1cf8ee68eedfa026f1bb9c16752bff56d3bfb13c62f"
+        },
+        {
+          "bytes": 3362,
+          "path": "modularrouters/textures/item/upgrade/blast_upgrade.png",
+          "sha256": "233324a3cfee2d36337c329abb71cad7045ae62a84f78d310324ebc8e9105fab"
+        },
+        {
+          "bytes": 3922,
+          "path": "modularrouters/textures/item/upgrade/camouflage_upgrade.png",
+          "sha256": "55d0ecb84c94ff6baaa177ba57154287b99dea0c6f036d7514b1208374629357"
+        },
+        {
+          "bytes": 318,
+          "path": "modularrouters/textures/item/upgrade/energy_upgrade.png",
+          "sha256": "b10bf588a2bf5dc585a3dc03da5c334704251f1574e62f9a9a6fc28ca2a76977"
+        },
+        {
+          "bytes": 3347,
+          "path": "modularrouters/textures/item/upgrade/fluid_upgrade.png",
+          "sha256": "c67c3e2909d487bbd0685982f3b75877ea6bf02bb8f92347ff8ca4b12589c157"
+        },
+        {
+          "bytes": 3381,
+          "path": "modularrouters/textures/item/upgrade/muffler_upgrade.png",
+          "sha256": "ad84dc95644bbb9c357e76356f4babd06942f591f420586051dd9c6e784f9033"
+        },
+        {
+          "bytes": 3394,
+          "path": "modularrouters/textures/item/upgrade/security_upgrade.png",
+          "sha256": "835fcfa698742719bbcf7e01e595f7a9d8fe0ba0116fe705d4d668813af8073b"
+        },
+        {
+          "bytes": 3258,
+          "path": "modularrouters/textures/item/upgrade/speed_upgrade.png",
+          "sha256": "b975097233a598e8ed190cc412d27272a7803c50e1adfe06227e30e7da4aab1f"
+        },
+        {
+          "bytes": 3334,
+          "path": "modularrouters/textures/item/upgrade/stack_upgrade.png",
+          "sha256": "e73001143f2d85d027494e3ee476f08c2c1b6b0cdb79e20b8421789f75eda287"
+        },
+        {
+          "bytes": 3402,
+          "path": "modularrouters/textures/item/upgrade/sync_upgrade.png",
+          "sha256": "c0c6664e9d2203571555e8e2808159c19f871aa4f2c2dde0830e830e4c219bca"
+        },
+        {
+          "bytes": 3628,
+          "path": "modularrouters/textures/item/upgrade/upgrade_layer0.png",
+          "sha256": "87f50b995b6b822bd90cf0b3c7706ef04f7c70d5523d794b03d577cd67be8bc1"
+        },
+        {
+          "bytes": 3531,
+          "path": "modularrouters/textures/item/upgrade/upgrade_layer1.png",
+          "sha256": "5909fb4da0c5575245473e85009eef35d492a9a9a3f79b739295213063a5f84e"
+        },
+        {
+          "bytes": 361,
+          "path": "modularrouters/textures/misc/particleblob.png",
+          "sha256": "e2f1cdde8867000d6ce7d8bb180e3fd655582181dae43b9d727664ea5ee47f49"
+        },
+        {
+          "bytes": 40,
+          "path": "modularrouters/textures/misc/particleblob.png.mcmeta",
+          "sha256": "a4f5e3c3235dd128ee6d2ce397217e8c77037dbcf641aaa5bef65824e3b4b168"
+        },
+        {
+          "bytes": 8425,
+          "path": "modularrouters/textures/patchouli/augments.png",
+          "sha256": "f5bb722fac38ccb0edc636bff687392b7525813047973de466a74ac3248e2b3d"
+        },
+        {
+          "bytes": 8146,
+          "path": "modularrouters/textures/patchouli/bulk_filter.png",
+          "sha256": "7072c827ceabadb57841c8fd31175039814a72cc8478ad7ef7e455cce2c35354"
+        },
+        {
+          "bytes": 53960,
+          "path": "modularrouters/textures/patchouli/modular_router.png",
+          "sha256": "736a57081c91c229cca829fe1177d55406e3ce802a020eead5e5cbcc1da5be2e"
+        },
+        {
+          "bytes": 9149,
+          "path": "modularrouters/textures/patchouli/module_gui.png",
+          "sha256": "72504635296c1c55fef58b546cbe521401ea76b526e332cd5716bb208346b6c3"
+        },
+        {
+          "bytes": 6199,
+          "path": "modularrouters/textures/patchouli/router_gui.png",
+          "sha256": "e754f05f37e50ab7bf3a65264aed4ad82e983411bef5cba2dc457e45da372581"
+        }
+      ]
+    },
+    "data": {
+      "modularrouters": [
+        {
+          "bytes": 375,
+          "path": "modularrouters/patchouli_books/book/book.json",
+          "sha256": "1fc33a98f8bd8930c25286ea993853e8531f0aca806b9b418937c7685eae80c1"
+        }
+      ]
+    },
+    "generated_assets": {
+      "modularrouters": [
+        {
+          "bytes": 896,
+          "path": "modularrouters/blockstates/modular_router.json",
+          "sha256": "77e3308ce72a8d358c1e8d2d3b42654da53b56efc762c0cdb8754e9e7b8936ae"
+        },
+        {
+          "bytes": 92,
+          "path": "modularrouters/blockstates/template_frame.json",
+          "sha256": "e78433c80301f55fe8191d6ea77b109c5d5e53423aa967a62d88951679504125"
+        },
+        {
+          "bytes": 1048,
+          "path": "modularrouters/models/block/modular_router.json",
+          "sha256": "53dce840f122cfe124215c8c73d9e872a42e9bc3fa7bc50aca0895398692dd82"
+        },
+        {
+          "bytes": 131,
+          "path": "modularrouters/models/block/modular_router_off.json",
+          "sha256": "bef6dd7bab7925ac6cbe59a7343d379d1b27f0c9040cae7a6c078654e6d2ccce"
+        },
+        {
+          "bytes": 138,
+          "path": "modularrouters/models/block/modular_router_on.json",
+          "sha256": "272892b92356f699598c6abdddc9b8465a138d9f98ebee102c6ba1dd6685658b"
+        },
+        {
+          "bytes": 112,
+          "path": "modularrouters/models/block/template_frame.json",
+          "sha256": "304980d806ca0690a172442e3311de7cf494c7555a25cdb3f0c520611acf1eb6"
+        },
+        {
+          "bytes": 239,
+          "path": "modularrouters/models/item/activator_module.json",
+          "sha256": "626d8e5a5a70d529d00d9e02c941afd99e0bb093cd3268346e09fda88fc7f117"
+        },
+        {
+          "bytes": 122,
+          "path": "modularrouters/models/item/augment_core.json",
+          "sha256": "a81094b4fc925bfdbbfe5ef2ce0311fd08be8fc919287db182313a3100075c40"
+        },
+        {
+          "bytes": 178,
+          "path": "modularrouters/models/item/blank_module.json",
+          "sha256": "9cacf56d988e009d175c877dcd1883728afdcc72d538ba5e31cd249577c0a90c"
+        },
+        {
+          "bytes": 182,
+          "path": "modularrouters/models/item/blank_upgrade.json",
+          "sha256": "843be9a912ef36629ecc1a53e0d2c55c19b4db46adffd617ef4d865ff4ce8d9d"
+        },
+        {
+          "bytes": 241,
+          "path": "modularrouters/models/item/blast_upgrade.json",
+          "sha256": "397c7c3e5a759e61d48a122de3d3e2d41ac6a9c0d8be3d2ccf9f6158dd8c56de"
+        },
+        {
+          "bytes": 237,
+          "path": "modularrouters/models/item/breaker_module.json",
+          "sha256": "9cf8534d036cd741a9737f05621d0c390ea007e1bab33616cf8bb1dbc7d11330"
+        },
+        {
+          "bytes": 123,
+          "path": "modularrouters/models/item/bulk_item_filter.json",
+          "sha256": "b86cc89633fe88f11a360215b18b8bfc9178891c9afcfa54e676d38a7ab14b48"
+        },
+        {
+          "bytes": 246,
+          "path": "modularrouters/models/item/camouflage_upgrade.json",
+          "sha256": "0f7a8a96cd65c99d8ac5eb8f868e3864420fc710ab3d0f43f33c8bf8b436e823"
+        },
+        {
+          "bytes": 238,
+          "path": "modularrouters/models/item/creative_module.json",
+          "sha256": "11d76a6527a0671e1ccaba3a960f0d40ae366e204f18ec8e36a5e68a0b4968b7"
+        },
+        {
+          "bytes": 238,
+          "path": "modularrouters/models/item/detector_module.json",
+          "sha256": "028e3109f70ea8e21e8eea97ca281a08a39dd94aa883170bc67649f1675d1861"
+        },
+        {
+          "bytes": 401,
+          "path": "modularrouters/models/item/distributor_module.json",
+          "sha256": "b10d8f0c444781d7a14c65f39436214a021507494f5e1930b2adee3f8bc7d1b5"
+        },
+        {
+          "bytes": 246,
+          "path": "modularrouters/models/item/distributor_module_pull.json",
+          "sha256": "317412800c6731492291c9e5084e08e4ebcefb273a9b5cb8e93336be83b6443f"
+        },
+        {
+          "bytes": 237,
+          "path": "modularrouters/models/item/dropper_module.json",
+          "sha256": "0f708538ecf15b13184e5e806c566d8b67d3b6ef4939429ca260ceebaa7e3ba0"
+        },
+        {
+          "bytes": 415,
+          "path": "modularrouters/models/item/energy_distributor_module.json",
+          "sha256": "f6c052756c9fee492495bae8dc8c622e55a4f0d18f607d8bf3a3955428e9b96e"
+        },
+        {
+          "bytes": 253,
+          "path": "modularrouters/models/item/energy_distributor_module_pull.json",
+          "sha256": "456f6b9573ae074a119bb981ad1b272e95414ef405e48da5e18a993c792a19b5"
+        },
+        {
+          "bytes": 243,
+          "path": "modularrouters/models/item/energy_output_module.json",
+          "sha256": "d177c60cdb98a324a0bc60103476290b83a08a3d20fcea1e2ab64039a79891b3"
+        },
+        {
+          "bytes": 242,
+          "path": "modularrouters/models/item/energy_upgrade.json",
+          "sha256": "e75eeda9167c985ac34b9f2f3a97a03668fc0397e6ff6a9b1f899d884574e12b"
+        },
+        {
+          "bytes": 240,
+          "path": "modularrouters/models/item/extruder_module_1.json",
+          "sha256": "570e59403e925860771be742cc89f09be381a40d54061c8a9acf82bb1ee7b345"
+        },
+        {
+          "bytes": 240,
+          "path": "modularrouters/models/item/extruder_module_2.json",
+          "sha256": "b5c41a7fb8bf9778829fc0ac2058d94eb1a6954847d99a3e814294e2ab9229ad"
+        },
+        {
+          "bytes": 187,
+          "path": "modularrouters/models/item/fast_pickup_augment.json",
+          "sha256": "6b99c20da7ad31315b3e78433e54ffc96a19436c667365c6f4f96b88017e20b2"
+        },
+        {
+          "bytes": 194,
+          "path": "modularrouters/models/item/filter_round_robin_augment.json",
+          "sha256": "6fad10029ec093cc874e7d5f67268498b32a9cf63c05eda4a33fd997374e529f"
+        },
+        {
+          "bytes": 237,
+          "path": "modularrouters/models/item/flinger_module.json",
+          "sha256": "33fe17534d21af3bbc04bdb33c229cd21f8ca7ff9e22da5deed225a03bf2c1f4"
+        },
+        {
+          "bytes": 235,
+          "path": "modularrouters/models/item/fluid_module.json",
+          "sha256": "40791f67f73a817a217d208bea1c04ec69450f03db83293c20d088a5a08ff3b6"
+        },
+        {
+          "bytes": 237,
+          "path": "modularrouters/models/item/fluid_module_2.json",
+          "sha256": "29667514726b9820bbd5817cb4a2bcf1f28e5274c009db1f48ed56efd62b9439"
+        },
+        {
+          "bytes": 241,
+          "path": "modularrouters/models/item/fluid_upgrade.json",
+          "sha256": "a18c4348108c2f3c02b15022c47baefb8695b715b5fcea6052dc5676c7907075"
+        },
+        {
+          "bytes": 124,
+          "path": "modularrouters/models/item/inspection_filter.json",
+          "sha256": "1596a7f1809af35b6384c53061515d3734728761c9c11f5dcdb662d2e2e23256"
+        },
+        {
+          "bytes": 106,
+          "path": "modularrouters/models/item/manual.json",
+          "sha256": "44c54f9e4834ac8a21d1b05a743ef31149953024038b84946433df4d7689dcad"
+        },
+        {
+          "bytes": 181,
+          "path": "modularrouters/models/item/mimic_augment.json",
+          "sha256": "aa4169f325478052423e225da75d36447547d953ab546dac29563cc14fa6558c"
+        },
+        {
+          "bytes": 117,
+          "path": "modularrouters/models/item/mod_filter.json",
+          "sha256": "1ca04fe80cb67faea9e64ab8aca51b60c96f5da92b30fa22e79edcc263a7c6d3"
+        },
+        {
+          "bytes": 57,
+          "path": "modularrouters/models/item/modular_router.json",
+          "sha256": "29771eed25944f31e0d0d231b63c34d29153583739c292008cde35b2e7c17714"
+        },
+        {
+          "bytes": 243,
+          "path": "modularrouters/models/item/muffler_upgrade.json",
+          "sha256": "5e4d5d8b44bdf30189475dde5fe6625140d121b6ef5b3cad4dc4eca0d6bb1598"
+        },
+        {
+          "bytes": 113,
+          "path": "modularrouters/models/item/override_card.json",
+          "sha256": "a711b61272511d65162cd2ba71282c469095a10a48093acb76a403b8e7d665cc"
+        },
+        {
+          "bytes": 188,
+          "path": "modularrouters/models/item/pickup_delay_augment.json",
+          "sha256": "3c71d8875917a6dc973829373c0212f4c8d57ca1dd1039718e1e1084644e854b"
+        },
+        {
+          "bytes": 236,
+          "path": "modularrouters/models/item/placer_module.json",
+          "sha256": "dba057561e562ca168542be3065746bc225919b67cd40ad22a4a5c064c109923"
+        },
+        {
+          "bytes": 236,
+          "path": "modularrouters/models/item/player_module.json",
+          "sha256": "1a4fa3c7c8d0e41451a3fef4f25c58d809cb0afe6034c68cea68ef7d3f793951"
+        },
+        {
+          "bytes": 238,
+          "path": "modularrouters/models/item/puller_module_1.json",
+          "sha256": "6556413b0cfd0814dd31ff0cb57a84a3cd344bb611b80dfce52ed37b96f3e5a4"
+        },
+        {
+          "bytes": 238,
+          "path": "modularrouters/models/item/puller_module_2.json",
+          "sha256": "3634c5d96cbe0b6ad025df8ec4cb747b706fa0fe5beba4c8ccc131b9dbf4777c"
+        },
+        {
+          "bytes": 183,
+          "path": "modularrouters/models/item/pushing_augment.json",
+          "sha256": "f6582c5e20dd1a16d59a378cab758c949bda43ed13dadcfd79c54e72062dc0a3"
+        },
+        {
+          "bytes": 186,
+          "path": "modularrouters/models/item/range_down_augment.json",
+          "sha256": "9f8951ed27e63df3185f3a3d14ca024d9189817816cf90bdad2ad67c657aa810"
+        },
+        {
+          "bytes": 184,
+          "path": "modularrouters/models/item/range_up_augment.json",
+          "sha256": "0f0bd2e645298f72ecc5dff59ccffe3d8a7308b4b2d07351267be904a3f032ea"
+        },
+        {
+          "bytes": 184,
+          "path": "modularrouters/models/item/redstone_augment.json",
+          "sha256": "049cd3cb119e9ff6d3c6be2e129b30f22afaa88ae69f5599b8c0128071deb9e9"
+        },
+        {
+          "bytes": 119,
+          "path": "modularrouters/models/item/regex_filter.json",
+          "sha256": "e120d9638ca3380f564f21a451bfb60f873a44f1c4a42f2a9b5bc78404f199aa"
+        },
+        {
+          "bytes": 185,
+          "path": "modularrouters/models/item/regulator_augment.json",
+          "sha256": "635e60ff625e6388293bed832609e8558ee9182db35b744dcf343d4edbbd6a73"
+        },
+        {
+          "bytes": 244,
+          "path": "modularrouters/models/item/security_upgrade.json",
+          "sha256": "37ec3e2518abb590a1e1f4e689c06fe15398d03bdf9faec4ad779fbe1dcf29bb"
+        },
+        {
+          "bytes": 238,
+          "path": "modularrouters/models/item/sender_module_1.json",
+          "sha256": "0357c0c68e9fb3353ac138f740ae0209ff0ce12c5ec81ad6dfe63d66b5a6ef01"
+        },
+        {
+          "bytes": 238,
+          "path": "modularrouters/models/item/sender_module_2.json",
+          "sha256": "50f2875444e2d22ec16c4b09cf7e7d1e60ce4081ecea6577354d24fb27317538"
+        },
+        {
+          "bytes": 238,
+          "path": "modularrouters/models/item/sender_module_3.json",
+          "sha256": "322bb8ec6b0f6b0695ba286fe9fa79f92610ee0581b02bda08ad3c73bcc3655d"
+        },
+        {
+          "bytes": 241,
+          "path": "modularrouters/models/item/speed_upgrade.json",
+          "sha256": "51f16244e039492fd071329d1ea8d0b618e42160a82578ebd1acd28d9cf248b1"
+        },
+        {
+          "bytes": 181,
+          "path": "modularrouters/models/item/stack_augment.json",
+          "sha256": "70cde96d7918783cf992b857d25f385f58f31cecde60784488aa61a9c267afdd"
+        },
+        {
+          "bytes": 241,
+          "path": "modularrouters/models/item/stack_upgrade.json",
+          "sha256": "01e1c7d53d931ad4ac44230f2e08030a763709062cf0f4dc1c74a0410c8dffa9"
+        },
+        {
+          "bytes": 240,
+          "path": "modularrouters/models/item/sync_upgrade.json",
+          "sha256": "099f204878f1f37d67b27e45dffa9e55969697521bf1dabe4db9bc5515b13c82"
+        },
+        {
+          "bytes": 117,
+          "path": "modularrouters/models/item/tag_filter.json",
+          "sha256": "6e566b9ade5efb82ae64a2fa8ec8ec6917ea1a420b75e9796402f932da52119d"
+        },
+        {
+          "bytes": 236,
+          "path": "modularrouters/models/item/vacuum_module.json",
+          "sha256": "7e0edfbd2a41e1fe9ef41efc640a5b7b82af7680d70913eec7b3c8c458badca8"
+        },
+        {
+          "bytes": 234,
+          "path": "modularrouters/models/item/void_module.json",
+          "sha256": "1b715c9e6f9a8895ce93def6d06b0df7d2a279122b2531fae80b3a84077fa0d7"
+        },
+        {
+          "bytes": 185,
+          "path": "modularrouters/models/item/xp_vacuum_augment.json",
+          "sha256": "7b69fc73986954625d093de8f266c287801da5d6913948b5cda0da84e9a4a52c"
+        }
+      ]
+    },
+    "generated_data": {
+      "minecraft": [
+        {
+          "bytes": 57,
+          "path": "minecraft/tags/block/mineable/pickaxe.json",
+          "sha256": "4d49dd2c734450ce7f6b404d1f97d0c72862dd8327542c0ec2b8f1ee5b7aa7e4"
+        },
+        {
+          "bytes": 57,
+          "path": "minecraft/tags/block/needs_iron_tool.json",
+          "sha256": "4d49dd2c734450ce7f6b404d1f97d0c72862dd8327542c0ec2b8f1ee5b7aa7e4"
+        }
+      ],
+      "modularrouters": [
+        {
+          "bytes": 603,
+          "path": "modularrouters/advancement/recipes/misc/activator_module.json",
+          "sha256": "51fd832a7cc126a3f8be021f97825d060187f010445968b48c7b06a3fae83f63"
+        },
+        {
+          "bytes": 595,
+          "path": "modularrouters/advancement/recipes/misc/augment_core.json",
+          "sha256": "8e8dab62fc5712c77771631a65cea86ae454c840208111a7a50c60f1ac631de2"
+        },
+        {
+          "bytes": 578,
+          "path": "modularrouters/advancement/recipes/misc/blank_module.json",
+          "sha256": "07bdac6c40c246917b415f5e16a25a6d505c3fe1c645a45e29ddf73f81c21ea4"
+        },
+        {
+          "bytes": 592,
+          "path": "modularrouters/advancement/recipes/misc/blank_upgrade.json",
+          "sha256": "9d1bb766dc97c643c4e058b7528cc7c2479fe66b9514e838629f5ababbd43a39"
+        },
+        {
+          "bytes": 600,
+          "path": "modularrouters/advancement/recipes/misc/blast_upgrade.json",
+          "sha256": "e3714649a842e4d5928f362e8e8d79f11182eddb8fece2eb4b02a7d19d6a2308"
+        },
+        {
+          "bytes": 603,
+          "path": "modularrouters/advancement/recipes/misc/bulk_item_filter.json",
+          "sha256": "d8cbd738a0693ea12d9a20170c7b5d0d61a0e88733729c59719d2171774ba6cb"
+        },
+        {
+          "bytes": 610,
+          "path": "modularrouters/advancement/recipes/misc/camouflage_upgrade.json",
+          "sha256": "78cd4a5564ce82c9b58191cc662961ac15599f014d70d67740903a36a002c94a"
+        },
+        {
+          "bytes": 601,
+          "path": "modularrouters/advancement/recipes/misc/detector_module.json",
+          "sha256": "4b2de36b31e0616de5c5be64a9697112f8c189942b0e39a2e72ad564fcaf4bfe"
+        },
+        {
+          "bytes": 607,
+          "path": "modularrouters/advancement/recipes/misc/distributor_module.json",
+          "sha256": "041e4ffe780613d1f7ed2f124ea07978e6eb683080f876213529fa087f9726ee"
+        },
+        {
+          "bytes": 599,
+          "path": "modularrouters/advancement/recipes/misc/dropper_module.json",
+          "sha256": "71c48d8ec36aa3ef8751876d35361aff0f09882426d71453221dcec7e72583a1"
+        },
+        {
+          "bytes": 621,
+          "path": "modularrouters/advancement/recipes/misc/energy_distributor_module.json",
+          "sha256": "b857ad514b6428a99d92f8f09cbd0aa30cc77d8e00bfd7501847a54767aa8e74"
+        },
+        {
+          "bytes": 611,
+          "path": "modularrouters/advancement/recipes/misc/energy_output_module.json",
+          "sha256": "5c602b07274bb6ee37d232679bc7978b4b2bc36918701361e2afe32d2608536e"
+        },
+        {
+          "bytes": 602,
+          "path": "modularrouters/advancement/recipes/misc/energy_upgrade.json",
+          "sha256": "4c104a0bdbc7f78c4544fe346b90e308694aee5b75e544cbc200f3fa4cd651eb"
+        },
+        {
+          "bytes": 605,
+          "path": "modularrouters/advancement/recipes/misc/extruder_module_2.json",
+          "sha256": "2211ce6665437a977559a236e7d9c3c26044e8c3c924a508d0f21348fa11f861"
+        },
+        {
+          "bytes": 609,
+          "path": "modularrouters/advancement/recipes/misc/fast_pickup_augment.json",
+          "sha256": "2c77d9117e079e7e3001ea70db25e25e5dff64b37aba9fac37cafeb2f2b0eb3f"
+        },
+        {
+          "bytes": 623,
+          "path": "modularrouters/advancement/recipes/misc/filter_round_robin_augment.json",
+          "sha256": "31ec0bad3752c3b99e4ef0109594e38d61b45b7a1eba3d62e68abe856d234ea2"
+        },
+        {
+          "bytes": 599,
+          "path": "modularrouters/advancement/recipes/misc/flinger_module.json",
+          "sha256": "c91b22ab025ac694a229b4f82473ad7c492549858fc9411dc02a143b5048c400"
+        },
+        {
+          "bytes": 595,
+          "path": "modularrouters/advancement/recipes/misc/fluid_module.json",
+          "sha256": "941ad431e0104fa3b6f196adfb89f25d381f50790abaf8ca67e07d9e83f3aed8"
+        },
+        {
+          "bytes": 599,
+          "path": "modularrouters/advancement/recipes/misc/fluid_module_2.json",
+          "sha256": "f0976c3bdae2c55febe47dbd78cfc47e4873c4d95d64d60249fed10c918ce9cc"
+        },
+        {
+          "bytes": 605,
+          "path": "modularrouters/advancement/recipes/misc/fluid_module_2_x4.json",
+          "sha256": "595c613e721ee676b805f6a070379f1d37bd1a0bff53b5b3dde6d3ec0b4787bd"
+        },
+        {
+          "bytes": 600,
+          "path": "modularrouters/advancement/recipes/misc/fluid_upgrade.json",
+          "sha256": "06949c41fa534fc232c800e397e52c21614c380a823943e96ff6ebdb44facf65"
+        },
+        {
+          "bytes": 617,
+          "path": "modularrouters/advancement/recipes/misc/inspection_filter.json",
+          "sha256": "a738e86d19073976383f0d810c739146c44f328d8a905b36925a52f2e49faaad"
+        },
+        {
+          "bytes": 597,
+          "path": "modularrouters/advancement/recipes/misc/mimic_augment.json",
+          "sha256": "677ecfb643e24f4a9f9b7d8a9091d8d6f9b7cfb851a744519c84c085cce7a854"
+        },
+        {
+          "bytes": 603,
+          "path": "modularrouters/advancement/recipes/misc/mod_filter.json",
+          "sha256": "b348ad7080e12fd7771f3c72b612371c12729b140ccc8410e25e2036225c934e"
+        },
+        {
+          "bytes": 588,
+          "path": "modularrouters/advancement/recipes/misc/modular_router.json",
+          "sha256": "8990da5453133ca9378fe31925a2413df11d3b4ee3cbf513a59e5003a880bd93"
+        },
+        {
+          "bytes": 604,
+          "path": "modularrouters/advancement/recipes/misc/muffler_upgrade.json",
+          "sha256": "674766501de9865988cc606efe61f96c7c26e0f825bf33018cf13b7199125a7d"
+        },
+        {
+          "bytes": 611,
+          "path": "modularrouters/advancement/recipes/misc/pickup_delay_augment.json",
+          "sha256": "86b42b0e0d8c876253a8c51769da4243429da7627b17b9577a070f71f6f5e10e"
+        },
+        {
+          "bytes": 597,
+          "path": "modularrouters/advancement/recipes/misc/placer_module.json",
+          "sha256": "f6eb3cdd939d37ceff3459c711eccf8a855248668fd71b3bfd84ed0cfcdd14a2"
+        },
+        {
+          "bytes": 597,
+          "path": "modularrouters/advancement/recipes/misc/player_module.json",
+          "sha256": "b367a8e17a091030e8a309ba09495eed2dcbeb43272297a95e06a8240b77b480"
+        },
+        {
+          "bytes": 601,
+          "path": "modularrouters/advancement/recipes/misc/puller_module_1.json",
+          "sha256": "86c62f48a8295f8a4888a798cfd5b35c3cbf7f91c806f184dcc379aa75becc79"
+        },
+        {
+          "bytes": 601,
+          "path": "modularrouters/advancement/recipes/misc/puller_module_2.json",
+          "sha256": "a69d58b4436f6a1a6e124ac18d8fb02ea135d91293e886d965ffe40d0ea21251"
+        },
+        {
+          "bytes": 607,
+          "path": "modularrouters/advancement/recipes/misc/puller_module_2_x4.json",
+          "sha256": "493e3a348300851b0afb4d6defb3e6a34765d5e2586f7f79853747eaf640e418"
+        },
+        {
+          "bytes": 601,
+          "path": "modularrouters/advancement/recipes/misc/pushing_augment.json",
+          "sha256": "53ffcfa3befc4d041e9ca05fb76760674b1d8144c2153b19d7ac6ef9fbc3bc3e"
+        },
+        {
+          "bytes": 607,
+          "path": "modularrouters/advancement/recipes/misc/range_down_augment.json",
+          "sha256": "2ae718d5cd2a14c67efb3cebd91a68e5d2a87be7c87898522f964ff43b0ab36f"
+        },
+        {
+          "bytes": 607,
+          "path": "modularrouters/advancement/recipes/misc/range_down_from_up.json",
+          "sha256": "c576485e5b6e578f4d908d58900d8b862554845f635e18cbf6d6171240794c2e"
+        },
+        {
+          "bytes": 603,
+          "path": "modularrouters/advancement/recipes/misc/range_up_augment.json",
+          "sha256": "93cd8a9aba4e20477b95234747726299f0575164b2d0536bb0b82379c2a0854c"
+        },
+        {
+          "bytes": 607,
+          "path": "modularrouters/advancement/recipes/misc/range_up_from_down.json",
+          "sha256": "8d32762e0fd60f4dbcd3c65511d612429eddc3cff22f66e169272f940211536e"
+        },
+        {
+          "bytes": 603,
+          "path": "modularrouters/advancement/recipes/misc/redstone_augment.json",
+          "sha256": "0d46cc41104d9dd18ec3ba3f2a7dabb6f8be781117ea0b97f50c663d28a0d9a3"
+        },
+        {
+          "bytes": 607,
+          "path": "modularrouters/advancement/recipes/misc/regex_filter.json",
+          "sha256": "a2195e7917aa84a579351bc97b76f27e9b77eed049a342d4b2cff728f07c8ef2"
+        },
+        {
+          "bytes": 605,
+          "path": "modularrouters/advancement/recipes/misc/regulator_augment.json",
+          "sha256": "1e1c1f58d940307edd3d6e8d315034f0ac6e882b47eddf494e10343d6ebadf97"
+        },
+        {
+          "bytes": 606,
+          "path": "modularrouters/advancement/recipes/misc/security_upgrade.json",
+          "sha256": "b9391da5ac207d9eaff293c0d56020c69c57f5954c143704bfb74a8dde809357"
+        },
+        {
+          "bytes": 601,
+          "path": "modularrouters/advancement/recipes/misc/sender_module_1.json",
+          "sha256": "0caae8ab96cd78d597fa7a210e1cc1a284eb2154ffceb5e6830988b1a2723bc5"
+        },
+        {
+          "bytes": 609,
+          "path": "modularrouters/advancement/recipes/misc/sender_module_1_alt.json",
+          "sha256": "70708f31b915663e9e10d479a237a7bb678a09f01db080e67ad704d78ac88f8c"
+        },
+        {
+          "bytes": 601,
+          "path": "modularrouters/advancement/recipes/misc/sender_module_2.json",
+          "sha256": "e2c9d89e60b508418a5141ace3c15a71fe563fa166fda18a41e2955ab91ef835"
+        },
+        {
+          "bytes": 607,
+          "path": "modularrouters/advancement/recipes/misc/sender_module_2_x4.json",
+          "sha256": "72fd3d064ce4f02b1d728cf96cf131912d005110a4acb986374325ec4747fd25"
+        },
+        {
+          "bytes": 601,
+          "path": "modularrouters/advancement/recipes/misc/sender_module_3.json",
+          "sha256": "5ab109caec7e8764d505381ee3d0b82689e285d34f60f255718b1cce31fffe44"
+        },
+        {
+          "bytes": 600,
+          "path": "modularrouters/advancement/recipes/misc/speed_upgrade.json",
+          "sha256": "9aa50a7aecfc882586bc6314a973e368f47cd16cad5bd4722717735ef67029e3"
+        },
+        {
+          "bytes": 597,
+          "path": "modularrouters/advancement/recipes/misc/stack_augment.json",
+          "sha256": "bef960d88e2acb0be82e650f0628f3639810b17e0f138dca69a1a76bdee9dc9d"
+        },
+        {
+          "bytes": 600,
+          "path": "modularrouters/advancement/recipes/misc/stack_upgrade.json",
+          "sha256": "a43dae48fc9218ce11bb3846a1af76f9b5c6227095055b41ad31c0363bd91a9b"
+        },
+        {
+          "bytes": 598,
+          "path": "modularrouters/advancement/recipes/misc/sync_upgrade.json",
+          "sha256": "0d9dac4a34582b4cf5689c01ee34bfbadb15ffc3be90f650440a20df5797d12a"
+        },
+        {
+          "bytes": 603,
+          "path": "modularrouters/advancement/recipes/misc/tag_filter.json",
+          "sha256": "be7ec47a53f0958b2ec9354a1df94faf44355ff3802c7ab8b4b65d7f9b253f07"
+        },
+        {
+          "bytes": 597,
+          "path": "modularrouters/advancement/recipes/misc/vacuum_module.json",
+          "sha256": "667875447bdbb4877103117408ad514f94f34d5d4a22ff546fc5ce0475fd8919"
+        },
+        {
+          "bytes": 593,
+          "path": "modularrouters/advancement/recipes/misc/void_module.json",
+          "sha256": "d68616dae368fd05410a4b77c49c2d5d561e1b3f3d4fd89920e9c6b9e7a002b5"
+        },
+        {
+          "bytes": 605,
+          "path": "modularrouters/advancement/recipes/misc/xp_vacuum_augment.json",
+          "sha256": "4b0b56844b58bbb9d12ef6d7c7bef33a585cce359ce32fb332b269da2315545b"
+        },
+        {
+          "bytes": 872,
+          "path": "modularrouters/loot_table/blocks/modular_router.json",
+          "sha256": "b1e6313a3627d46e3a4a07fb000c30a2ef6d5bdb04d6c0dd6b0f9c474836e657"
+        },
+        {
+          "bytes": 472,
+          "path": "modularrouters/recipe/activator_module.json",
+          "sha256": "7191472ab041b510e3415f85feb8acffeccf1a840ea6c68c1b9e632f99e1b215"
+        },
+        {
+          "bytes": 279,
+          "path": "modularrouters/recipe/augment_core.json",
+          "sha256": "0929792a6001caa9cd651e06cd3f62acf1ea28b4aba2c63b4369086968f948b3"
+        },
+        {
+          "bytes": 353,
+          "path": "modularrouters/recipe/blank_module.json",
+          "sha256": "5708abe9a63cc731c72d65910405eb3d80516ec5d45625c60ef91780c0881966"
+        },
+        {
+          "bytes": 350,
+          "path": "modularrouters/recipe/blank_upgrade.json",
+          "sha256": "71ac766dc1d62920a9987eda932f62c31f0db11675c596e21b671d599e760045"
+        },
+        {
+          "bytes": 368,
+          "path": "modularrouters/recipe/blast_upgrade.json",
+          "sha256": "4b8ef917d265ef40e06b397672bb5a3779de5af2bcf5510279b0a06cedaf1a8b"
+        },
+        {
+          "bytes": 67,
+          "path": "modularrouters/recipe/breaker_module.json",
+          "sha256": "8bfe8707d06a9f53d6c1cf975c5fcc16a0311427c11276707d734887d2763969"
+        },
+        {
+          "bytes": 414,
+          "path": "modularrouters/recipe/bulk_item_filter.json",
+          "sha256": "f5397f3001a5c27d75326645f3a95806219b842371ef1d3f1756fff327d3f193"
+        },
+        {
+          "bytes": 348,
+          "path": "modularrouters/recipe/camouflage_upgrade.json",
+          "sha256": "67c5c19e315fda6022069b1b3ac5ebc85b1aa08a918d932b51a5edb6edd146fe"
+        },
+        {
+          "bytes": 274,
+          "path": "modularrouters/recipe/detector_module.json",
+          "sha256": "b17ff2a50379cd9eba0a799082ac1bb15254f93efb0f2bac2ead2ce6e6236f91"
+        },
+        {
+          "bytes": 327,
+          "path": "modularrouters/recipe/distributor_module.json",
+          "sha256": "0b3799c1da4b21f45dd26fc86cbde917e3609c7729533a128042353385397bff"
+        },
+        {
+          "bytes": 270,
+          "path": "modularrouters/recipe/dropper_module.json",
+          "sha256": "422e6acd4eba9713254b708884eac2a9da1dbf23cc3b0eba219e2c688de9b064"
+        },
+        {
+          "bytes": 305,
+          "path": "modularrouters/recipe/energy_distributor_module.json",
+          "sha256": "461dc1e2f822e4458cbd9a2d2be36f633dc78e253fea759e655ca75144286fe8"
+        },
+        {
+          "bytes": 428,
+          "path": "modularrouters/recipe/energy_output_module.json",
+          "sha256": "495cd903569a3afd43a0c735fe8c7841e9de9ac87aa6b7a3f3b04a7162a1f3b4"
+        },
+        {
+          "bytes": 423,
+          "path": "modularrouters/recipe/energy_upgrade.json",
+          "sha256": "9605745ef4f5e809860578862e6c0ec72045525e4373a849576037f190db0ad6"
+        },
+        {
+          "bytes": 70,
+          "path": "modularrouters/recipe/extruder_module_1.json",
+          "sha256": "f84bca9840162cd282cdd5e9cfa5ccac6e8cd9954c88098b4e4c2cb0106c68da"
+        },
+        {
+          "bytes": 270,
+          "path": "modularrouters/recipe/extruder_module_2.json",
+          "sha256": "1026887bb560c82263b853efb2262403e17f404f294f54ff6242510d39a0e200"
+        },
+        {
+          "bytes": 279,
+          "path": "modularrouters/recipe/fast_pickup_augment.json",
+          "sha256": "ca3bcbd5b1c051a24f216aa7f2935bdc321ec682cd069c6fe266be5fb39db60f"
+        },
+        {
+          "bytes": 280,
+          "path": "modularrouters/recipe/filter_round_robin_augment.json",
+          "sha256": "ab322813b83cfdb8fc40388fff0c463bc54637754fe140062082fe58264bfc14"
+        },
+        {
+          "bytes": 274,
+          "path": "modularrouters/recipe/flinger_module.json",
+          "sha256": "b41ce99e3866b09061c74f4ad524b6202a33af6ade2638d366da9b3dd8e0b65a"
+        },
+        {
+          "bytes": 357,
+          "path": "modularrouters/recipe/fluid_module.json",
+          "sha256": "774bd2b8c1277d3d515e4d456250f715f90f10713e50fe8685b009cadfe3a3d6"
+        },
+        {
+          "bytes": 279,
+          "path": "modularrouters/recipe/fluid_module_2.json",
+          "sha256": "9fc6dcccf95bf04589b364861120b1311c667a23281a7bd12687fedbcda00013"
+        },
+        {
+          "bytes": 450,
+          "path": "modularrouters/recipe/fluid_module_2_x4.json",
+          "sha256": "2ca42441328226db3885051a8a9f7bda6fdd843114167d02ab2569a8d24909f5"
+        },
+        {
+          "bytes": 357,
+          "path": "modularrouters/recipe/fluid_upgrade.json",
+          "sha256": "0f6082319cc90a30ceab190c024a71d2ea61c1a18132232f07d77b00a9e6f9f5"
+        },
+        {
+          "bytes": 171,
+          "path": "modularrouters/recipe/guide_book.json",
+          "sha256": "41fe316cc96d78b5678035b7123ee5ae9c12cac02467c08f9f314e656d4faabd"
+        },
+        {
+          "bytes": 370,
+          "path": "modularrouters/recipe/inspection_filter.json",
+          "sha256": "c30b1b777e64de6e665c927d2f05afce083db5eb0cb7043dcdcdd8843cde158f"
+        },
+        {
+          "bytes": 353,
+          "path": "modularrouters/recipe/mimic_augment.json",
+          "sha256": "fdf9a8a9404213ad1a0049b97081310cf090ea6831a7d0fc9d0845186156cd5a"
+        },
+        {
+          "bytes": 325,
+          "path": "modularrouters/recipe/mod_filter.json",
+          "sha256": "ac946087da69364b71b752fcc07741295a3c70d07ca396ad9a9dc26dba1e7b5a"
+        },
+        {
+          "bytes": 370,
+          "path": "modularrouters/recipe/modular_router.json",
+          "sha256": "97fa4616fc84008d4ed6d4d8363530190366b36a43a0575ceeafced17002ddf1"
+        },
+        {
+          "bytes": 319,
+          "path": "modularrouters/recipe/muffler_upgrade.json",
+          "sha256": "0df18e5aced5723e8746eacf1022b01f80395f949739ecd5475ae812450f23a5"
+        },
+        {
+          "bytes": 270,
+          "path": "modularrouters/recipe/pickup_delay_augment.json",
+          "sha256": "03010cecad3da5f10a0fa6c04fde4ce4e6be03b1722e4eb830314382bc8bfbc5"
+        },
+        {
+          "bytes": 315,
+          "path": "modularrouters/recipe/placer_module.json",
+          "sha256": "0965ab47eb55825cc393958f7e2a0dde4e480137df76e0f0cf9875688f48adc5"
+        },
+        {
+          "bytes": 524,
+          "path": "modularrouters/recipe/player_module.json",
+          "sha256": "213a3e3cbf79cc13960881da3cbda73231a5eb6e68b91f623b2438a6ace4316c"
+        },
+        {
+          "bytes": 277,
+          "path": "modularrouters/recipe/puller_module_1.json",
+          "sha256": "5d8e696c88f18c35013a677982b10a855966062a8844f9e95f39e4c91c24ca40"
+        },
+        {
+          "bytes": 270,
+          "path": "modularrouters/recipe/puller_module_2.json",
+          "sha256": "b7a0cdf75491621821c03878f0e576f29d32e7d0ef748b073b0c688251327460"
+        },
+        {
+          "bytes": 450,
+          "path": "modularrouters/recipe/puller_module_2_x4.json",
+          "sha256": "5f31b2e772e7f23c61d46aee8eb1bc7a871a2637139eb05548feb16c8baf6c26"
+        },
+        {
+          "bytes": 299,
+          "path": "modularrouters/recipe/pushing_augment.json",
+          "sha256": "93e11c62f113a1cefc58d3ceed48d96b284c66e5aebf3370fc2d196ad609e630"
+        },
+        {
+          "bytes": 367,
+          "path": "modularrouters/recipe/range_down_augment.json",
+          "sha256": "6ad1a20a2b5d73475b977a9c2c17d4314d7cd1c3dd318f5dd444537035050384"
+        },
+        {
+          "bytes": 231,
+          "path": "modularrouters/recipe/range_down_from_up.json",
+          "sha256": "a1a61f7d5d97d4c96723bf78eba006cbe330fcf32be34014cdece1ab57706cd3"
+        },
+        {
+          "bytes": 365,
+          "path": "modularrouters/recipe/range_up_augment.json",
+          "sha256": "14ca9d1a2344026d890c7596b27d479c8a4b844e09d5806eaef838ec94b6cb9c"
+        },
+        {
+          "bytes": 231,
+          "path": "modularrouters/recipe/range_up_from_down.json",
+          "sha256": "84109d3e019e1b55f39bde8ca68d1c6648a8d3761b2fb668fb8cc2308e58732b"
+        },
+        {
+          "bytes": 380,
+          "path": "modularrouters/recipe/redstone_augment.json",
+          "sha256": "8845ca9d62479a8cc8397a11440fea6c7e38115df5ba767940e89534e6ee7145"
+        },
+        {
+          "bytes": 275,
+          "path": "modularrouters/recipe/regex_filter.json",
+          "sha256": "1ae2781aaabce5c69fe567b514119e16d36a50c7fd2a6bd359b4277ed35d2d9e"
+        },
+        {
+          "bytes": 374,
+          "path": "modularrouters/recipe/regulator_augment.json",
+          "sha256": "bb88a803860dd827a64b04a51706014edc73e57d70375c21bee438e0a0a8b768"
+        },
+        {
+          "bytes": 65,
+          "path": "modularrouters/recipe/reset_module.json",
+          "sha256": "2f1a98ba989bea95f2860fea4d4328e757abde71c6b2f0cfc8f573c257db4b7f"
+        },
+        {
+          "bytes": 417,
+          "path": "modularrouters/recipe/security_upgrade.json",
+          "sha256": "6ae9c71287260dfc4525bc0c8352ec6b188ffa5a9eda6a752f7275a002e12347"
+        },
+        {
+          "bytes": 312,
+          "path": "modularrouters/recipe/sender_module_1.json",
+          "sha256": "318cf0e864572cfce9e9c8b5c28be3e0d5425624baa720e1f3123113806563e7"
+        },
+        {
+          "bytes": 270,
+          "path": "modularrouters/recipe/sender_module_1_alt.json",
+          "sha256": "10fd2f68f8fd7397a26d9e25d7f65dd5cdb7088ced536f3104556cdd6132215d"
+        },
+        {
+          "bytes": 270,
+          "path": "modularrouters/recipe/sender_module_2.json",
+          "sha256": "208b04680fe3c3456d560145c16e4b9412923e2b562ca97e8eb15831fb50448c"
+        },
+        {
+          "bytes": 450,
+          "path": "modularrouters/recipe/sender_module_2_x4.json",
+          "sha256": "9388fc9f41acc6b7863ba355a26e1927c895a26849cc5ea9fcc63679d6475771"
+        },
+        {
+          "bytes": 327,
+          "path": "modularrouters/recipe/sender_module_3.json",
+          "sha256": "148eaa0a4f4092234d867162bd7ee20f4e6367329f09c864ba5d80a716c7320c"
+        },
+        {
+          "bytes": 506,
+          "path": "modularrouters/recipe/speed_upgrade.json",
+          "sha256": "80ad56d565412f88035d67d799ea2905646d1ddf1769ebbfb0144fdc36c902af"
+        },
+        {
+          "bytes": 280,
+          "path": "modularrouters/recipe/stack_augment.json",
+          "sha256": "437f2d9d283da1ab04c40467296734346a698a0a22310bfec3997dff90627772"
+        },
+        {
+          "bytes": 311,
+          "path": "modularrouters/recipe/stack_upgrade.json",
+          "sha256": "c8d40334f0a334f90708219019e9e9cb8247fd4b02f3866a909105396861f732"
+        },
+        {
+          "bytes": 409,
+          "path": "modularrouters/recipe/sync_upgrade.json",
+          "sha256": "0c53fd5acdc68a162334820f32664c6043e271c54b7a10e1bef9012f8ea85328"
+        },
+        {
+          "bytes": 309,
+          "path": "modularrouters/recipe/tag_filter.json",
+          "sha256": "9fc98ee2af36b5997ede8f1bc9d14a3562a9e8c43ec76a6509e3f99ab506e797"
+        },
+        {
+          "bytes": 317,
+          "path": "modularrouters/recipe/vacuum_module.json",
+          "sha256": "28cc864f9d900aa092a2f08cb19d010d80b34bd2b10926e027219ae9593de34d"
+        },
+        {
+          "bytes": 271,
+          "path": "modularrouters/recipe/void_module.json",
+          "sha256": "328ea85a70b59303b6f56c592b017cad1868db93367a2f992cba848231c87817"
+        },
+        {
+          "bytes": 275,
+          "path": "modularrouters/recipe/xp_vacuum_augment.json",
+          "sha256": "abc8b88bbcb181334dbe60963bce0309a0961f305aaaab7733c57d0c32498b01"
+        },
+        {
+          "bytes": 18,
+          "path": "modularrouters/tags/block/camo_blacklist.json",
+          "sha256": "b83114c23eeec820ce7eca52011f13013fb6c64002254be7aebe1e4b36244d48"
+        },
+        {
+          "bytes": 18,
+          "path": "modularrouters/tags/entity_type/activator_attack_blacklist.json",
+          "sha256": "b83114c23eeec820ce7eca52011f13013fb6c64002254be7aebe1e4b36244d48"
+        },
+        {
+          "bytes": 80,
+          "path": "modularrouters/tags/entity_type/activator_interact_blacklist.json",
+          "sha256": "777f338d7620b92cb85bada556dfa2552cff4b34974243dbef4ebf11a22700b5"
+        },
+        {
+          "bytes": 105,
+          "path": "modularrouters/tags/item/activator_blacklist.json",
+          "sha256": "60e5013fe343f28d80d62b01046f478d9a6e4365b384ccdd68b256476ae84875"
+        },
+        {
+          "bytes": 463,
+          "path": "modularrouters/tags/item/augments.json",
+          "sha256": "477fc9126ceb6b6b2c9805eaa3599732274bbd210caad38a7613d806f2e43932"
+        },
+        {
+          "bytes": 200,
+          "path": "modularrouters/tags/item/filters.json",
+          "sha256": "aa8c661a3a4e0c7599e27895bb428471e4b7fd7a28664fafb09d076db4cc599a"
+        },
+        {
+          "bytes": 862,
+          "path": "modularrouters/tags/item/modules.json",
+          "sha256": "0188fa1b59a1ac713c3c311bb7434b5583fd8a6ad6d417879b8e13014cc882a0"
+        },
+        {
+          "bytes": 18,
+          "path": "modularrouters/tags/item/player_module_blacklist.json",
+          "sha256": "b83114c23eeec820ce7eca52011f13013fb6c64002254be7aebe1e4b36244d48"
+        },
+        {
+          "bytes": 354,
+          "path": "modularrouters/tags/item/upgrades.json",
+          "sha256": "93c8ce900c81cfaab558653a9dcba2fd4f9bed27de779cae9ee7d3559296ef21"
+        }
+      ]
+    }
+  },
+  "schema": 1,
+  "smart_filters": [
+    "BulkItemFilter",
+    "InspectionFilter",
+    "ModFilter",
+    "RegexFilter",
+    "TagFilter"
+  ],
+  "upgrades": [
+    "BlastUpgrade",
+    "CamouflageUpgrade",
+    "EnergyUpgrade",
+    "FluidUpgrade",
+    "MufflerUpgrade",
+    "SecurityUpgrade",
+    "SpeedUpgrade",
+    "StackUpgrade",
+    "SyncUpgrade",
+    "UpgradeItem"
+  ],
+  "upstream": {
+    "minecraft": "1.21.1",
+    "mod_id": "modularrouters",
+    "repository": "https://github.com/desht/ModularRouters",
+    "tag": "v13.2.7"
+  }
+}

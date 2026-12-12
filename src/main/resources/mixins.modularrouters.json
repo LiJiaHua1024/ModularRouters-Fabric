@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "me.desht.modularrouters.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockGetterMixin",
+    "ExplosionDamageCalculatorMixin",
+    "ServerLevelMixin",
+    "ResultSlotMixin"
+  ],
+  "client": [
+    "client.MinecraftClientMixin"
+  ],
+  "minVersion": "0.8"
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "modularrouters:blank_upgrade"
+    },
+    {
+      "tag": "minecraft:stone_bricks"
+    },
+    {
+      "tag": "c:bricks"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "modularrouters:stack_upgrade"
+  }
+}
