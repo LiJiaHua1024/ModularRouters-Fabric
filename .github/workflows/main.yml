@@ -1,47 +1,44 @@
-name: "Build applicable branches on push"
+name: Build main and port branches
 
-# Controls when the action will run. Triggers the workflow on push or pull request
-# events for the branches listed
 on:
   push:
-    branches: [ "MC1.*" ]
+    branches: [main, 'fabric-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    if: |
-      !contains(github.event.head_commit.message, '[ci skip]')
+    if: ${{ !contains(github.event.head_commit.message, '[ci skip]') }}
     steps:
-      - uses: actions/checkout@v3
-      - name: Set up JDK 21
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up JDK 25
         uses: actions/setup-java@v4
         with:
+          java-version: '25'
           distribution: 'temurin'
-          java-version: '21'
-      - name: Remove any generated assets/data
-        run: rm -rf ./src/generated
-      - name: Setup Gradle
+
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
-      - name: Generate assets & data
-        run: ./gradlew runData --no-daemon
-      - name: Validate assets
-        run: test -d ./src/generated -a -d ./src/generated/resources/.cache
-      - name: Set up mod metadata
-        id: mod_meta
-        run: |
-          echo mc_version=$(grep ^minecraft_version= ./gradle.properties | cut -d= -f2) >> $GITHUB_OUTPUT
-      - name: Build JAR and Publish to Modmaven
-        run: ./gradlew build publishMavenPublicationToModmavenRepository --no-daemon
-        env:
-          MODMAVEN_USER: ${{ secrets.MODMAVEN_USER }}
-          MODMAVEN_PASSWORD: ${{ secrets.MODMAVEN_PASSWORD }}
-      - name: Discord notification
-        uses: Ilshidur/action-discord@master
-        env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-        if:
-          env.DISCORD_WEBHOOK != null
+
+      - name: Build with strict Mixin configuration
+        run: ./gradlew build --no-daemon
+
+      - name: Run Fabric GameTests
+        run: ./gradlew runGametest --no-daemon
+
+      - name: Upload built jars
+        uses: actions/upload-artifact@v4
         with:
-          args: 'Build complete for project {{ EVENT_PAYLOAD.repository.full_name }} (Minecraft ${{ steps.mod_meta.outputs.mc_version}}): <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}>'
+          name: modular-routers-fabric-jars
+          path: build/libs/*.jar
+          if-no-files-found: error
