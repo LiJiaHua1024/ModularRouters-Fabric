@@ -41,7 +41,8 @@ public class ModConfigSpec {
                 if (element != null) entry.getValue().read(element);
             }
         } catch (Exception e) {
-            throw new RuntimeException("Failed to load Modular Routers config " + path, e);
+            values.values().forEach(ConfigValue::resetToDefault);
+            System.err.println("Failed to load Modular Routers config " + path + "; falling back to defaults: " + e);
         }
     }
 
@@ -168,6 +169,10 @@ public class ModConfigSpec {
 
         T defaultValue() {
             return defaultValue;
+        }
+
+        void resetToDefault() {
+            value = defaultValue;
         }
 
         abstract JsonElement write();

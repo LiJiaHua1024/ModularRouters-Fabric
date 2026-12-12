@@ -1,6 +1,7 @@
 package me.desht.modularrouters.client.gui;
 
 import me.desht.modularrouters.client.gui.widgets.button.TexturedToggleButton;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.util.XYPoint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -15,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class MouseOverHelp {
     private static final int TEXT_MARGIN = 8;
@@ -84,8 +85,8 @@ public class MouseOverHelp {
     private static void showPopupBox(GuiGraphics graphics, AbstractContainerScreen<?> screen, Font fontRenderer, Rect2i rect, int borderColor, int bgColor, int textColor, List<FormattedCharSequence> helpText) {
         Rect2i actualRect = calcBounds(screen, fontRenderer, rect, helpText);
 
-        int x1 = actualRect.getX() - screen.leftPos;
-        int y1 = actualRect.getY() - screen.topPos;
+        int x1 = actualRect.getX();
+        int y1 = actualRect.getY();
         int x2 = x1 + actualRect.getWidth();
         int y2 = y1 + actualRect.getHeight();
 

@@ -2,11 +2,10 @@ package me.desht.modularrouters.item.module;
 
 import com.google.common.collect.Lists;
 import me.desht.modularrouters.api.MRCapabilities;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.api.matching.IItemMatcher;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
-import me.desht.modularrouters.client.ModularRoutersClient;
-import me.desht.modularrouters.client.util.ClientUtil;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.container.RouterMenu;
 import me.desht.modularrouters.container.handler.BaseModuleHandler.ModuleFilterHandler;
@@ -59,8 +58,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
 
-import static me.desht.modularrouters.client.util.ClientUtil.colorText;
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.colorText;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.util.ClientHooks;
 
 public abstract class ModuleItem extends MRBaseItem implements ModItems.ITintable {
     private final BiFunction<ModularRouterBlockEntity, ItemStack, ? extends CompiledModule> compiler;
@@ -151,8 +151,8 @@ public abstract class ModuleItem extends MRBaseItem implements ModItems.ITintabl
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
         super.appendHoverText(stack, context, list, flag);
 
-        if (ClientUtil.getHoveredSlot() instanceof RouterMenu.InstalledModuleSlot && !ClientUtil.isKeyDown(ModularRoutersClient.keybindModuleInfo)) {
-            Component key = ModularRoutersClient.keybindConfigure.key.getDisplayName().copy().withStyle(ChatFormatting.DARK_AQUA);
+        if (ClientHooks.getHoveredSlot() instanceof RouterMenu.InstalledModuleSlot && !ClientHooks.isModuleInfoKeyDown()) {
+            Component key = ClientHooks.configureKeyName().copy().withStyle(ChatFormatting.DARK_AQUA);
             Component middleClick = xlate("modularrouters.itemText.misc.middle_click").withStyle(ChatFormatting.DARK_AQUA);
             list.add(xlate("modularrouters.itemText.misc.configureHint", key, middleClick).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         }

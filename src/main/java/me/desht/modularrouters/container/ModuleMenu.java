@@ -99,7 +99,8 @@ public class ModuleMenu extends AbstractMRContainerMenu {
 
     @Override
     public boolean stillValid(Player playerIn) {
-        return router == null || !router.isRemoved();
+        ItemStack cur = locator.getModuleStack(playerIn);
+        return (router == null || router.canPlayerAccess(playerIn)) && cur == augmentHandler.getHolderStack() && cur.getCount() == 1;
     }
 
     @Override
@@ -159,11 +160,19 @@ public class ModuleMenu extends AbstractMRContainerMenu {
     public void clicked(int slot, int dragType, ClickType clickTypeIn, Player player) {
         boolean forceUpdate = false;
 
+        if (router == null && slot == currentSlot) {
+            // Never allow the module hosting this menu to be moved, thrown, swapped,
+            // quick-moved, or exchanged with the offhand while its augment inventory is open.
+            return;
+        }
+        if (dragType == 40 && router == null && slot == currentSlot) {
+            return;
+        }
         if (slot > HOTBAR_END) {
             slotClickExtraSlot(slot, dragType, clickTypeIn, player);
             return;
         }
-        if (slot >= AUGMENT_START && slot < AUGMENT_START + AugmentItem.SLOTS && augmentHandler.getHolderStack().getCount() > 1) {
+        if (slot >= AUGMENT_START && slot < AUGMENT_START + AugmentItem.SLOTS && augmentHandler.getHolderStack().getCount() != 1) {
             // prevent augment dupe
             return;
         }

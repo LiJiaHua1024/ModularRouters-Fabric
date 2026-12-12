@@ -86,6 +86,12 @@ public final class Scheduler extends AbstractListeningExecutorService {
     private Task[] activeTasks = new Task[5];
     private int size = 0; // actual number of tasks in the above array, used for adding to the end
 
+    public void clear() {
+        inputQueue.clear();
+        activeTasks = new Task[5];
+        size = 0;
+    }
+
     public void tick() {
         Task[] activeTasks = this.activeTasks;
         int size = this.size;
@@ -116,6 +122,7 @@ public final class Scheduler extends AbstractListeningExecutorService {
             if (free != -1) {
                 this.size = free;
             }
+            size = this.size;
         }
         {
             // handle new tasks
@@ -131,7 +138,8 @@ public final class Scheduler extends AbstractListeningExecutorService {
                         activeTasks = this.activeTasks = newArr;
                     }
                     activeTasks[size] = task;
-                    this.size++;
+                    size++;
+                    this.size = size;
                 }
             }
         }

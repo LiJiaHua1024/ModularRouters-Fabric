@@ -61,7 +61,7 @@ public record MFLocator(InteractionHand hand, BlockPos routerPos, int routerSlot
     }
 
     private static MFLocator create(ItemType itemType, InteractionHand hand, BlockPos routerPos, int routerSlot, int filterSlot) {
-        Validate.isTrue(hand != null || routerPos != null && routerSlot >= 0);
+        Validate.isTrue((hand != null) != (routerPos != null) && (hand != null || routerSlot >= 0));
 
         return new MFLocator(hand, routerPos, routerSlot, filterSlot, itemType);
     }
@@ -130,7 +130,8 @@ public record MFLocator(InteractionHand hand, BlockPos routerPos, int routerSlot
     }
 
     public Optional<ModularRouterBlockEntity> getRouter(Level level) {
-        return routerPos == null ? Optional.empty() : level.getBlockEntity(routerPos, ModBlockEntities.MODULAR_ROUTER.get());
+        // Never let a network-supplied locator load or generate a chunk just to resolve a router.
+        return routerPos == null || !level.isLoaded(routerPos) ? Optional.empty() : level.getBlockEntity(routerPos, ModBlockEntities.MODULAR_ROUTER.get());
     }
 
     public void setFilterStack(Player player, ItemStack newFilterStack) {
@@ -147,9 +148,12 @@ public record MFLocator(InteractionHand hand, BlockPos routerPos, int routerSlot
             } else {
                 getRouter(player.level()).ifPresent(router -> {
                     // update filter in module installed in router
-                    ItemStack moduleStack = router.getModules().getStackInSlot(routerSlot);
-                    setFilterInModule(moduleStack, newFilterStack);
-                    router.setChanged();
+                    if (routerSlot >= 0 && routerSlot < router.getModules().getSlots()) {
+                        ItemStack moduleStack = router.getModules().getStackInSlot(routerSlot);
+                        setFilterInModule(moduleStack, newFilterStack);
+                        router.recompileNeeded(RecompileFlag.MODULES);
+                        router.setChanged();
+                    }
                 });
             }
         }
@@ -157,14 +161,19 @@ public record MFLocator(InteractionHand hand, BlockPos routerPos, int routerSlot
 
     @Nonnull
     private ItemStack getInstalledModule(Level level) {
-        return getRouter(level).map(router -> router.getModules().getStackInSlot(routerSlot)).orElse(ItemStack.EMPTY);
+        return getRouter(level)
+                .filter(router -> routerSlot >= 0 && routerSlot < router.getModules().getSlots())
+                .map(router -> router.getModules().getStackInSlot(routerSlot))
+                .orElse(ItemStack.EMPTY);
     }
 
     private void setInstalledModule(Level level, ItemStack newStack) {
         getRouter(level).ifPresent(router -> {
-            router.getModules().setStackInSlot(routerSlot, newStack);
-            router.recompileNeeded(RecompileFlag.MODULES);
-            router.setChanged();
+            if (routerSlot >= 0 && routerSlot < router.getModules().getSlots()) {
+                router.getModules().setStackInSlot(routerSlot, newStack);
+                router.recompileNeeded(RecompileFlag.MODULES);
+                router.setChanged();
+            }
         });
     }
 
@@ -173,7 +182,8 @@ public record MFLocator(InteractionHand hand, BlockPos routerPos, int routerSlot
         if (stack.getItem() instanceof SmartFilterItem) {
             return stack;
         } else if (stack.getItem() instanceof ModuleItem && filterSlot >= 0) {
-            return new ModuleFilterHandler(stack, null).getStackInSlot(filterSlot);
+            ModuleFilterHandler handler = new ModuleFilterHandler(stack, null);
+            return filterSlot < handler.getSlots() ? handler.getStackInSlot(filterSlot) : ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY;
         }
@@ -181,7 +191,9 @@ public record MFLocator(InteractionHand hand, BlockPos routerPos, int routerSlot
 
     private void setFilterInModule(ItemStack moduleStack, ItemStack filterStack) {
         ModuleFilterHandler handler = new ModuleFilterHandler(moduleStack, null);
-        handler.setStackInSlot(filterSlot, filterStack);
-        handler.save();
+        if (filterSlot >= 0 && filterSlot < handler.getSlots()) {
+            handler.setStackInSlot(filterSlot, filterStack);
+            handler.save();
+        }
     }
 }

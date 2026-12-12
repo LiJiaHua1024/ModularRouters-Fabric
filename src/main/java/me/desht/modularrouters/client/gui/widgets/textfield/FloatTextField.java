@@ -4,6 +4,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Locale;
+
 public class FloatTextField extends TextFieldWidgetMR {
     private final float min;
     private final float max;
@@ -56,7 +58,7 @@ public class FloatTextField extends TextFieldWidgetMR {
 
     public void setValue(float newVal) {
         if (newVal >= min && newVal <= max) {
-            setValue(String.format(precStr, newVal));
+            setValue(String.format(Locale.ROOT, precStr, newVal));
         }
     }
 
@@ -79,7 +81,7 @@ public class FloatTextField extends TextFieldWidgetMR {
         float newVal = Math.max(min, Math.min(max, val + adj));
         if (newVal != val) {
             setValue("");
-            insertText(String.format(precStr, newVal));
+            insertText(String.format(Locale.ROOT, precStr, newVal));
         }
         return true;
     }

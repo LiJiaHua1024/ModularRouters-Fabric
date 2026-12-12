@@ -1,8 +1,8 @@
 package me.desht.modularrouters.item.module;
 
 import me.desht.modularrouters.ModularRouters;
-import me.desht.modularrouters.client.render.area.IPositionProvider;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.logic.IPositionProvider;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.logic.compiled.CompiledSenderModule3;

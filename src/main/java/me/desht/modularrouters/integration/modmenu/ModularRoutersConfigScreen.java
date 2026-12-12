@@ -45,7 +45,7 @@ class ModularRoutersConfigScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal(label + ": " + onOff(setting.get())), button -> {
                     boolean newValue = !setting.get();
                     setter.accept(newValue, setting);
-                    ConfigHolder.save();
+                    ConfigHolder.saveClient();
                     button.setMessage(Component.literal(label + ": " + onOff(newValue)));
                 })
                 .bounds(x, y, 220, 20).build());

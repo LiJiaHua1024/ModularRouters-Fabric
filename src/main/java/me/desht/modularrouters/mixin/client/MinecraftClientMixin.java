@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 @Mixin(Minecraft.class)
 public class MinecraftClientMixin {
@@ -19,7 +20,7 @@ public class MinecraftClientMixin {
         if (minecraft.player != null && minecraft.hitResult != null && minecraft.hitResult.getType() == HitResult.Type.MISS) {
             for (InteractionHand hand : InteractionHand.values()) {
                 if (minecraft.player.getItemInHand(hand).getItem() instanceof ModuleItem) {
-                    PacketDistributor.sendToServer(new ValidateModuleMessage(hand));
+                    ClientPacketDistributor.sendToServer(new ValidateModuleMessage(hand));
                     break;
                 }
             }

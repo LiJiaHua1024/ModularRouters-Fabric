@@ -1,6 +1,7 @@
 package me.desht.modularrouters.client.gui.module;
 
 import me.desht.modularrouters.client.gui.widgets.button.ItemStackCyclerButton;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.gui.widgets.button.TexturedCyclerButton;
 import me.desht.modularrouters.client.gui.widgets.button.TexturedToggleButton;
 import me.desht.modularrouters.client.util.XYPoint;
@@ -18,7 +19,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class ActivatorModuleScreen extends ModuleScreen {
     private static final ItemStack ITEM_STACK = new ItemStack(Items.FLINT_AND_STEEL);

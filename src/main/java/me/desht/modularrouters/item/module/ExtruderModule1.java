@@ -1,7 +1,7 @@
 package me.desht.modularrouters.item.module;
 
-import me.desht.modularrouters.client.util.ClientUtil;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.MiscUtil;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.logic.compiled.CompiledExtruderModule1;
@@ -29,7 +29,7 @@ public class ExtruderModule1 extends ModuleItem implements IRangedModule, IPicka
         super.addSettingsInformation(stack, list);
 
         ModuleSettings settings = ModuleItem.getCommonSettings(stack);
-        list.add(ClientUtil.xlate("modularrouters.itemText.extruder.mode." + settings.redstoneBehaviour().getSerializedName())
+        list.add(MiscUtil.xlate("modularrouters.itemText.extruder.mode." + settings.redstoneBehaviour().getSerializedName())
                 .withStyle(ChatFormatting.YELLOW));
     }
 

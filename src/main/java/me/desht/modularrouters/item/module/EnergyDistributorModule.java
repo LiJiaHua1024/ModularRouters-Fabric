@@ -1,8 +1,8 @@
 package me.desht.modularrouters.item.module;
 
-import me.desht.modularrouters.client.render.area.IPositionProvider;
-import me.desht.modularrouters.client.util.ClientUtil;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.logic.IPositionProvider;
+import me.desht.modularrouters.util.MiscUtil;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.core.ModDataComponents;
@@ -34,7 +34,7 @@ public class EnergyDistributorModule extends ModuleItem implements IRangedModule
         super.addSettingsInformation(stack, list);
 
         DistributorSettings settings = stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), DistributorSettings.DEFAULT);
-        list.add(ClientUtil.xlate(settings.direction().getTranslationKey()).withStyle(ChatFormatting.YELLOW));
+        list.add(MiscUtil.xlate(settings.direction().getTranslationKey()).withStyle(ChatFormatting.YELLOW));
     }
 
     @Override

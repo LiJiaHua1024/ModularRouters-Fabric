@@ -34,8 +34,9 @@ public record ModuleFilterMessage(int slot, ItemStack stack) implements CustomPa
     public static void handleData(ModuleFilterMessage message, IPayloadContext context) {
         AbstractContainerMenu c = context.player().containerMenu;
         int slot = message.slot();
-        if (isValidContainer(c) && slot >= 0 && slot < c.slots.size() && c.getSlot(slot) instanceof FilterSlot) {
-            c.getSlot(slot).set(message.stack());
+        if (isValidContainer(c) && slot >= 0 && slot < c.slots.size() && c.getSlot(slot) instanceof FilterSlot filterSlot
+                && (message.stack().isEmpty() || filterSlot.mayPlace(message.stack()))) {
+            filterSlot.set(message.stack().isEmpty() ? ItemStack.EMPTY : message.stack().copyWithCount(1));
         }
     }
 

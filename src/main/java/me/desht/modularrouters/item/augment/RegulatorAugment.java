@@ -1,12 +1,13 @@
 package me.desht.modularrouters.item.augment;
 
 import me.desht.modularrouters.item.module.DetectorModule;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.item.module.ExtruderModule2;
 import me.desht.modularrouters.item.module.ModuleItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class RegulatorAugment extends AugmentItem {
     @Override

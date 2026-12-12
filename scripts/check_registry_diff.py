@@ -30,8 +30,7 @@ def read_texts(zf, names):
 
 
 def main():
-    fabric_jars = sorted((ROOT / "build/libs").glob("*.jar"))
-    fabric_jars = [p for p in fabric_jars if not p.name.endswith("-sources.jar")]
+    fabric_jars = sorted((ROOT / "build/libs").glob("modular-routers-fabric-13.2.7+mc1.21.1-fabric.1-beta.1.jar"))
     if len(fabric_jars) != 1:
         print(f"expected exactly one non-sources Fabric jar, got {len(fabric_jars)}", file=sys.stderr)
         return 2

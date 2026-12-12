@@ -22,6 +22,7 @@ public class XPCollection {
     private static final Map<XPCollectionType, ItemStack> ICONS = new EnumMap<>(XPCollectionType.class);
 
     public static void detectXPTypes() {
+        AVAILABLE.clear();
         ICONS.clear();
 
         for (XPCollectionType type : XPCollectionType.values()) {

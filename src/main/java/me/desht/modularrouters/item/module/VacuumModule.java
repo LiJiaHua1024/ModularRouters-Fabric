@@ -1,7 +1,6 @@
 package me.desht.modularrouters.item.module;
 
-import me.desht.modularrouters.client.util.ClientUtil;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.core.ModDataComponents;
@@ -45,11 +44,11 @@ public class VacuumModule extends ModuleItem implements IRangedModule {
             XPCollection.XPCollectionType type = settings.collectionType();
             Component modName = Component.literal(ModNameCache.getModName(type.getModId())).withStyle(ChatFormatting.BLUE);
             Component title = type.getDisplayName().plainCopy().withStyle(ChatFormatting.AQUA);
-            list.add(ClientUtil.xlate("modularrouters.guiText.label.xpVacuum")
+            list.add(MiscUtil.xlate("modularrouters.guiText.label.xpVacuum")
                     .append(": ").withStyle(ChatFormatting.YELLOW)
                     .append(title).append(" - ").append(modName));
             if (settings.autoEject() && !type.isSolid()) {
-                list.add(MiscUtil.settingsStr(ChatFormatting.GREEN.toString(), ClientUtil.xlate("modularrouters.guiText.tooltip.xpVacuum.ejectFluid")));
+                list.add(MiscUtil.settingsStr(ChatFormatting.GREEN.toString(), MiscUtil.xlate("modularrouters.guiText.tooltip.xpVacuum.ejectFluid")));
             }
         }
     }

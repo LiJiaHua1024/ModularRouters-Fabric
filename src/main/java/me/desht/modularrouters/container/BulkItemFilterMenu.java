@@ -142,7 +142,7 @@ public class BulkItemFilterMenu extends AbstractSmartFilterMenu {
                 return;
             }
         }
-        if (slot < handler.getSlots() && slot >= 0) {
+        if (slot < handler.getSlots() && slot >= 0 && clickTypeIn != ClickType.QUICK_MOVE) {
             // allow nothing else!
             return;
         }

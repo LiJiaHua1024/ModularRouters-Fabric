@@ -53,8 +53,10 @@ public class ItemStorageHandler implements IItemHandler {
         if (storage instanceof SlottedStorage<ItemVariant> slotted) {
             if (slot < 0 || slot >= slotted.getSlotCount()) return stack;
             target = slotted.getSlot(slot);
+        } else if (slot != 0) {
+            return stack;
         }
-        try (Transaction tx = Transaction.openOuter()) {
+        try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
             long inserted = target.insert(ItemVariant.of(stack), stack.getCount(), tx);
             if (!simulate) tx.commit();
             return inserted == stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount((int) (stack.getCount() - inserted));
@@ -66,13 +68,13 @@ public class ItemStorageHandler implements IItemHandler {
         if (amount <= 0) return ItemStack.EMPTY;
         ItemStack existing = getStackInSlot(slot);
         if (existing.isEmpty()) return ItemStack.EMPTY;
-        Storage<ItemVariant> target = storage;
-        if (storage instanceof SlottedStorage<ItemVariant> slotted) {
-            if (slot < 0 || slot >= slotted.getSlotCount()) return ItemStack.EMPTY;
-            target = slotted.getSlot(slot);
+        if (storage instanceof SlottedStorage<ItemVariant> slotted && (slot < 0 || slot >= slotted.getSlotCount())) {
+            return ItemStack.EMPTY;
         }
-        try (Transaction tx = Transaction.openOuter()) {
-            long extracted = target.extract(ItemVariant.of(existing), amount, tx);
+        StorageView<ItemVariant> viewTarget = view(slot);
+        if (viewTarget == null) return ItemStack.EMPTY;
+        try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
+            long extracted = viewTarget.extract(ItemVariant.of(existing), amount, tx);
             if (!simulate) tx.commit();
             return extracted <= 0 ? ItemStack.EMPTY : existing.copyWithCount((int) extracted);
         }
@@ -81,7 +83,7 @@ public class ItemStorageHandler implements IItemHandler {
     @Override
     public int getSlotLimit(int slot) {
         StorageView<ItemVariant> view = view(slot);
-        return view == null ? 64 : (int) Math.min(64, Math.max(1, view.getCapacity()));
+        return view == null ? 64 : (int) Math.min(Integer.MAX_VALUE, Math.max(1, view.getCapacity()));
     }
 
     @Override

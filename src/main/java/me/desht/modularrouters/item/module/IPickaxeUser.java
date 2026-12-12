@@ -18,8 +18,9 @@ public interface IPickaxeUser {
     }
 
     default ItemStack setPickaxe(ItemStack moduleStack, ItemStack pickaxeStack) {
-        pickaxeStack.set(DataComponents.UNBREAKABLE, new Unbreakable(false));
-        moduleStack.set(ModDataComponents.PICKAXE.get(), ItemContainerContents.fromItems(List.of(pickaxeStack)));
+        ItemStack copy = pickaxeStack.copyWithCount(1);
+        copy.set(DataComponents.UNBREAKABLE, new Unbreakable(false));
+        moduleStack.set(ModDataComponents.PICKAXE.get(), ItemContainerContents.fromItems(List.of(copy)));
         return moduleStack;
     }
 }

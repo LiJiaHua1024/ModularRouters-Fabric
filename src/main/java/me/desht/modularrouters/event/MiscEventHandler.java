@@ -16,7 +16,8 @@ public final class MiscEventHandler {
         if (stack.getItem() instanceof IPlayerOwned playerOwned) {
             // player-owned items get tagged with the creator's name & ID
             playerOwned.setOwner(stack, player);
-        } else if (stack.getItem() instanceof ModuleItem) {
+        }
+        if (stack.getItem() instanceof ModuleItem) {
             // if self-crafting a module to reset it; retrieve any augments in the module
             ItemStack moduleStack = ItemStack.EMPTY;
             for (int i = 0; i < inventory.getContainerSize(); i++) {

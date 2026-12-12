@@ -1,12 +1,12 @@
 package me.desht.modularrouters.network.messages;
 
-import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.item.ItemStack;
 import me.desht.modularrouters.porting.network.handling.IPayloadContext;
+import me.desht.modularrouters.util.ClientHooks;
 
 /**
  * Received on: CLIENT
@@ -22,7 +22,7 @@ public record GuiSyncMessage(ItemStack newStack) implements CustomPacketPayload 
     );
 
     public static void handleData(GuiSyncMessage message, IPayloadContext context) {
-        ClientUtil.resyncGui(message.newStack());
+        ClientHooks.resyncGui(message.newStack());
     }
 
     @Override

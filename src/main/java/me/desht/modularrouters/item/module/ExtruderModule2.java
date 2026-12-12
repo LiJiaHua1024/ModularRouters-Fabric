@@ -1,6 +1,7 @@
 package me.desht.modularrouters.item.module;
 
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.TintColor;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.container.Extruder2ModuleMenu;
 import me.desht.modularrouters.container.Extruder2ModuleMenu.TemplateHandler;
@@ -17,7 +18,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 import java.util.List;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 import static me.desht.modularrouters.util.MiscUtil.asMutableComponent;
 
 public class ExtruderModule2 extends ModuleItem implements IRangedModule {

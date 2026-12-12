@@ -143,7 +143,8 @@ public class ItemStackHandler implements IItemHandlerModifiable {
     }
 
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
-        setSize(tag.contains("Size", Tag.TAG_INT) ? tag.getInt("Size") : stacks.size());
+        int size = tag.contains("Size", Tag.TAG_INT) ? tag.getInt("Size") : stacks.size();
+        stacks = NonNullList.withSize(size, ItemStack.EMPTY);
         ListTag items = tag.getList("Items", Tag.TAG_COMPOUND);
         for (int i = 0; i < items.size(); i++) {
             CompoundTag itemTag = items.getCompound(i);

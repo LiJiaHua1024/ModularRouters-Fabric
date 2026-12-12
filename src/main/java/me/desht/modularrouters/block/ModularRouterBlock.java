@@ -1,7 +1,9 @@
 package me.desht.modularrouters.block;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.core.ModBlockEntities;
+import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.core.ModSounds;
 import me.desht.modularrouters.logic.settings.RedstoneBehaviour;
@@ -53,7 +55,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static me.desht.modularrouters.block.tile.ModularRouterBlockEntity.*;
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class ModularRouterBlock extends CamouflageableBlock implements EntityBlock {
     public static final DirectionProperty FACING = DirectionProperty.create("facing", Direction.Plane.HORIZONTAL);
@@ -111,56 +113,84 @@ public class ModularRouterBlock extends CamouflageableBlock implements EntityBlo
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag advanced) {
         HolderLookup.Provider lookupProvider = context.registries();
-        if (lookupProvider != null && stack.has(DataComponents.BLOCK_ENTITY_DATA)) {
-            CompoundTag compound = stack.get(DataComponents.BLOCK_ENTITY_DATA).copyTag();
-            tooltip.add(xlate("modularrouters.itemText.misc.routerConfigured")
-                    .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-            if (compound.contains(NBT_MODULES)) {
-                List<Component> moduleText = new ArrayList<>();
-                ItemStackHandler modulesHandler = new ItemStackHandler(9);
-                modulesHandler.deserializeNBT(lookupProvider, compound.getCompound(NBT_MODULES));
-                for (int i = 0; i < modulesHandler.getSlots(); i++) {
-                    ItemStack moduleStack = modulesHandler.getStackInSlot(i);
-                    if (!moduleStack.isEmpty()) {
-                        moduleText.add(Component.literal("• ")
-                                .append(moduleStack.getHoverName())
-                                .withStyle(ChatFormatting.AQUA)
-                        );
-                    }
-                }
-                if (!moduleText.isEmpty()) {
-                    tooltip.add(xlate("modularrouters.guiText.label.modules").withStyle(ChatFormatting.YELLOW));
-                    tooltip.addAll(moduleText);
-                }
-            }
-            if (compound.contains(NBT_UPGRADES)) {
-                ItemStackHandler upgradesHandler = new ItemStackHandler();
-                upgradesHandler.deserializeNBT(lookupProvider, compound.getCompound(NBT_UPGRADES));
-                List<Component> upgradeText = new ArrayList<>();
-                for (int i = 0; i < upgradesHandler.getSlots(); i++) {
-                    ItemStack upgradeStack = upgradesHandler.getStackInSlot(i);
-                    if (!upgradeStack.isEmpty()) {
-                        upgradeText.add(Component.literal("• " + upgradeStack.getCount() + " x ")
-                                .append(upgradeStack.getHoverName())
-                                .withStyle(ChatFormatting.AQUA)
-                        );
-                    }
-                }
-                if (!upgradeText.isEmpty()) {
-                    tooltip.add(xlate("modularrouters.itemText.misc.upgrades").withStyle(ChatFormatting.YELLOW));
-                    tooltip.addAll(upgradeText);
-                }
-            }
-            if (compound.contains(NBT_REDSTONE_MODE)) {
-                try {
-                    RedstoneBehaviour rrb = RedstoneBehaviour.valueOf(compound.getString(NBT_REDSTONE_MODE));
-                    tooltip.add(xlate("modularrouters.guiText.tooltip.redstone.label")
-                            .append(": ")
-                            .withStyle(ChatFormatting.YELLOW)
-                            .append(xlate(rrb.getTranslationKey()).withStyle(ChatFormatting.RED))
+        boolean hasSavedComponents = stack.has(ModDataComponents.SAVED_MODULES.get())
+                || stack.has(ModDataComponents.SAVED_UPGRADES.get())
+                || stack.has(ModDataComponents.REDSTONE_BEHAVIOUR.get());
+        boolean hasLegacyData = lookupProvider != null && stack.has(DataComponents.BLOCK_ENTITY_DATA);
+        if (!hasSavedComponents && !hasLegacyData) {
+            return;
+        }
+
+        CompoundTag compound = hasLegacyData ? stack.get(DataComponents.BLOCK_ENTITY_DATA).copyTag() : new CompoundTag();
+        tooltip.add(xlate("modularrouters.itemText.misc.routerConfigured")
+                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+
+        List<Component> moduleText = new ArrayList<>();
+        var savedModules = stack.get(ModDataComponents.SAVED_MODULES.get());
+        if (savedModules != null) {
+            savedModules.stream().filter(moduleStack -> !moduleStack.isEmpty()).forEach(moduleStack ->
+                    moduleText.add(Component.literal("• ")
+                            .append(moduleStack.getHoverName())
+                            .withStyle(ChatFormatting.AQUA)));
+        } else if (compound.contains(NBT_MODULES)) {
+            ItemStackHandler modulesHandler = new ItemStackHandler(9);
+            modulesHandler.deserializeNBT(lookupProvider, compound.getCompound(NBT_MODULES));
+            for (int i = 0; i < modulesHandler.getSlots(); i++) {
+                ItemStack moduleStack = modulesHandler.getStackInSlot(i);
+                if (!moduleStack.isEmpty()) {
+                    moduleText.add(Component.literal("• ")
+                            .append(moduleStack.getHoverName())
+                            .withStyle(ChatFormatting.AQUA)
                     );
-                } catch (IllegalArgumentException ignored) {
                 }
+            }
+        }
+        if (!moduleText.isEmpty()) {
+            tooltip.add(xlate("modularrouters.guiText.label.modules").withStyle(ChatFormatting.YELLOW));
+            tooltip.addAll(moduleText);
+        }
+
+        List<Component> upgradeText = new ArrayList<>();
+        var savedUpgrades = stack.get(ModDataComponents.SAVED_UPGRADES.get());
+        if (savedUpgrades != null) {
+            savedUpgrades.stream().filter(upgradeStack -> !upgradeStack.isEmpty()).forEach(upgradeStack ->
+                    upgradeText.add(Component.literal("• " + upgradeStack.getCount() + " x ")
+                            .append(upgradeStack.getHoverName())
+                            .withStyle(ChatFormatting.AQUA)));
+        } else if (compound.contains(NBT_UPGRADES)) {
+            ItemStackHandler upgradesHandler = new ItemStackHandler();
+            upgradesHandler.deserializeNBT(lookupProvider, compound.getCompound(NBT_UPGRADES));
+            for (int i = 0; i < upgradesHandler.getSlots(); i++) {
+                ItemStack upgradeStack = upgradesHandler.getStackInSlot(i);
+                if (!upgradeStack.isEmpty()) {
+                    upgradeText.add(Component.literal("• " + upgradeStack.getCount() + " x ")
+                            .append(upgradeStack.getHoverName())
+                            .withStyle(ChatFormatting.AQUA)
+                    );
+                }
+            }
+        }
+        if (!upgradeText.isEmpty()) {
+            tooltip.add(xlate("modularrouters.itemText.misc.upgrades").withStyle(ChatFormatting.YELLOW));
+            tooltip.addAll(upgradeText);
+        }
+
+        RedstoneBehaviour redstoneBehaviour = stack.get(ModDataComponents.REDSTONE_BEHAVIOUR.get());
+        if (redstoneBehaviour != null) {
+            tooltip.add(xlate("modularrouters.guiText.tooltip.redstone.label")
+                    .append(": ")
+                    .withStyle(ChatFormatting.YELLOW)
+                    .append(xlate(redstoneBehaviour.getTranslationKey()).withStyle(ChatFormatting.RED))
+            );
+        } else if (compound.contains(NBT_REDSTONE_MODE)) {
+            try {
+                RedstoneBehaviour rrb = RedstoneBehaviour.valueOf(compound.getString(NBT_REDSTONE_MODE));
+                tooltip.add(xlate("modularrouters.guiText.tooltip.redstone.label")
+                        .append(": ")
+                        .withStyle(ChatFormatting.YELLOW)
+                        .append(xlate(rrb.getTranslationKey()).withStyle(ChatFormatting.RED))
+                );
+            } catch (IllegalArgumentException ignored) {
             }
         }
     }

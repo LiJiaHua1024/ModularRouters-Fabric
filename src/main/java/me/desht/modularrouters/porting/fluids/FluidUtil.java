@@ -37,9 +37,7 @@ public final class FluidUtil {
     public static ItemStack getFilledBucket(FluidStack fluidStack) {
         if (fluidStack == null || fluidStack.isEmpty()) return ItemStack.EMPTY;
         Fluid fluid = fluidStack.getFluid();
-        if (fluid == Fluids.WATER) return new ItemStack(Items.WATER_BUCKET);
-        if (fluid == Fluids.LAVA) return new ItemStack(Items.LAVA_BUCKET);
-        return ItemStack.EMPTY;
+        return fluid.getBucket() == Items.AIR ? ItemStack.EMPTY : new ItemStack(fluid.getBucket());
     }
 
     public static FluidStack tryFluidTransfer(IFluidHandler fluidDestination, IFluidHandler fluidSource, int maxDrain, boolean doTransfer) {
@@ -51,11 +49,16 @@ public final class FluidUtil {
         if (drainable == null || drainable.isEmpty()) return FluidStack.EMPTY.copy();
         int fillable = fluidDestination.fill(drainable, IFluidHandler.FluidAction.SIMULATE);
         if (fillable <= 0) return FluidStack.EMPTY.copy();
-        FluidStack transferred = drainable.copyWithAmount(fillable);
+        FluidStack exact = fluidSource.drain(drainable.copyWithAmount(fillable), IFluidHandler.FluidAction.SIMULATE);
+        if (exact.isEmpty()) return FluidStack.EMPTY.copy();
         if (doTransfer) {
-            fluidDestination.fill(transferred, IFluidHandler.FluidAction.EXECUTE);
-            fluidSource.drain(transferred, IFluidHandler.FluidAction.EXECUTE);
+            FluidStack drained = fluidSource.drain(exact, IFluidHandler.FluidAction.EXECUTE);
+            if (drained.isEmpty()) {
+                return FluidStack.EMPTY.copy();
+            }
+            int filled = fluidDestination.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+            return filled <= 0 ? FluidStack.EMPTY.copy() : drained.copyWithAmount(filled);
         }
-        return transferred;
+        return exact;
     }
 }

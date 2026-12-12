@@ -128,32 +128,41 @@ public class CompiledFluidModule extends CompiledModule {
         BlockState blockstate = world.getBlockState(pos);
         boolean isReplaceable = blockstate.canBeReplaced(fluid);
         Block block = blockstate.getBlock();
+        boolean drained = false;
         if (world.isEmptyBlock(pos) || isReplaceable
                 || block instanceof LiquidBlockContainer liq && liq.canPlaceLiquid(router.getFakePlayer(), world, pos, blockstate, toPlace.getFluid())) {
             if (world.dimensionType().ultraWarm() && fluid.is(FluidTags.WATER)) {
                 // no pouring water in the nether!
                 playEvaporationEffects(world, pos, fluid);
+                drained = true;
             } else if (block instanceof LiquidBlockContainer liq) {
                 // a block which can take fluid, e.g. waterloggable block like a slab
                 FluidState still = fluid instanceof FlowingFluid ff ? ff.getSource(false) : fluid.defaultFluidState();
-                if (liq.placeLiquid(world, pos, blockstate, still) && playSound) {
-                    playEmptySound(world, pos, fluid);
+                if (liq.placeLiquid(world, pos, blockstate, still)) {
+                    if (playSound) {
+                        playEmptySound(world, pos, fluid);
+                    }
+                    drained = true;
                 }
             } else {
                 // air or some non-solid/replaceable block: just overwrite with the fluid
-                if (playSound) {
-                    playEmptySound(world, pos, fluid);
-                }
                 if (isReplaceable) {
                     world.destroyBlock(pos, true);
                 }
-                world.setBlock(pos, fluid.defaultFluidState().createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE);
+                if (world.setBlock(pos, fluid.defaultFluidState().createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE)) {
+                    if (playSound) {
+                        playEmptySound(world, pos, fluid);
+                    }
+                    drained = true;
+                }
             }
         }
 
-        routerHandler.drain(FluidType.BUCKET_VOLUME, IFluidHandler.FluidAction.EXECUTE);
+        if (drained) {
+            routerHandler.drain(FluidType.BUCKET_VOLUME, IFluidHandler.FluidAction.EXECUTE);
+        }
 
-        return true;
+        return drained;
     }
 
     private void playEmptySound(Level world, BlockPos pos, Fluid fluid) {
@@ -197,11 +206,15 @@ public class CompiledFluidModule extends CompiledModule {
             if (getFilter().testFluid(src.getFluidInTank(i).getFluid())) {
                 FluidStack toDrain = src.drain(src.getFluidInTank(i).copyWithAmount(amount), IFluidHandler.FluidAction.SIMULATE);
                 if (!toDrain.isEmpty()) {
-                    int transferred = dest.fill(toDrain, IFluidHandler.FluidAction.EXECUTE);
-                    if (transferred > 0) {
-                        src.drain(src.getFluidInTank(i).copyWithAmount(transferred), IFluidHandler.FluidAction.EXECUTE);
-                        router.transferredFluid(transferred, direction);
-                        return true;
+                    int fillable = dest.fill(toDrain, IFluidHandler.FluidAction.SIMULATE);
+                    FluidStack exact = src.drain(toDrain.copyWithAmount(fillable), IFluidHandler.FluidAction.SIMULATE);
+                    if (!exact.isEmpty()) {
+                        FluidStack drained = src.drain(exact, IFluidHandler.FluidAction.EXECUTE);
+                        int transferred = drained.isEmpty() ? 0 : dest.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+                        if (transferred > 0) {
+                            router.transferredFluid(transferred, direction);
+                            return true;
+                        }
                     }
                 }
             }

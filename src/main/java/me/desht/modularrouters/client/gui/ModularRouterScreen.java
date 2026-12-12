@@ -1,6 +1,7 @@
 package me.desht.modularrouters.client.gui;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.ModularRoutersClient;
 import me.desht.modularrouters.client.gui.widgets.EnergyWidget;
 import me.desht.modularrouters.client.gui.widgets.button.RedstoneBehaviourButton;
@@ -33,8 +34,9 @@ import me.desht.modularrouters.porting.network.PacketDistributor;
 
 import java.util.List;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 import static me.desht.modularrouters.util.MiscUtil.RL;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public class ModularRouterScreen extends AbstractContainerScreen<RouterMenu> implements ISendToServer, MenuAccess<RouterMenu> {
     private static final ResourceLocation TEXTURE_LOCATION = RL("textures/gui/router.png");
@@ -142,7 +144,7 @@ public class ModularRouterScreen extends AbstractContainerScreen<RouterMenu> imp
             return false;
         }
         MFLocator locator = MFLocator.moduleInRouter(menu.getRouter().getBlockPos(), slot.index - MODULE_START);
-        PacketDistributor.sendToServer(OpenGuiMessage.openModuleInRouter(locator));
+        ClientPacketDistributor.sendToServer(OpenGuiMessage.openModuleInRouter(locator));
         return true;
     }
 
@@ -153,7 +155,7 @@ public class ModularRouterScreen extends AbstractContainerScreen<RouterMenu> imp
         router.setRedstoneBehaviour(redstoneBehaviourButton.getState());
         router.setEcoMode(ecoButton.isToggled());
         router.setEnergyDirection(energyDirButton.getState());
-        PacketDistributor.sendToServer(RouterSettingsMessage.forRouter(router));
+        ClientPacketDistributor.sendToServer(RouterSettingsMessage.forRouter(router));
     }
 
     public List<Rect2i> getExtraArea() {

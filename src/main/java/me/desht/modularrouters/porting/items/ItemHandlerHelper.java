@@ -19,7 +19,7 @@ public class ItemHandlerHelper {
     }
 
     public static void giveItemToPlayer(Player player, ItemStack stack) {
-        if (stack.isEmpty()) return;
+        if (stack.isEmpty() || player.level().isClientSide) return;
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
         }

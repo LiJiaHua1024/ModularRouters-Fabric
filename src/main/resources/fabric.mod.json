@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "${mod_id}",
-  "version": "${mod_version}+mc${minecraft_version}-fabric",
+  "version": "${mod_version}+mc${minecraft_version}-fabric.1-beta.1",
   "name": "${mod_name}",
   "description": "${mod_description}",
   "authors": [
@@ -13,6 +13,7 @@
     "issues": "https://github.com/LiJiaHua1024/ModularRouters-Fabric/issues"
   },
   "license": "${mod_license}",
+  "icon": "assets/modularrouters/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [
@@ -24,8 +25,8 @@
     "modmenu": [
       "me.desht.modularrouters.integration.modmenu.ModMenuIntegration"
     ],
-    "fabric-gametest": [
-      "me.desht.modularrouters.gametest.ModularRoutersGameTests"
+    "jade": [
+      "me.desht.modularrouters.integration.jade.JadeIntegration"
     ]
   },
   "mixins": [

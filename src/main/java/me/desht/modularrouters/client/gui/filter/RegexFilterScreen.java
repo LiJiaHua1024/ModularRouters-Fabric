@@ -6,7 +6,6 @@ import me.desht.modularrouters.client.gui.filter.Buttons.DeleteButton;
 import me.desht.modularrouters.client.gui.widgets.button.BackButton;
 import me.desht.modularrouters.client.gui.widgets.textfield.TextFieldWidgetMR;
 import me.desht.modularrouters.core.ModSounds;
-import me.desht.modularrouters.item.smartfilter.ModFilter;
 import me.desht.modularrouters.item.smartfilter.RegexFilter;
 import me.desht.modularrouters.network.messages.FilterUpdateMessage;
 import me.desht.modularrouters.util.MFLocator;
@@ -26,7 +25,8 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public class RegexFilterScreen extends AbstractFilterScreen {
     private static final ResourceLocation TEXTURE_LOCATION = MiscUtil.RL("textures/gui/regexfilter.png");
@@ -45,7 +45,7 @@ public class RegexFilterScreen extends AbstractFilterScreen {
     public RegexFilterScreen(ItemStack filterStack, MFLocator locator) {
         super(filterStack, locator);
 
-        regexList = RegexFilter.getRegexList(filterStack);
+        regexList = new ArrayList<>(RegexFilter.getRegexList(filterStack));
     }
 
     @Override
@@ -76,8 +76,8 @@ public class RegexFilterScreen extends AbstractFilterScreen {
     }
 
     private void sendRegexToServer(Collection<String> newFilters) {
-        ItemStack newStack = Util.make(filterStack.copy(), s -> ModFilter.setModList(s, List.copyOf(newFilters)));
-        PacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
+        ItemStack newStack = Util.make(filterStack.copy(), s -> RegexFilter.setRegexList(s, List.copyOf(newFilters)));
+        ClientPacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
     }
 
     @Override
@@ -117,7 +117,7 @@ public class RegexFilterScreen extends AbstractFilterScreen {
                 List<String> updatedList = new ArrayList<>(regexList);
                 updatedList.add(regex);
                 ItemStack newStack = Util.make(filterStack.copy(), s -> RegexFilter.setRegexList(s, updatedList));
-                PacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
+                ClientPacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
                 regexTextField.setValue("");
                 errorMsg = Component.empty();
             }

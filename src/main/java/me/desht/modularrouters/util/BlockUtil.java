@@ -39,6 +39,9 @@ public class BlockUtil {
             return null;
         }
 
+        if (!world.isLoaded(pos)) {
+            return null;
+        }
         BlockState currentState = world.getBlockState(pos);
 
         FakePlayer fakePlayer = router.getFakePlayer();
@@ -62,7 +65,7 @@ public class BlockUtil {
     }
 
     public static boolean tryPlaceBlock(ModularRouterBlockEntity router, BlockState newState, Level world, BlockPos pos) {
-        if (!(world instanceof ServerLevel) || !world.getBlockState(pos).canBeReplaced()) return false;
+        if (!(world instanceof ServerLevel) || !world.isLoaded(pos) || !world.getBlockState(pos).canBeReplaced()) return false;
 
         return world.setBlockAndUpdate(pos, newState);
     }
@@ -80,7 +83,7 @@ public class BlockUtil {
      * @return true if the block was broken, false otherwise
      */
     public static boolean tryBreakBlock(ModularRouterBlockEntity router, Level world, BlockPos pos, Filter filter, ItemStack pickaxe, boolean matchByBlock) {
-        if (!(world instanceof ServerLevel serverWorld)) return false;
+        if (!(world instanceof ServerLevel serverWorld) || !world.isLoaded(pos)) return false;
 
         BlockState state = world.getBlockState(pos);
         Block block = state.getBlock();

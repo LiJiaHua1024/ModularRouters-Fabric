@@ -33,6 +33,10 @@ public class ConfigHolder {
         configClientSpec.save(configDir.resolve("modularrouters-client.json"));
     }
 
+    public static void saveClient() {
+        configClientSpec.save(FabricLoader.getInstance().getConfigDir().resolve("modularrouters-client.json"));
+    }
+
     static void refreshClient() {
         // nothing for now
     }

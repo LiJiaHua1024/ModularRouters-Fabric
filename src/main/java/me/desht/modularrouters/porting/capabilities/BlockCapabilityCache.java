@@ -21,6 +21,9 @@ public class BlockCapabilityCache<T, C> {
     }
 
     public T getCapability() {
+        // Match NeoForge BlockCapabilityCache semantics: querying an unloaded target
+        // must return no capability rather than generating/loading that chunk.
+        if (!level.isLoaded(pos)) return null;
         return capability.find(level, pos, context);
     }
 }

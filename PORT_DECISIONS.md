@@ -41,9 +41,9 @@
 ## 客观行为差异与限制
 
 - NeoForge 专属联动未移植：The One Probe、Curios、Create Aeronautics/Sable 子世界、Mekanism 化学品、FTB Filter System。
-- JEI 专用插件包未移植；EMI 仅完成共启动冒烟，未自动打开配方查看器逐项核对。Jade 与 Mod Menu 已接入并共启动。
+- JEI 专用插件包未移植；EMI 已在进世界实测中以 `@modularrouters` 检索验证配方显示。Jade HUD 与 Mod Menu 已接入并联机实测。
 - NeoForge 的牛奶流体在 Fabric/vanilla 无标准等价物；牛奶桶不作为可搬运牛奶流体处理。水/岩浆桶及 Fabric Transfer API 容器正常。
-- 生态冒烟使用 Loom named-mapping 开发运行时且强制 strict Mixin。Lithium 0.15.4 的 `world.chunk_access` 与 `entity.inactive_navigations` 可选钩子在该 strict 开发运行时与 Fabric API/自身 synthetic bridge 冲突；脚本仅禁用这两个 Lithium 优化组，未修改 Modular Routers 或其他 mod 代码。其余 Sodium/Lithium/EMI/Jade/Mod Menu 均加载到标题界面且日志零禁用标记。
+- 早期生态冒烟曾临时禁用 Lithium 的 `world.chunk_access` 与 `entity.inactive_navigations`；对抗式审计已废除该做法。复核证明 strict 开发运行时冲突发生在 Fabric API `fabric-data-attachment-api-v1` 与 Lithium synthetic `getChunk` 之间，并非 Modular Routers 冲突。当前进世界生态验证使用默认 Lithium 配置和生产模式 Mixin 行为，不修改第三方配置。
 - Patchouli 为反射可选接入；本验证环境未安装 Patchouli，因此 guide book 内容未做阅读器内 GUI 验证。
 - NeoForge `BlockEvent.EntityPlaceEvent` 是保护/拦截类跨模组事件，Fabric 无通用等价事件；Router 自身放置行为不变，但第三方保护 mod 不能通过该 NeoForge 事件拦截。
 

@@ -16,7 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.neoforge.common.Tags;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 
 import java.util.Arrays;
@@ -108,7 +108,7 @@ public class ModRecipeProvider extends RecipeProvider {
         ).save(consumer);
 
         shapeless(ModItems.PICKUP_DELAY_AUGMENT.get(), ModItems.AUGMENT_CORE.get(),
-                ModItems.AUGMENT_CORE.get(), Tags.Items.SLIMEBALLS
+                ModItems.AUGMENT_CORE.get(), ConventionalItemTags.SLIME_BALLS
         ).save(consumer);
 
         shapeless(ModItems.FAST_PICKUP_AUGMENT.get(), ModItems.AUGMENT_CORE.get(),

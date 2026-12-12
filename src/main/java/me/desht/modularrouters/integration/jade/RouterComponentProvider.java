@@ -1,6 +1,7 @@
 package me.desht.modularrouters.integration.jade;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.logic.settings.RedstoneBehaviour;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -10,13 +11,14 @@ import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 import static me.desht.modularrouters.util.MiscUtil.RL;
 
 public class RouterComponentProvider implements IBlockComponentProvider {
     @Override
     public void appendTooltip(ITooltip iTooltip, BlockAccessor blockAccessor, IPluginConfig iPluginConfig) {
         CompoundTag data = blockAccessor.getServerData();
+        if (data.isEmpty()) return;
         if (blockAccessor.getBlockEntity() instanceof ModularRouterBlockEntity) {
             if (data.getBoolean("Denied")) {
                 iTooltip.add(xlate("modularrouters.chatText.security.accessDenied").withStyle(ChatFormatting.RED));

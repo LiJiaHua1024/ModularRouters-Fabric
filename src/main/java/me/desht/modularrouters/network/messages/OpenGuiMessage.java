@@ -61,20 +61,34 @@ public record OpenGuiMessage(OpenGuiOp op, MFLocator locator) implements CustomP
             case ROUTER ->
                 // item router GUI
                     locator.getRouter(player.getCommandSenderWorld())
+                            .filter(router -> router.canPlayerAccess(player))
                             .ifPresent(router -> player.openMenu(router));
-            case MODULE_HELD ->
+            case MODULE_HELD -> {
                 // module held in player's hand
+                if (locator.hand() != null && locator.routerPos() == null
+                        && locator.getModuleStack(player).getItem() instanceof ModuleItem) {
                     player.openMenu(new ModuleItem.ModuleMenuProvider(player, locator));
+                }
+            }
             case MODULE_INSTALLED ->
                 // module installed in a router
                     locator.getRouter(player.getCommandSenderWorld())
+                            .filter(router -> router.canPlayerAccess(player)
+                                    && locator.getModuleStack(player).getItem() instanceof ModuleItem)
                             .ifPresent(router -> player.openMenu(new ModuleItem.ModuleMenuProvider(player, locator)));
-            case FILTER_HELD ->
+            case FILTER_HELD -> {
                 // filter is in a module in player's hand
+                if (locator.hand() != null && locator.routerPos() == null
+                        && locator.getTargetItem(player).getItem() instanceof SmartFilterItem filter && filter.hasMenu()) {
                     player.openMenu(new SmartFilterItem.FilterMenuProvider(player, locator));
+                }
+            }
             case FILTER_INSTALLED ->
                 // filter is in a module in a router
                     locator.getRouter(player.getCommandSenderWorld())
+                            .filter(router -> router.canPlayerAccess(player)
+                                    && locator.getTargetItem(player).getItem() instanceof SmartFilterItem filter
+                                    && filter.hasMenu())
                             .ifPresent(router -> player.openMenu(new SmartFilterItem.FilterMenuProvider(player, locator)));
         }
     }

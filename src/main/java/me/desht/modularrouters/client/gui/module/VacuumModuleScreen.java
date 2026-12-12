@@ -1,6 +1,7 @@
 package me.desht.modularrouters.client.gui.module;
 
 import me.desht.modularrouters.client.gui.widgets.button.ItemStackCyclerButton;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.gui.widgets.button.TexturedToggleButton;
 import me.desht.modularrouters.client.util.XYPoint;
 import me.desht.modularrouters.container.ModuleMenu;
@@ -20,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Arrays;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class VacuumModuleScreen extends ModuleScreen {
     private XPTypeButton xpb;
@@ -39,6 +40,7 @@ public class VacuumModuleScreen extends ModuleScreen {
         ItemStack[] icons = Arrays.stream(XPCollectionType.values()).map(XPCollectionType::getIcon).toArray(ItemStack[]::new);
         addRenderableWidget(xpb = new XPTypeButton(leftPos + 127, topPos + 30, 20, 20, false, icons, settings.collectionType()));
         addRenderableWidget(ejb = new EjectButton(leftPos + 127, topPos + 64, settings.autoEject()));
+        setupButtonVisibility();
 
         getMouseOverHelp().addHelpRegion(leftPos + 125, topPos + 16, leftPos + 187, topPos + 52,
                 "modularrouters.guiText.popup.xpVacuum", guiContainer -> xpb.visible);
@@ -49,6 +51,7 @@ public class VacuumModuleScreen extends ModuleScreen {
     @Override
     protected void setupButtonVisibility() {
         super.setupButtonVisibility();
+        if (xpb == null || ejb == null) return;
 
         xpb.visible = augmentCounter.getAugmentCount(ModItems.XP_VACUUM_AUGMENT.get()) > 0;
         ejb.visible = xpb.visible && !xpb.getState().isSolid();
