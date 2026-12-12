@@ -1,12 +1,13 @@
 package me.desht.modularrouters.client.gui.widgets.button;
 
 import me.desht.modularrouters.client.gui.ISendToServer;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.util.TranslatableEnum;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class ItemStackCyclerButton<T extends Enum<T> & TranslatableEnum> extends ItemStackButton {
     private T state;

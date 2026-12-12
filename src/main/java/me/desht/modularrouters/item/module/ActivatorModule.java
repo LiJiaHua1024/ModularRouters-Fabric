@@ -1,6 +1,7 @@
 package me.desht.modularrouters.item.module;
 
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.TintColor;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.core.ModDataComponents;
@@ -15,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class ActivatorModule extends ModuleItem implements IRangedModule {
     private static final TintColor TINT_COLOR = new TintColor(255, 255, 195);

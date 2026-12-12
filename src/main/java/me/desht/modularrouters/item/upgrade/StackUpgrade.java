@@ -1,13 +1,13 @@
 package me.desht.modularrouters.item.upgrade;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
-import me.desht.modularrouters.client.util.ClientUtil;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.TintColor;
+import me.desht.modularrouters.util.ClientHooks;
 
 public class StackUpgrade extends UpgradeItem {
     @Override
     public Object[] getExtraUsageParams() {
-        int itemsPerTick = ClientUtil.getOpenItemRouter().map(ModularRouterBlockEntity::getItemsPerTick).orElse(1);
+        int itemsPerTick = ClientHooks.getOpenItemRouter().map(ModularRouterBlockEntity::getItemsPerTick).orElse(1);
         return new Object[] { itemsPerTick, 6 };
     }
 

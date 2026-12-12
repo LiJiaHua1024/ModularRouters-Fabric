@@ -27,6 +27,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -47,8 +48,8 @@ public class CompiledActivatorModule extends CompiledModule {
     private final ActivatorSettings settings;
     private int entityIdx;
 
-    private static final Set<Item> itemBlacklist = new HashSet<>();
-    private static final Set<Block> blockBlacklist = new HashSet<>();
+    private record InteractionKey(Item item, Block block) {}
+    private static final Set<InteractionKey> interactionBlacklist = new HashSet<>();
 
     public CompiledActivatorModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
@@ -60,7 +61,7 @@ public class CompiledActivatorModule extends CompiledModule {
     public boolean execute(@Nonnull ModularRouterBlockEntity router) {
         ItemStack stack = router.getBufferItemStack();
 
-        if (stack.is(ModularRoutersTags.Items.ACTIVATOR_BLACKLIST) || itemBlacklist.contains(stack.getItem())) {
+        if (stack.is(ModularRoutersTags.Items.ACTIVATOR_BLACKLIST)) {
             return false;
         }
 
@@ -99,7 +100,8 @@ public class CompiledActivatorModule extends CompiledModule {
         fakePlayer.setXRot(getAbsoluteFacing().getAxis() == Direction.Axis.Y ? getAbsoluteFacing().getStepY() * -90 : settings.lookDirection.pitch);
         BlockHitResult hitResult = doRayTrace(pos, fakePlayer);
         BlockState state = world.getBlockState(hitResult.getBlockPos());
-        if (hitResult.getType() != HitResult.Type.MISS && blockBlacklist.contains(state.getBlock())) {
+        if (hitResult.getType() != HitResult.Type.MISS
+                && interactionBlacklist.contains(new InteractionKey(stack.isEmpty() ? Items.AIR : stack.getItem(), state.getBlock()))) {
             return false;
         }
         try {
@@ -116,15 +118,10 @@ public class CompiledActivatorModule extends CompiledModule {
         // stack-frame name heuristic cannot reliably identify the throwing item/block method.
         // Blacklist the active item (or the activated block for empty-handed use) until restart;
         // this preserves the upstream crash-isolation behaviour without depending on runtime names.
-        if (!stack.isEmpty()) {
-            ModularRouters.LOGGER.error("Attempting to use item {} threw an exception. Blacklisting this item for the Activator Module until next server restart!", stack);
-            ModularRouters.LOGGER.error("Stacktrace:", e);
-            itemBlacklist.add(stack.getItem());
-        } else {
-            ModularRouters.LOGGER.error("Attempting to use block {} threw an exception. Blacklisting this block for the Activator Module until next server restart!", state);
-            ModularRouters.LOGGER.error("Stacktrace:", e);
-            blockBlacklist.add(state.getBlock());
-        }
+        Item item = stack.isEmpty() ? Items.AIR : stack.getItem();
+        ModularRouters.LOGGER.error("Attempting to use item {} on block {} threw an exception. Blacklisting this interaction for the Activator Module until next server restart!", stack, state);
+        ModularRouters.LOGGER.error("Stacktrace:", e);
+        interactionBlacklist.add(new InteractionKey(item, state.getBlock()));
     }
 
     private BlockHitResult doRayTrace(BlockPos routerPos, FakePlayer fp) {

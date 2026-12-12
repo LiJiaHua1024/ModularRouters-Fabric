@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import me.desht.modularrouters.porting.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public abstract class AbstractFilterContainerScreen extends AbstractContainerScreen<AbstractSmartFilterMenu> implements IResyncableGui {
     protected final InteractionHand hand;
@@ -32,13 +33,13 @@ public abstract class AbstractFilterContainerScreen extends AbstractContainerScr
         MFLocator locator = menu.getLocator();
         if (locator.routerPos() != null) {
             // need to re-open module GUI for module in router slot
-            PacketDistributor.sendToServer(OpenGuiMessage.openModuleInRouter(locator));
+            ClientPacketDistributor.sendToServer(OpenGuiMessage.openModuleInRouter(locator));
             return true;
         } else if (hand != null) {
             ItemStack stack = minecraft.player.getItemInHand(hand);
             if (stack.getItem() instanceof ModuleItem) {
                 // need to re-open module GUI for module in player's hand
-                PacketDistributor.sendToServer(OpenGuiMessage.openModuleInHand(locator));
+                ClientPacketDistributor.sendToServer(OpenGuiMessage.openModuleInHand(locator));
                 return true;
             }
         }

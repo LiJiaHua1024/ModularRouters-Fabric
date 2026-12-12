@@ -1,6 +1,7 @@
 package me.desht.modularrouters.block;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.core.ModBlockEntities;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.core.ModSounds;
@@ -53,7 +54,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static me.desht.modularrouters.block.tile.ModularRouterBlockEntity.*;
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class ModularRouterBlock extends CamouflageableBlock implements EntityBlock {
     public static final DirectionProperty FACING = DirectionProperty.create("facing", Direction.Plane.HORIZONTAL);

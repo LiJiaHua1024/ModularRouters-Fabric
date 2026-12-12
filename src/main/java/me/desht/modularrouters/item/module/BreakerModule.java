@@ -1,7 +1,7 @@
 package me.desht.modularrouters.item.module;
 
-import me.desht.modularrouters.client.util.ClientUtil;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.MiscUtil;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.core.ModDataComponents;
@@ -43,7 +43,7 @@ public class BreakerModule extends ModuleItem implements IPickaxeUser {
         super.addSettingsInformation(stack, list);
 
         BreakerSettings settings = stack.getOrDefault(ModDataComponents.BREAKER_SETTINGS.get(), BreakerSettings.DEFAULT);
-        list.add(ClientUtil.xlate(settings.matchType().getTranslationKey()).withStyle(ChatFormatting.YELLOW));
+        list.add(MiscUtil.xlate(settings.matchType().getTranslationKey()).withStyle(ChatFormatting.YELLOW));
     }
 
     @Override

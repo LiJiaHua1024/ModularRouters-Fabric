@@ -25,7 +25,8 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public class RegexFilterScreen extends AbstractFilterScreen {
     private static final ResourceLocation TEXTURE_LOCATION = MiscUtil.RL("textures/gui/regexfilter.png");
@@ -76,7 +77,7 @@ public class RegexFilterScreen extends AbstractFilterScreen {
 
     private void sendRegexToServer(Collection<String> newFilters) {
         ItemStack newStack = Util.make(filterStack.copy(), s -> RegexFilter.setRegexList(s, List.copyOf(newFilters)));
-        PacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
+        ClientPacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
     }
 
     @Override
@@ -116,7 +117,7 @@ public class RegexFilterScreen extends AbstractFilterScreen {
                 List<String> updatedList = new ArrayList<>(regexList);
                 updatedList.add(regex);
                 ItemStack newStack = Util.make(filterStack.copy(), s -> RegexFilter.setRegexList(s, updatedList));
-                PacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
+                ClientPacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
                 regexTextField.setValue("");
                 errorMsg = Component.empty();
             }

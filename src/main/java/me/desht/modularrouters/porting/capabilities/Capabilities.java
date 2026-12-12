@@ -7,6 +7,7 @@ import me.desht.modularrouters.porting.fluids.capability.FluidStorageHandler;
 import me.desht.modularrouters.porting.fluids.capability.IFluidHandlerItem;
 import me.desht.modularrouters.porting.fluids.capability.ItemFluidStorageHandler;
 import me.desht.modularrouters.porting.items.IItemHandler;
+import me.desht.modularrouters.porting.items.ItemHandlerSlotStorage;
 import me.desht.modularrouters.porting.items.ItemStorageHandler;
 import me.desht.modularrouters.util.MiscUtil;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
@@ -89,6 +90,11 @@ public final class Capabilities {
         if (stack.isEmpty()) return null;
         if (capability == FluidHandler.ITEM) {
             return (T) ItemFluidStorageHandler.find(handler, slot);
+        }
+        if (capability == EnergyStorage.ITEM) {
+            ContainerItemContext context = ContainerItemContext.ofSingleSlot(new ItemHandlerSlotStorage(handler, slot));
+            var storage = context.find(team.reborn.energy.api.EnergyStorage.ITEM);
+            return storage == null ? null : (T) EnergyAdapters.fromFabric(storage);
         }
         return findItem(stack, capability);
     }

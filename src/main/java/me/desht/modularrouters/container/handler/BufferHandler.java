@@ -18,6 +18,7 @@ public class BufferHandler extends ItemStackHandler {
     private static final Object NULL = new Object();
 
     private final ModularRouterBlockEntity router;
+    private long contentsVersion;
 
     // default expected size of 2 is reasonable for most routers
     private final IdentityHashMap<ItemCapability<?, Void>, Object> capabilityCache = new IdentityHashMap<>(4);
@@ -29,6 +30,7 @@ public class BufferHandler extends ItemStackHandler {
 
     @Override
     public void onContentsChanged(int slot) {
+        contentsVersion++;
         // small optimisation in case we don't have any caps requested already
         if (!capabilityCache.isEmpty()) {
             ItemStack stack = getStackInSlot(slot);
@@ -50,10 +52,14 @@ public class BufferHandler extends ItemStackHandler {
 
     private <T> T revalidate(ItemStack stack, ItemCapability<T, Void> cap, T old, AtomicBoolean modified) {
         var newVal = maskNull(Capabilities.findItemInHandler(this, 0, cap));
-        if (newVal != old) {
+        if ((newVal != NULL) != (old != NULL)) {
             modified.compareAndSet(false, true);
         }
         return newVal;
+    }
+
+    public long getContentsVersion() {
+        return contentsVersion;
     }
 
     public IFluidHandlerItem getFluidHandler() {

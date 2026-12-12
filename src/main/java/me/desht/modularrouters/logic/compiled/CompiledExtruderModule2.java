@@ -61,6 +61,7 @@ public class CompiledExtruderModule2 extends CompiledExtruderModule1 {
             }
         } else if (!extend && distance > 0) {
             BlockPos breakPos = router.getBlockPos().relative(getAbsoluteFacing(), distance);
+            if (!world.isLoaded(breakPos)) return false;
             BlockState oldState = world.getBlockState(breakPos);
             router.getExtensionData().putInt(NBT_EXTRUDER_DIST + getAbsoluteFacing(), --distance);
             if (okToBreak(oldState)) {

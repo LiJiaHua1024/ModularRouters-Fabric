@@ -1,6 +1,5 @@
 package me.desht.modularrouters.item.module.adapter;
 
-import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.core.ModSounds;
 import me.desht.modularrouters.item.module.IRangedModule;
@@ -29,8 +28,9 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 import java.util.Set;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 import static me.desht.modularrouters.util.MiscUtil.asMutableComponent;
+import me.desht.modularrouters.util.ClientHooks;
 
 public record TargetedModuleAdapter(ITargetedModule targeted) implements IItemAdapter {
     @Override
@@ -120,7 +120,7 @@ public record TargetedModuleAdapter(ITargetedModule targeted) implements IItemAd
             if (target != null) {
                 Component msg = Component.literal("▶ ").append(asMutableComponent(target.getTextComponent()).withStyle(ChatFormatting.WHITE));
                 list.add(msg);
-                ClientUtil.getOpenItemRouter().ifPresent(router -> {
+                ClientHooks.getOpenItemRouter().ifPresent(router -> {
                     ModuleTarget moduleTarget = new ModuleTarget(router.getGlobalPos());
                     TargetValidation val = validateTarget(stack, moduleTarget, target, false);
                     if (val != TargetValidation.OK) {

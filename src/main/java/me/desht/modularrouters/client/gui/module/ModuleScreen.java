@@ -9,7 +9,7 @@ import me.desht.modularrouters.client.gui.filter.FilterScreenFactory;
 import me.desht.modularrouters.client.gui.widgets.button.*;
 import me.desht.modularrouters.client.gui.widgets.textfield.IntegerTextField;
 import me.desht.modularrouters.client.util.ClientUtil;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.client.util.XYPoint;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.container.ModuleMenu;
@@ -47,7 +47,8 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.*;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements ContainerListener, IMouseOverHelpProvider, ISendToServer {
     protected static final ResourceLocation GUI_TEXTURE = MiscUtil.RL("textures/gui/module.png");
@@ -138,7 +139,7 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
         regulatorTooltipButton = addRenderableWidget(new RegulatorTooltipButton(regulatorTextField.getX() - 16, regulatorTextField.getY() - 2, module.isFluidModule()));
 
         if (routerPos != null) {
-            addRenderableWidget(new BackButton(leftPos + 2, topPos + 1, p -> PacketDistributor.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()))));
+            addRenderableWidget(new BackButton(leftPos + 2, topPos + 1, p -> ClientPacketDistributor.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()))));
         }
 
         mouseOverHelp.addHelpRegion(leftPos + 7, topPos + 16, leftPos + 60, topPos + 69, "modularrouters.guiText.popup.filter");
@@ -216,7 +217,7 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
     public void sendToServer() {
         DataComponentPatch.Builder builder = DataComponentPatch.builder();
         buildComponentPatch(builder);
-        PacketDistributor.sendToServer(new ModuleSettingsMessage(menu.getLocator(), builder.build()));
+        ClientPacketDistributor.sendToServer(new ModuleSettingsMessage(menu.getLocator(), builder.build()));
     }
 
     /**
@@ -278,7 +279,7 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
             // Intercept ESC/E and immediately reopen the router GUI - this avoids an
             // annoying screen flicker between closing the module GUI and reopen the router GUI.
             // Sending the reopen message will also close this gui, triggering onGuiClosed()
-            PacketDistributor.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()));
+            ClientPacketDistributor.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()));
             return true;
         } else if (ModularRoutersClient.keybindConfigure.key.getValue() == keyCode) {
             // trying to configure an installed smart filter, we're done
@@ -303,7 +304,7 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
             // module is installed in a router
             MFLocator locator = MFLocator.filterInInstalledModule(routerPos, moduleSlotIndex, filterSlotIndex);
             if (filter.hasMenu()) {
-                PacketDistributor.sendToServer(OpenGuiMessage.openFilterInInstalledModule(locator));
+                ClientPacketDistributor.sendToServer(OpenGuiMessage.openFilterInInstalledModule(locator));
             } else {
                 // no container, just open the client-side GUI directly
                 FilterScreenFactory.openFilterGui(locator);
@@ -312,7 +313,7 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
             // module is in player's hand
             MFLocator locator = MFLocator.filterInHeldModule(hand, filterSlotIndex);
             if (filter.hasMenu()) {
-                PacketDistributor.sendToServer(OpenGuiMessage.openFilterInHeldModule(locator));
+                ClientPacketDistributor.sendToServer(OpenGuiMessage.openFilterInHeldModule(locator));
             } else {
                 // no container, just open the client-side GUI directly
                 FilterScreenFactory.openFilterGui(locator);

@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import me.desht.modularrouters.porting.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public abstract class AbstractFilterScreen extends Screen implements IResyncableGui {
     protected final Component title;
@@ -37,13 +38,13 @@ public abstract class AbstractFilterScreen extends Screen implements IResyncable
     boolean closeGUI() {
         if (locator.routerPos() != null) {
             // need to re-open module GUI for module in router slot <moduleSlotIndex>
-            PacketDistributor.sendToServer(OpenGuiMessage.openModuleInRouter(locator));
+            ClientPacketDistributor.sendToServer(OpenGuiMessage.openModuleInRouter(locator));
             return true;
         } else if (locator.hand() != null) {
             ItemStack stack = minecraft.player.getItemInHand(locator.hand());
             if (stack.getItem() instanceof ModuleItem) {
                 // need to re-open module GUI for module in player's hand
-                PacketDistributor.sendToServer(OpenGuiMessage.openModuleInHand(locator));
+                ClientPacketDistributor.sendToServer(OpenGuiMessage.openModuleInHand(locator));
                 return true;
             }
         }

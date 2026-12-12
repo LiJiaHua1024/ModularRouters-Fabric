@@ -1,6 +1,6 @@
 package me.desht.modularrouters.item.upgrade;
 
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.TintColor;
 
 public class BlastUpgrade extends UpgradeItem {
     @Override

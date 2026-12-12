@@ -1,8 +1,8 @@
 package me.desht.modularrouters.item.upgrade;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
-import me.desht.modularrouters.client.gui.upgrade.SyncUpgradeScreen;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.MiscUtil;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.core.ModItems;
@@ -19,8 +19,9 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-import static me.desht.modularrouters.client.util.ClientUtil.colorText;
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.colorText;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.util.ClientHooks;
 
 public class SyncUpgrade extends UpgradeItem {
     public SyncUpgrade() {
@@ -59,7 +60,7 @@ public class SyncUpgrade extends UpgradeItem {
     public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (world.isClientSide && !player.isSteppingCarefully()) {
-            SyncUpgradeScreen.openSyncGui(stack, hand);
+            ClientHooks.openSyncGui(stack, hand);
         } else if (player.isSteppingCarefully()) {
             if (!world.isClientSide) {
                 setTunedValue(stack, world.random.nextInt(ConfigHolder.common.router.baseTickRate.get()));

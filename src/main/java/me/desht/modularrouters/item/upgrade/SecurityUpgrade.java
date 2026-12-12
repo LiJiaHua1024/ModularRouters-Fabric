@@ -4,8 +4,8 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
-import me.desht.modularrouters.client.util.ClientUtil;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.MiscUtil;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.core.ModItems;
@@ -43,10 +43,10 @@ public class SecurityUpgrade extends UpgradeItem implements IPlayerOwned {
     public void addExtraInformation(ItemStack itemstack, List<Component> list) {
         String owner = getOwnerProfile(itemstack).map(GameProfile::getName).orElse("-");
 
-        list.add(ClientUtil.xlate("modularrouters.itemText.security.owner", ChatFormatting.AQUA + owner));
+        list.add(MiscUtil.xlate("modularrouters.itemText.security.owner", ChatFormatting.AQUA + owner));
         Set<String> names = getPlayerNames(itemstack);
         if (!names.isEmpty()) {
-            list.add(ClientUtil.xlate("modularrouters.itemText.security.count", names.size(), MAX_PLAYERS));
+            list.add(MiscUtil.xlate("modularrouters.itemText.security.count", names.size(), MAX_PLAYERS));
             list.addAll(names.stream()
                     .map(name -> " • " + ChatFormatting.YELLOW + name)
                     .sorted()

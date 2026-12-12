@@ -1,6 +1,7 @@
 package me.desht.modularrouters.client.gui.module;
 
 import me.desht.modularrouters.client.gui.widgets.button.ItemStackButton;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.gui.widgets.button.TexturedCyclerButton;
 import me.desht.modularrouters.client.gui.widgets.button.TexturedToggleButton;
 import me.desht.modularrouters.client.gui.widgets.textfield.IntegerTextField;
@@ -28,7 +29,7 @@ import org.apache.commons.lang3.Range;
 import java.util.ArrayList;
 import java.util.List;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class FluidModuleScreen extends ModuleScreen {
     private static final ItemStack bucketStack = new ItemStack(Items.BUCKET);

@@ -20,7 +20,8 @@ import me.desht.modularrouters.porting.network.PacketDistributor;
 
 import java.util.*;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public class ModFilterScreen extends AbstractFilterContainerScreen {
     private static final ResourceLocation TEXTURE_LOCATION = MiscUtil.RL("textures/gui/modfilter.png");
@@ -72,7 +73,7 @@ public class ModFilterScreen extends AbstractFilterContainerScreen {
 
     private void sendModsToServer(Collection<String> newMods) {
         ItemStack newStack = Util.make(filterStack.copy(), s -> ModFilter.setModList(s, List.copyOf(newMods)));
-        PacketDistributor.sendToServer(new FilterUpdateMessage(menu.getLocator(), newStack));
+        ClientPacketDistributor.sendToServer(new FilterUpdateMessage(menu.getLocator(), newStack));
     }
 
     private void updateDeleteButtonVisibility() {

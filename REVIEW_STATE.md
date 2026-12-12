@@ -1,6 +1,6 @@
 # Modular Routers Fabric 对抗式审计状态（热数据）
 
-更新时间：2026-12-12 04:52 UTC
+更新时间：2026-12-12 06:20 UTC
 
 ## 当前阶段
 
@@ -59,9 +59,38 @@
 - 日志：最近一轮双端 forbidden markers `0`，服务器正常 `/stop` 并保存全部维度。
 - 显示环境：Xvfb 本身是软件 framebuffer，无法使用 T4；自动化默认使用本机 NVIDIA Xorg `:0`，日志确认 `OpenGL Renderer: Tesla T4`。可用 `MR_FORCE_XVFB=1` 复现纯 Xvfb/llvmpipe 路径，但该路径不满足 GPU 字面组合。
 
+
+## 独立三路 Code Review 16 项修复清单（本轮）
+
+| 编号 | 严重度 | 要求摘要 | 状态 | 修复 commit |
+|---:|---|---|---|---|
+| 1 | P0 | Vacuum 负数 split 无限刷物品；缓冲区满/Regulator 场景零复制回归 | 待修复 | 待记录 |
+| 2 | P0 | OpenGui/held locator 权限距离绕过与菜单 stillValid 守卫 | 待修复 | 待记录 |
+| 3 | P0 | FilterUpdateMessage 任意 DataComponent 注入 | 待修复 | 待记录 |
+| 4 | P1 | ItemStorage.SIDED 事务中途副作用与缓存失效；缓冲区 SnapshotParticipant | 待修复 | 待记录 |
+| 5 | P1 | 缓冲区内能量物品无法充放电 | 待修复 | 待记录 |
+| 6 | P1 | 客户端 loadAdditional 伪装清除与槽位/能量上限被清空 | 待修复 | 待记录 |
+| 7 | P1 | Sodium 多线程网格化线程安全与 Camouflage render data | 待修复 | 待记录 |
+| 8 | P1 | 非分槽 Storage<ItemVariant> 模拟插入虚报容量 | 待修复 | 待记录 |
+| 9 | P1 | ModuleSettingsMessage 服务端数值限幅 | 待修复 | 待记录 |
+| 10 | P1 | BLOCK_HILIGHT_FACE 着色器 vertex format/shader 不匹配 | 待修复 | 待记录 |
+| 11 | P1 | 修复 2 处失效 GameTest 断言 | 待修复 | 待记录 |
+| 12 | P2 | Scheduler 迁移到 END_SERVER_TICK | 待修复 | 待记录 |
+| 13 | P2 | Transfer API 嵌套事务与 FluidUtil 按实际 fill 抽取 | 待修复 | 待记录 |
+| 14 | P2 | ItemHandlerSlotStorage 校验/原子提交与 BufferHandler 邻居通知 | 待修复 | 待记录 |
+| 15 | P2 | 公共类客户端引用解耦，避免 dedicated server NoClassDefFoundError | 待修复 | 待记录 |
+| 16 | P2 | 坐标加载检查、Activator 黑名单粒度、BER/renderer 防护、lang BOM、废弃文件清理 | 待修复 | 待记录 |
+
+### 本轮打包硬约束
+
+- 版本：`13.2.7+mc1.21.1-fabric.1-beta.1`。
+- 正式 JAR：`gametest/` 与 `verification/` 类计数必须为 0；`fabric.mod.json` 不含 `fabric-gametest`；`LICENSE_modular-routers-fabric` 与 icon 必须存在。
+- 仓库：移除 `maven.aliyun.com` 硬编码，恢复 `mavenCentral()`；`sourcesJar` 显式包含 LICENSE。
+
+
 ## 当前待办
 
-无。缺陷修复主提交：`fb7fe9cd`；覆盖率哈希记录提交：PR #3 分支 HEAD。
+执行独立三路 Code Review 16 项修复、sourceSet 拆分、beta.1 打包与全量回归。
 
 ## 停止条件触发情况
 

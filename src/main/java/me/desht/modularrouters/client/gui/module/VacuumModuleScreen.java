@@ -1,6 +1,7 @@
 package me.desht.modularrouters.client.gui.module;
 
 import me.desht.modularrouters.client.gui.widgets.button.ItemStackCyclerButton;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.gui.widgets.button.TexturedToggleButton;
 import me.desht.modularrouters.client.util.XYPoint;
 import me.desht.modularrouters.container.ModuleMenu;
@@ -20,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Arrays;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class VacuumModuleScreen extends ModuleScreen {
     private XPTypeButton xpb;

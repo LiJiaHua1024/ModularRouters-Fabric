@@ -63,7 +63,7 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
         matrixStack.popPose();
 
         Player player = Minecraft.getInstance().player;
-        if (ConfigHolder.client.misc.heldRouterShowsCamoRouters.get()
+        if (player != null && ConfigHolder.client.misc.heldRouterShowsCamoRouters.get()
                 && te.getCamouflage() != null
                 && playerHoldingRouter(player)
                 && Vec3.atCenterOf(te.getBlockPos()).distanceToSqr(player.position()) < 256) {
@@ -81,38 +81,39 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
     }
 
     private void addVertices(VertexConsumer wr, Matrix4f posMat) {
-        wr.addVertex(posMat, 0, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 0, -1);
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 0, -1);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 0, -1);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 0, -1);
+        wr.addVertex(posMat, 0, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
 
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 0, 1);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 0, 1);
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 0, 1);
-        wr.addVertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 0, 1);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
 
-        wr.addVertex(posMat, 0, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(-1, 0, 0);
-        wr.addVertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(-1, 0, 0);
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(-1, 0, 0);
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(-1, 0, 0);
+        wr.addVertex(posMat, 0, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
 
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(1, 0, 0);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(1, 0, 0);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(1, 0, 0);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(1, 0, 0);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
 
-        wr.addVertex(posMat, 0, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, -1, 0);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, -1, 0);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, -1, 0);
-        wr.addVertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, -1, 0);
+        wr.addVertex(posMat, 0, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
 
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 1, 0);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 1, 0);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 1, 0);
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]).setNormal(0, 1, 0);
+        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
     }
 
     private static boolean playerHoldingRouter(Player player) {
+        if (player == null) return false;
         Item router = ModBlocks.MODULAR_ROUTER.get().asItem();
         return player.getMainHandItem().getItem() == router || player.getOffhandItem().getItem() == router;
     }
@@ -123,6 +124,7 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
         double iz = Mth.lerp(progress, startPos.z(), endPos.z());
         BlockPos pos = BlockPos.containing(ix, iy, iz);
         Level world = Minecraft.getInstance().level;
+        if (world == null) return;
         VoxelShape shape = world.getBlockState(pos).getCollisionShape(world, pos);
         if (shape.isEmpty() || !shape.bounds().move(pos).contains(ix, iy, iz)) {
             matrixStack.pushPose();
@@ -146,6 +148,7 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
         int[] colors = beam.getRGB();
         Matrix4f positionMatrix = matrixStack.last().pose();
         double len = startPos.distanceTo(endPos);
+        if (len < 1.0e-6) return;
         float xn = (float) ((endPos.x - startPos.x) / len);
         float yn = (float) ((endPos.y - startPos.y) / len);
         float zn = (float) ((endPos.z - startPos.z) / len);

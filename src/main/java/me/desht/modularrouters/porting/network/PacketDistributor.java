@@ -1,6 +1,5 @@
 package me.desht.modularrouters.porting.network;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -11,10 +10,6 @@ import net.minecraft.world.level.ChunkPos;
 
 public final class PacketDistributor {
     private PacketDistributor() {
-    }
-
-    public static void sendToServer(CustomPacketPayload payload) {
-        ClientPlayNetworking.send(payload);
     }
 
     public static void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {

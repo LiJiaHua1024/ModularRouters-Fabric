@@ -99,7 +99,7 @@ public class ModuleMenu extends AbstractMRContainerMenu {
 
     @Override
     public boolean stillValid(Player playerIn) {
-        return router == null || !router.isRemoved();
+        return router == null || router.canPlayerAccess(playerIn);
     }
 
     @Override

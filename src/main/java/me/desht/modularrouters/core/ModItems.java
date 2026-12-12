@@ -1,7 +1,7 @@
 package me.desht.modularrouters.core;
 
 import me.desht.modularrouters.ModularRouters;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.item.augment.*;
 import me.desht.modularrouters.item.module.*;
 import me.desht.modularrouters.item.smartfilter.*;

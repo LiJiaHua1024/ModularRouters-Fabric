@@ -26,7 +26,8 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public class InspectionFilterScreen extends AbstractFilterScreen {
     private static final ResourceLocation TEXTURE_LOCATION = MiscUtil.RL("textures/gui/inspectionfilter.png");
@@ -73,7 +74,7 @@ public class InspectionFilterScreen extends AbstractFilterScreen {
 
         matchButton = new ExtendedButton(xPos + 8, yPos + 167, 60, 20, xlate("modularrouters.guiText.label.matchAll." + comparisonList.matchAll()), button -> {
             ItemStack newStack = Util.make(filterStack.copy(), s -> InspectionFilter.setComparisonList(s, comparisonList.setMatchAll(!comparisonList.matchAll())));
-            PacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
+            ClientPacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
         });
         addRenderableWidget(matchButton);
 
@@ -110,14 +111,14 @@ public class InspectionFilterScreen extends AbstractFilterScreen {
         if (currentOp != InspectionOp.NONE && currentSubject != InspectionSubject.NONE) {
             InspectionMatcher.Comparison newEntry = new InspectionMatcher.Comparison(currentSubject, currentOp, valueTextField.getIntValue());
             ItemStack newStack = Util.make(filterStack.copy(), s -> InspectionFilter.setComparisonList(s, comparisonList.addComparison(newEntry)));
-            PacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
+            ClientPacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
             valueTextField.setValue("");
         }
     }
 
     private void removeEntry(int pos) {
         ItemStack newStack = Util.make(filterStack.copy(), s -> InspectionFilter.setComparisonList(s, comparisonList.removeAt(pos)));
-        PacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
+        ClientPacketDistributor.sendToServer(new FilterUpdateMessage(locator, newStack));
     }
 
     @Override

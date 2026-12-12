@@ -14,7 +14,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -39,14 +38,6 @@ public class ClientUtil {
         if (Minecraft.getInstance().screen instanceof IResyncableGui syncable) {
             syncable.resync(stack);
         }
-    }
-
-    public static MutableComponent xlate(String key, Object... args) {
-        return Component.translatable(key, args);
-    }
-
-    public static Component colorText(Object text, ChatFormatting... formats) {
-        return Component.literal(text.toString()).withStyle(formats);
     }
 
     public static boolean isInvKey(int keyCode) {

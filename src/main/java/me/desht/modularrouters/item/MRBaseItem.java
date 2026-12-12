@@ -1,10 +1,8 @@
 package me.desht.modularrouters.item;
 
-import me.desht.modularrouters.client.ModularRoutersClient;
-import me.desht.modularrouters.client.util.ClientUtil;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.config.ConfigHolder;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -14,7 +12,8 @@ import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.util.ClientHooks;
 
 public abstract class MRBaseItem extends Item {
     public MRBaseItem(Properties props) {
@@ -25,11 +24,11 @@ public abstract class MRBaseItem extends Item {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
         if (context.registries() == null) return;
 
-        MutableComponent text = ModularRoutersClient.keybindModuleInfo.getTranslatedKeyMessage().copy().withStyle(ChatFormatting.DARK_AQUA);
+        MutableComponent text = ClientHooks.moduleInfoKeyName().copy().withStyle(ChatFormatting.DARK_AQUA);
 
-        if (ClientUtil.isKeyDown(ModularRoutersClient.keybindModuleInfo)) {
+        if (ClientHooks.isModuleInfoKeyDown()) {
             addUsageInformation(stack, list);
-        } else if (ConfigHolder.client.misc.alwaysShowModuleSettings.get() || Screen.hasShiftDown()) {
+        } else if (ConfigHolder.client.misc.alwaysShowModuleSettings.get() || ClientHooks.hasShiftDown()) {
             addExtraInformation(stack, list);
             list.add(Component.empty());
             list.add(xlate("modularrouters.itemText.misc.holdKey", text).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));

@@ -6,15 +6,12 @@ import me.desht.modularrouters.integration.XPCollection;
 import me.desht.modularrouters.network.NetworkHandler;
 import me.desht.modularrouters.util.ModNameCache;
 import me.desht.modularrouters.util.WildcardedRLMatcher;
-import me.desht.modularrouters.verification.VerificationServerSetup;
 import me.desht.modularrouters.util.transfer.RouterFluidStorage;
-import me.desht.modularrouters.porting.items.ItemHandlerContainer;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -43,10 +40,10 @@ public class ModularRouters implements ModInitializer {
 
         NetworkHandler.register();
         registerCapabilities();
-        VerificationServerSetup.register();
 
+        ServerTickEvents.END_SERVER_TICK.register(server ->
+                me.desht.modularrouters.util.Scheduler.server().tick());
         ServerTickEvents.END_WORLD_TICK.register(level -> {
-            me.desht.modularrouters.util.Scheduler.server().tick();
             if (level.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
                 me.desht.modularrouters.event.TickEventHandler.TickCounter++;
             }
@@ -67,7 +64,7 @@ public class ModularRouters implements ModInitializer {
 
     private static void registerCapabilities() {
         ItemStorage.SIDED.registerForBlockEntity((router, side) ->
-                InventoryStorage.of(new ItemHandlerContainer(router.getBuffer()), null), ModBlockEntities.MODULAR_ROUTER.get());
+                router.getBufferStorage(), ModBlockEntities.MODULAR_ROUTER.get());
 
         FluidStorage.SIDED.registerForBlockEntity((router, side) ->
                 new RouterFluidStorage(router), ModBlockEntities.MODULAR_ROUTER.get());

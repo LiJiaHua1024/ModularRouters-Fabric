@@ -1,7 +1,6 @@
 package me.desht.modularrouters.item.smartfilter;
 
-import me.desht.modularrouters.client.gui.filter.FilterScreenFactory;
-import me.desht.modularrouters.client.util.ClientUtil;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.container.AbstractSmartFilterMenu;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.item.MRBaseItem;
@@ -25,6 +24,7 @@ import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import me.desht.modularrouters.util.ClientHooks;
 
 public abstract class SmartFilterItem extends MRBaseItem {
     public SmartFilterItem() {
@@ -60,7 +60,7 @@ public abstract class SmartFilterItem extends MRBaseItem {
     }
 
     protected final void addCountInfo(List<Component> list, int count) {
-        list.add(ClientUtil.xlate("modularrouters.itemText.misc.filter.count", count).withStyle(ChatFormatting.YELLOW));
+        list.add(MiscUtil.xlate("modularrouters.itemText.misc.filter.count", count).withStyle(ChatFormatting.YELLOW));
     }
 
     @Override
@@ -71,7 +71,7 @@ public abstract class SmartFilterItem extends MRBaseItem {
         if (player instanceof ServerPlayer sp && filter.hasMenu()) {
             sp.openMenu(new FilterMenuProvider(player, loc));
         } else if (world.isClientSide && !hasMenu()) {
-            FilterScreenFactory.openFilterGui(loc);
+            ClientHooks.openFilterGui(loc);
         }
         return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
     }

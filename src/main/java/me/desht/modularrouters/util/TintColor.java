@@ -1,4 +1,4 @@
-package me.desht.modularrouters.client.util;
+package me.desht.modularrouters.util;
 
 /**
  * Since we can't use java.awt anymore, this copies the functionality we need from java.awt.Color

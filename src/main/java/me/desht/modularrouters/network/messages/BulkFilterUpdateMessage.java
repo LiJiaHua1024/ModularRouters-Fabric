@@ -54,7 +54,7 @@ public record BulkFilterUpdateMessage(FilterOp op, MFLocator locator, Optional<M
     }
 
     private boolean isLegitimateModuleTarget(ModuleTarget target, ServerPlayer player, BulkItemFilterMenu filterMenu) {
-        if (filterMenu.getRouter() == null || !filterMenu.getRouter().isPermitted(player)
+        if (filterMenu.getRouter() == null || !filterMenu.getRouter().canPlayerAccess(player)
                 || !(filterMenu.getLocator().getModuleStack(player).getItem() instanceof ModuleItem moduleItem)) {
             return false;
         }

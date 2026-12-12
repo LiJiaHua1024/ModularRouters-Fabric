@@ -5,14 +5,14 @@ plugins {
 }
 
 group = project.mod_group_id
-version = "${mod_version}+mc${minecraft_version}-fabric"
+version = "${mod_version}+mc${minecraft_version}-fabric.1-beta.1"
 
 base {
     archivesName = archive_base_name
 }
 
 repositories {
-    maven { url = 'https://maven.aliyun.com/repository/public' }
+    mavenCentral()
     maven {
         url = 'https://maven.fabricmc.net/'
         content {
@@ -21,7 +21,6 @@ repositories {
             includeGroup 'net.fabricmc.yarn'
         }
     }
-    maven { url = 'https://maven.aliyun.com/repository/central' }
     maven {
         name = 'TerraformersMC'
         url = 'https://maven.terraformersmc.com/releases/'
@@ -52,6 +51,14 @@ sourceSets {
             exclude 'me/desht/modularrouters/integration/jei/**'
         }
     }
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+    verification {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
 }
 
 loom {
@@ -60,6 +67,12 @@ loom {
     mods {
         modularrouters {
             sourceSet sourceSets.main
+        }
+        modularroutersGametest {
+            sourceSet sourceSets.gametest
+        }
+        modularroutersVerification {
+            sourceSet sourceSets.verification
         }
     }
 
@@ -85,24 +98,28 @@ loom {
         clientVerify {
             client()
             name 'ClientVerify'
+            source sourceSets.verification
             vmArg '-Dmodularrouters.verify.client=true'
         }
 
         clientTitle {
             client()
             name 'ClientTitle'
+            source sourceSets.verification
             vmArg '-Dmodularrouters.verify.clientTitle=true'
         }
 
         clientTitleProduction {
             client()
             name 'ClientTitleProduction'
+            source sourceSets.verification
             vmArg '-Dmodularrouters.verify.clientTitle=true'
         }
 
         serverVerify {
             server()
             name 'ServerVerify'
+            source sourceSets.verification
             programArg '--nogui'
             vmArg '-Dmodularrouters.verify.server=true'
         }
@@ -110,6 +127,7 @@ loom {
         gametest {
             server()
             name 'Gametest'
+            source sourceSets.gametest
             runDir 'build/gametest'
             programArg '--nogui'
             vmArg '-Dfabric-api.gametest'
@@ -119,6 +137,7 @@ loom {
         clientWorldVerify {
             client()
             name 'ClientWorldVerify'
+            source sourceSets.verification
             programArgs '--width', '1920', '--height', '1080'
             vmArg '-Dmodularrouters.verify.client=true'
         }
@@ -126,6 +145,7 @@ loom {
         serverWorldVerify {
             server()
             name 'ServerWorldVerify'
+            source sourceSets.verification
             programArg '--nogui'
             vmArg '-Dmodularrouters.verify.server=true'
         }
@@ -185,6 +205,12 @@ java {
 }
 
 jar {
+    from('LICENSE') {
+        rename { "${it}_modular-routers-fabric" }
+    }
+}
+
+tasks.named('sourcesJar') {
     from('LICENSE') {
         rename { "${it}_modular-routers-fabric" }
     }

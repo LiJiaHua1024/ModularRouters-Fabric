@@ -104,8 +104,6 @@ public class CompiledVacuumModule extends CompiledModule {
             return false;
         }
 
-        ItemStack bufferStack = router.getBuffer().getStackInSlot(0);
-
         BlockPos centrePos = getTarget().gPos.pos();
         int range = getRange();
         List<ItemEntity> items = router.nonNullLevel().getEntitiesOfClass(ItemEntity.class, new AABB(centrePos).inflate(range));
@@ -116,13 +114,17 @@ public class CompiledVacuumModule extends CompiledModule {
             if (!item.isAlive() || (!fastPickup && item.hasPickUpDelay())) {
                 continue;
             }
+            ItemStack bufferStack = router.getBuffer().getStackInSlot(0);
             ItemStack stackOnGround = item.getItem();
             if ((bufferStack.isEmpty() || ItemStack.isSameItemSameComponents(stackOnGround, bufferStack)) && getFilter().test(stackOnGround)) {
                 int inRouter = bufferStack.getCount();
                 int spaceInRouter = getRegulationAmount() > 0 ?
                         Math.min(stackOnGround.getMaxStackSize(), getRegulationAmount()) - inRouter :
                         stackOnGround.getMaxStackSize() - inRouter;
-                ItemStack vacuumed = stackOnGround.split(Math.min(getItemsPerTick(router), spaceInRouter));
+                if (spaceInRouter <= 0) {
+                    break;
+                }
+                ItemStack vacuumed = stackOnGround.split(Math.min(toPickUp, spaceInRouter));
                 ItemStack excess = router.insertBuffer(vacuumed);
                 int remaining = excess == null ? 0 : excess.getCount();
                 stackOnGround.grow(remaining);

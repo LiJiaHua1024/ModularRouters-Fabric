@@ -61,7 +61,7 @@ public record MFLocator(InteractionHand hand, BlockPos routerPos, int routerSlot
     }
 
     private static MFLocator create(ItemType itemType, InteractionHand hand, BlockPos routerPos, int routerSlot, int filterSlot) {
-        Validate.isTrue(hand != null || routerPos != null && routerSlot >= 0);
+        Validate.isTrue((hand != null) != (routerPos != null) && (hand != null || routerSlot >= 0));
 
         return new MFLocator(hand, routerPos, routerSlot, filterSlot, itemType);
     }

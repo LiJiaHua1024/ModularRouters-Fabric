@@ -25,7 +25,8 @@ import me.desht.modularrouters.porting.network.PacketDistributor;
 
 import java.util.function.Consumer;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public class BulkItemFilterScreen extends AbstractFilterContainerScreen {
     private static final ResourceLocation TEXTURE_LOCATION = MiscUtil.RL("textures/gui/bulkitemfilter.png");
@@ -47,7 +48,7 @@ public class BulkItemFilterScreen extends AbstractFilterContainerScreen {
         super.init();
 
         addRenderableWidget(new ClearButton(leftPos + 8, topPos + 130,
-                p -> PacketDistributor.sendToServer(BulkFilterUpdateMessage.untargeted(FilterOp.CLEAR_ALL, menu.getLocator()))
+                p -> ClientPacketDistributor.sendToServer(BulkFilterUpdateMessage.untargeted(FilterOp.CLEAR_ALL, menu.getLocator()))
         ));
 
         MFLocator locator = menu.getLocator();
@@ -66,12 +67,12 @@ public class BulkItemFilterScreen extends AbstractFilterContainerScreen {
                 MutableComponent title = xlate(target.blockTranslationKey);
                 addRenderableWidget(new MergeButton(leftPos + 28, topPos + 130, target.toString(), title, p -> {
                     if (target != null) {
-                        PacketDistributor.sendToServer(BulkFilterUpdateMessage.targeted(FilterOp.MERGE, menu.getLocator(), target));
+                        ClientPacketDistributor.sendToServer(BulkFilterUpdateMessage.targeted(FilterOp.MERGE, menu.getLocator(), target));
                     }
                 }));
                 addRenderableWidget(new LoadButton(leftPos + 48, topPos + 130, target.toString(), title, p -> {
                     if (target != null) {
-                        PacketDistributor.sendToServer(BulkFilterUpdateMessage.targeted(FilterOp.LOAD, menu.getLocator(), target));
+                        ClientPacketDistributor.sendToServer(BulkFilterUpdateMessage.targeted(FilterOp.LOAD, menu.getLocator(), target));
                     }
                 }));
             }

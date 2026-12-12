@@ -23,7 +23,8 @@ import me.desht.modularrouters.porting.network.PacketDistributor;
 
 import java.util.*;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public class TagFilterScreen extends AbstractFilterContainerScreen {
     private static final ResourceLocation TEXTURE_LOCATION = MiscUtil.RL("textures/gui/tagfilter.png");
@@ -86,7 +87,7 @@ public class TagFilterScreen extends AbstractFilterContainerScreen {
 
     private void sendTagsToServer(Collection<TagKey<Item>> newTags) {
         ItemStack newStack = Util.make(filterStack.copy(), s -> TagFilter.setTagList(s, List.copyOf(newTags)));
-        PacketDistributor.sendToServer(new FilterUpdateMessage(menu.getLocator(), newStack));
+        ClientPacketDistributor.sendToServer(new FilterUpdateMessage(menu.getLocator(), newStack));
     }
 
     private void updateButtonVisibility() {
@@ -121,9 +122,9 @@ public class TagFilterScreen extends AbstractFilterContainerScreen {
             int maxW = selectButton.visible ? 190 : 205;
             graphics.drawString(font, ClientUtil.ellipsize(font, selectedTag.location().toString(), maxW), 29, 23, 0x404040, false);
         } else if (candidateTags.size() > 1) {
-            graphics.drawString(font, ClientUtil.xlate("modularrouters.guiText.label.selectTag").withStyle(ChatFormatting.ITALIC), 29, 23, 0x808080, false);
+            graphics.drawString(font, MiscUtil.xlate("modularrouters.guiText.label.selectTag").withStyle(ChatFormatting.ITALIC), 29, 23, 0x808080, false);
         } else if (candidateTags.isEmpty()) {
-            graphics.drawString(font, ClientUtil.xlate("modularrouters.guiText.label.noTags").withStyle(ChatFormatting.ITALIC), 29, 23, 0x808080, false);
+            graphics.drawString(font, MiscUtil.xlate("modularrouters.guiText.label.noTags").withStyle(ChatFormatting.ITALIC), 29, 23, 0x808080, false);
         }
 
         if (!tagSelectorShowing) {

@@ -1,10 +1,11 @@
 package me.desht.modularrouters.item.augment;
 
 import me.desht.modularrouters.item.module.*;
+import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class StackAugment extends AugmentItem {
     @Override

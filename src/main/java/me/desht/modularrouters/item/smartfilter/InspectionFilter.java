@@ -1,6 +1,7 @@
 package me.desht.modularrouters.item.smartfilter;
 
 import me.desht.modularrouters.core.ModDataComponents;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.api.matching.IItemMatcher;
 import me.desht.modularrouters.logic.filter.matchers.InspectionMatcher;
@@ -12,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class InspectionFilter extends SmartFilterItem {
     public static final int MAX_SIZE = 6;

@@ -66,7 +66,7 @@ public class FluidStorageHandler implements IFluidHandler {
         if (!action.execute() || acceptedMb == 0) return acceptedMb;
 
         long acceptedDroplets = FluidTransfer.mbToDroplets(acceptedMb);
-        try (Transaction tx = Transaction.openOuter()) {
+        try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
             long inserted = storage.insert(variant, acceptedDroplets, tx);
             if (inserted == acceptedDroplets) {
                 tx.commit();
@@ -77,7 +77,7 @@ public class FluidStorageHandler implements IFluidHandler {
     }
 
     private long simulateInsert(FluidVariant variant, long maxDroplets) {
-        try (Transaction tx = Transaction.openOuter()) {
+        try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
             return storage.insert(variant, maxDroplets, tx);
         }
     }
@@ -106,7 +106,7 @@ public class FluidStorageHandler implements IFluidHandler {
         }
 
         long availableDroplets = FluidTransfer.mbToDroplets(availableMb);
-        try (Transaction tx = Transaction.openOuter()) {
+        try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
             long extracted = storage.extract(variant, availableDroplets, tx);
             if (extracted == availableDroplets) {
                 tx.commit();
@@ -117,7 +117,7 @@ public class FluidStorageHandler implements IFluidHandler {
     }
 
     private long simulateExtract(FluidVariant variant, long maxDroplets) {
-        try (Transaction tx = Transaction.openOuter()) {
+        try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
             return storage.extract(variant, maxDroplets, tx);
         }
     }

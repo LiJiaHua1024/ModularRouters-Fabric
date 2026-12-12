@@ -20,7 +20,8 @@ import net.minecraft.world.item.Items;
 import me.desht.modularrouters.porting.network.PacketDistributor;
 import org.apache.commons.lang3.Range;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
+import me.desht.modularrouters.client.ClientPacketDistributor;
 
 public class SyncUpgradeScreen extends Screen {
     private static final ResourceLocation TEXTURE_LOCATION = MiscUtil.RL("textures/gui/sync_upgrade.png");
@@ -90,7 +91,7 @@ public class SyncUpgradeScreen extends Screen {
     public void onClose() {
         int newVal = intField.getIntValue();
         if (currentVal != newVal) {
-            PacketDistributor.sendToServer(new SyncUpgradeSettingsMessage(newVal, hand));
+            ClientPacketDistributor.sendToServer(new SyncUpgradeSettingsMessage(newVal, hand));
         }
 
         super.onClose();

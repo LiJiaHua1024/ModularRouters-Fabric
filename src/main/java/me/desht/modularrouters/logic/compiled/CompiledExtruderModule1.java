@@ -66,6 +66,7 @@ public class CompiledExtruderModule1 extends CompiledModule {
         } else if (!extend && distance > 0 && isRegulationOK(router, true)) {
             // try to retract
             BlockPos breakPos = router.getBlockPos().relative(dir, distance);
+            if (!world.isLoaded(breakPos)) return false;
             BlockState oldState = world.getBlockState(breakPos);
             Block oldBlock = oldState.getBlock();
             if (world.isEmptyBlock(breakPos) || oldBlock instanceof LiquidBlock) {

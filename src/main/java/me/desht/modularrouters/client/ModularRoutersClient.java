@@ -12,9 +12,8 @@ import me.desht.modularrouters.core.ModBlockEntities;
 import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.core.ModMenuTypes;
-import me.desht.modularrouters.event.ClientEventHandler;
+import me.desht.modularrouters.util.ClientHooks;
 import me.desht.modularrouters.logic.compiled.CompiledDistributorModule.DistributorSettings;
-import me.desht.modularrouters.verification.VerificationClientAutomation;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
@@ -34,8 +33,8 @@ public class ModularRoutersClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientHooks.init(new me.desht.modularrouters.client.util.ClientHooksImpl());
         ClientNetworkHandler.register();
-        VerificationClientAutomation.register();
         ModelBakeEventHandler.init();
         registerRenderers();
         registerKeyBindings();

@@ -53,8 +53,13 @@ public final class FluidUtil {
         if (fillable <= 0) return FluidStack.EMPTY.copy();
         FluidStack transferred = drainable.copyWithAmount(fillable);
         if (doTransfer) {
-            fluidDestination.fill(transferred, IFluidHandler.FluidAction.EXECUTE);
-            fluidSource.drain(transferred, IFluidHandler.FluidAction.EXECUTE);
+            int filled = fluidDestination.fill(transferred, IFluidHandler.FluidAction.EXECUTE);
+            if (filled <= 0) {
+                return FluidStack.EMPTY.copy();
+            }
+            FluidStack actuallyTransferred = transferred.copyWithAmount(filled);
+            fluidSource.drain(actuallyTransferred, IFluidHandler.FluidAction.EXECUTE);
+            return actuallyTransferred;
         }
         return transferred;
     }

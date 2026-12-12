@@ -1,7 +1,7 @@
 package me.desht.modularrouters.client.model;
 
 import me.desht.modularrouters.block.CamouflageableBlock;
-import me.desht.modularrouters.block.tile.ICamouflageable;
+import net.fabricmc.fabric.api.renderer.v1.Renderer;
 import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
 import net.fabricmc.fabric.api.renderer.v1.material.BlendMode;
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
@@ -18,7 +18,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
@@ -48,12 +47,19 @@ public abstract class CamouflagingModel implements BakedModel, FabricBakedModel 
             // Vanilla/Indigo normally resolves BlendMode.DEFAULT from the block being rendered,
             // which is still the router. Camouflaged quads must use the camouflage state's own
             // chunk render layer, otherwise cutout/translucent camouflage (e.g. glass) renders opaque.
-            BlendMode blendMode = BlendMode.fromRenderLayer(ItemBlockRenderTypes.getChunkRenderType(renderState));
+            Renderer renderer = RendererAccess.INSTANCE.getRenderer();
+            if (renderer == null) {
+                ((FabricBakedModel) model).emitBlockQuads(blockView, renderState, pos, randomSupplier, context);
+                return;
+            }
+            BlendMode camouflageBlendMode = BlendMode.fromRenderLayer(ItemBlockRenderTypes.getChunkRenderType(renderState));
             context.pushTransform(quad -> {
-                quad.material(RendererAccess.INSTANCE.getRenderer().materialFinder()
-                        .copyFrom(quad.material())
-                        .blendMode(blendMode)
-                        .find());
+                if (quad.material().blendMode() == BlendMode.DEFAULT) {
+                    quad.material(renderer.materialFinder()
+                            .copyFrom(quad.material())
+                            .blendMode(camouflageBlendMode)
+                            .find());
+                }
                 return true;
             });
             try {
@@ -71,10 +77,8 @@ public abstract class CamouflagingModel implements BakedModel, FabricBakedModel 
 
     private static BlockState camouflageAt(BlockAndTintGetter blockView, BlockPos pos, BlockState state) {
         if (!(state.getBlock() instanceof CamouflageableBlock)) return null;
-        BlockEntity be = blockView.getBlockEntity(pos);
-        if (be instanceof ICamouflageable camouflageable) {
-            BlockState camo = camouflageable.getCamouflage();
-            return camo == null || camo.getBlock() instanceof CamouflageableBlock ? null : camo;
+        if (blockView.getBlockEntityRenderData(pos) instanceof BlockState camo) {
+            return camo.getBlock() instanceof CamouflageableBlock ? null : camo;
         }
         return null;
     }
@@ -96,7 +100,7 @@ public abstract class CamouflagingModel implements BakedModel, FabricBakedModel 
 
     @Override
     public boolean usesBlockLight() {
-        return false;
+        return baseModel.usesBlockLight();
     }
 
     @Override

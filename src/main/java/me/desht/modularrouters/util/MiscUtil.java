@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -34,6 +35,14 @@ public class MiscUtil {
 
     public static MutableComponent asMutableComponent(Component component) {
         return component instanceof MutableComponent m ? m : component.copy();
+    }
+
+    public static MutableComponent xlate(String key, Object... args) {
+        return Component.translatable(key, args);
+    }
+
+    public static Component colorText(Object text, ChatFormatting... formats) {
+        return Component.literal(text.toString()).withStyle(formats);
     }
 
     public static String commify(int n) {

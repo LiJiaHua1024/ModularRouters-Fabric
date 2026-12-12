@@ -12,7 +12,7 @@ public final class EnergyAdapters {
             @Override
             public int receiveEnergy(int maxReceive, boolean simulate) {
                 if (!storage.supportsInsertion()) return 0;
-                try (Transaction tx = Transaction.openOuter()) {
+                try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
                     long inserted = storage.insert(maxReceive, tx);
                     if (!simulate) tx.commit();
                     return (int) Math.min(Integer.MAX_VALUE, inserted);
@@ -22,7 +22,7 @@ public final class EnergyAdapters {
             @Override
             public int extractEnergy(int maxExtract, boolean simulate) {
                 if (!storage.supportsExtraction()) return 0;
-                try (Transaction tx = Transaction.openOuter()) {
+                try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
                     long extracted = storage.extract(maxExtract, tx);
                     if (!simulate) tx.commit();
                     return (int) Math.min(Integer.MAX_VALUE, extracted);

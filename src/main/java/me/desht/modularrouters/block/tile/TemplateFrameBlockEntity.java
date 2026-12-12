@@ -13,6 +13,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -21,11 +22,11 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.Objects;
 
-public class TemplateFrameBlockEntity extends BlockEntity implements ICamouflageable {
+public class TemplateFrameBlockEntity extends BlockEntity implements ICamouflageable, RenderDataBlockEntity {
     private static final String NBT_CAMO_NAME = "CamouflageName";
     private static final String NBT_MIMIC = "Mimic";
 
-    private BlockState camouflage = null;  // block to masquerade as
+    private volatile BlockState camouflage = null;  // block to masquerade as
     private boolean extendedMimic; // true if extra mimicking is done (light, hardness, blast resistance)
 
     public TemplateFrameBlockEntity(BlockPos pos, BlockState state) {
@@ -34,6 +35,11 @@ public class TemplateFrameBlockEntity extends BlockEntity implements ICamouflage
 
     @Override
     public BlockState getCamouflage() {
+        return camouflage;
+    }
+
+    @Override
+    public Object getRenderData() {
         return camouflage;
     }
 
@@ -58,6 +64,9 @@ public class TemplateFrameBlockEntity extends BlockEntity implements ICamouflage
         super.loadAdditional(compound, provider);
         camouflage = getCamoStateFromNBT(compound, provider);
         extendedMimic = compound.getBoolean(NBT_MIMIC);
+        if (level != null && level.isClientSide) {
+            level.setBlocksDirty(worldPosition, getBlockState(), getBlockState());
+        }
     }
 
     @Override

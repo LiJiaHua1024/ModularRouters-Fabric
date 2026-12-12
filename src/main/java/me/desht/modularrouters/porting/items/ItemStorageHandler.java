@@ -53,8 +53,10 @@ public class ItemStorageHandler implements IItemHandler {
         if (storage instanceof SlottedStorage<ItemVariant> slotted) {
             if (slot < 0 || slot >= slotted.getSlotCount()) return stack;
             target = slotted.getSlot(slot);
+        } else if (slot != 0) {
+            return stack;
         }
-        try (Transaction tx = Transaction.openOuter()) {
+        try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
             long inserted = target.insert(ItemVariant.of(stack), stack.getCount(), tx);
             if (!simulate) tx.commit();
             return inserted == stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount((int) (stack.getCount() - inserted));
@@ -70,8 +72,10 @@ public class ItemStorageHandler implements IItemHandler {
         if (storage instanceof SlottedStorage<ItemVariant> slotted) {
             if (slot < 0 || slot >= slotted.getSlotCount()) return ItemStack.EMPTY;
             target = slotted.getSlot(slot);
+        } else if (slot != 0) {
+            return ItemStack.EMPTY;
         }
-        try (Transaction tx = Transaction.openOuter()) {
+        try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
             long extracted = target.extract(ItemVariant.of(existing), amount, tx);
             if (!simulate) tx.commit();
             return extracted <= 0 ? ItemStack.EMPTY : existing.copyWithCount((int) extracted);

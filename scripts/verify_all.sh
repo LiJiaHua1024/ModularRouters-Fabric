@@ -31,6 +31,7 @@ grep -q 'client automation status: OK' verification/logs/client_server_wrapper.l
 step '5/5 in-world full ecosystem multiplayer verification'
 scripts/run_inworld_ecosystem.sh 2>&1 | tee verification/logs/inworld_ecosystem_wrapper.log
 grep -q 'in-world ecosystem verification: PASS' verification/logs/inworld_ecosystem_wrapper.log
+python3 scripts/check_review_regressions.py 2>&1 | tee verification/logs/review_static_regressions.log
 python3 scripts/check_release_compliance.py 2>&1 | tee verification/logs/release_compliance.log
 
 step 'verification summary'
@@ -38,5 +39,6 @@ printf 'build: PASS\n'
 grep -E 'Diff missing registry ids|Diff missing asset/data files|NeoForge condition refs|Legacy forge tag refs' verification/logs/registry_diff.log
 grep -E 'GAME TESTS COMPLETE|required tests passed' verification/logs/gametest.log | tail -2
 printf 'server smoke: PASS\nclient/server smoke: PASS\nin-world ecosystem verification: PASS\n'
+grep 'review static regressions: PASS' verification/logs/review_static_regressions.log
 grep 'release compliance: PASS' verification/logs/release_compliance.log
 printf 'verify_all: PASS\n'

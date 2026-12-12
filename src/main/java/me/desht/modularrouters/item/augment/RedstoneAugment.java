@@ -1,11 +1,12 @@
 package me.desht.modularrouters.item.augment;
 
 import me.desht.modularrouters.item.module.ModuleItem;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.logic.settings.RedstoneBehaviour;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class RedstoneAugment extends AugmentItem {
     @Override

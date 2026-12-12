@@ -1,6 +1,7 @@
 package me.desht.modularrouters.client.gui.module;
 
 import me.desht.modularrouters.client.gui.widgets.button.ItemStackButton;
+import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.gui.widgets.textfield.IntegerTextField;
 import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.container.ModuleMenu;
@@ -18,7 +19,7 @@ import net.minecraft.world.item.Items;
 import me.desht.modularrouters.porting.client.ExtendedButton;
 import org.apache.commons.lang3.Range;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class DetectorModuleScreen extends ModuleScreen {
     private static final ItemStack redstoneStack = new ItemStack(Items.REDSTONE);

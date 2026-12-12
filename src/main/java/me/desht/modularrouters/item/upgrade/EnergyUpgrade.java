@@ -1,15 +1,16 @@
 package me.desht.modularrouters.item.upgrade;
 
-import me.desht.modularrouters.client.util.ClientUtil;
-import me.desht.modularrouters.client.util.TintColor;
+import me.desht.modularrouters.util.MiscUtil;
+import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+import static me.desht.modularrouters.util.MiscUtil.xlate;
 import static me.desht.modularrouters.util.MiscUtil.commify;
+import me.desht.modularrouters.util.ClientHooks;
 
 public class EnergyUpgrade extends UpgradeItem {
     private static final TintColor TINT_COLOR = new TintColor(79, 9, 90);
@@ -30,7 +31,7 @@ public class EnergyUpgrade extends UpgradeItem {
     @Override
     public void addUsageInformation(ItemStack itemstack, List<Component> list) {
         super.addUsageInformation(itemstack, list);
-        ClientUtil.getOpenItemRouter().ifPresent(router ->
+        ClientHooks.getOpenItemRouter().ifPresent(router ->
                 list.add(xlate("modularrouters.itemText.usage.item.energyUpgradeRouter",
                         commify(router.getEnergyCapacity()), commify(router.getEnergyXferRate()))));
     }
