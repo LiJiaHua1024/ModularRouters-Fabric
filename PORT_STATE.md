@@ -1,6 +1,6 @@
 # Modular Routers Fabric 移植状态（热数据）
 
-更新时间：2026-12-11 16:15 UTC
+更新时间：2026-12-12 01:59 UTC
 
 ## 当前阶段
 
@@ -62,7 +62,7 @@
 
 ## 已知未完成/不可宣称项
 
-- 独立 GitHub 仓库已创建：`LiJiaHua1024/ModularRouters-Fabric`；分支 `fabric-port-v13.2.7` 已 push，PR #1 已创建且当前 mergeable；仓库未配置 CI checks。
+- 独立 GitHub 仓库已创建：`LiJiaHua1024/ModularRouters-Fabric`；分支 `fabric-port-v13.2.7` 已 push，PR #1 已创建且 mergeable；GitHub Actions `build` 已在 PR #1 通过（strict build + Fabric GameTest）。
 - crafting `ResultSlot` owner/augment 逻辑已通过 Mixin 接入，但没有单独自动驱动 crafting UI；见 `PORT_DECISIONS.md`。
 - EMI 仅共启动冒烟；未自动打开配方查看器逐项核对。
 - Patchouli 未安装，guide book 阅读器 GUI 未验证。
@@ -71,5 +71,5 @@
 ## 下一步动作
 
 1. 等待用户 review/merge PR #1。
-2. 等待用户审批仓库级 Blueprint 建议（仅记录 build/test/verify 命令）。
+2. 仓库级 Blueprint 已由用户接受并保存。
 3. 发布前如需正式 release，可基于已验证 JAR 创建 GitHub Release 并补充新建的非官方封面图。
