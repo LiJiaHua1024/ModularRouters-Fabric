@@ -5,7 +5,7 @@
 ## 当前阶段
 
 - 审计分支：`devin/1797042366-adversarial-review`（基于 `main` / merge `a7342ebc`）。
-- 当前阶段：阶段 4 全量回归与最终打包已通过；提交/PR 待完成。
+- 当前阶段：全部审计、修复、回归与打包已完成；PR #3 已创建。
 - 当前实测基线：`scripts/verify_all.sh` 最终回归 `PASS`；Fabric GameTest `60/60`；Diff registry/asset 缺失 `0/0`；默认 Lithium + Sodium + EMI + Jade + ModMenu 真实客户端已进入联机世界，`in-world ecosystem verification: PASS`；`1920x1080` 截图 `12` 张，双端 forbidden log markers `0`；最终 JAR 合规 `PASS`，SHA-256 `79a775a4bcf56a269700f3565c9033a91e31da026793e54d891f6f81f2d9b465`。
 - 严格约束：单代理串行；未删除/弱化断言；未修改第三方模组默认配置；未以标题界面代替进世界实测。
 
@@ -61,9 +61,7 @@
 
 ## 当前待办
 
-1. 推送审计分支并开 PR。
-
-缺陷修复主提交：`fb7fe9cd`。
+无。缺陷修复主提交：`fb7fe9cd`；覆盖率哈希记录提交：PR #3 分支 HEAD。
 
 ## 停止条件触发情况
 
