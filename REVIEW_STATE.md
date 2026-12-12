@@ -1,12 +1,12 @@
 # Modular Routers Fabric 对抗式审计状态（热数据）
 
-更新时间：2026-12-12 06:20 UTC
+更新时间：2026-12-12 06:55 UTC
 
 ## 当前阶段
 
 - 审计分支：`devin/1797042366-adversarial-review`（基于 `main` / merge `a7342ebc`）。
-- 当前阶段：全部审计、修复、回归与打包已完成；PR #3 已创建。
-- 当前实测基线：`scripts/verify_all.sh` 最终回归 `PASS`；Fabric GameTest `60/60`；Diff registry/asset 缺失 `0/0`；默认 Lithium + Sodium + EMI + Jade + ModMenu 真实客户端已进入联机世界，`in-world ecosystem verification: PASS`；`1920x1080` 截图 `12` 张，双端 forbidden log markers `0`；最终 JAR 合规 `PASS`，SHA-256 `79a775a4bcf56a269700f3565c9033a91e31da026793e54d891f6f81f2d9b465`。
+- 当前阶段：独立三路 Code Review 16 项已全部修复并完成最终全量回归；准备推送 PR #3。
+- 当前实测基线：`scripts/verify_all.sh` 最终回归 `PASS`；Fabric GameTest `70/70`；Diff registry/asset 缺失 `0/0`；默认 Lithium + Sodium + EMI + Jade + ModMenu 真实客户端已进入联机世界，`in-world ecosystem verification: PASS`；`1920x1080` 截图 `12` 张，双端 forbidden log markers `0`；最终 beta.1 JAR 合规 `PASS`，SHA-256 `806be790bffc75f3407169d6f2cd9df980923d8646642309ebdcf904297f24e9`。
 - 严格约束：单代理串行；未删除/弱化断言；未修改第三方模组默认配置；未以标题界面代替进世界实测。
 
 ## 已确认问题与处置
@@ -64,22 +64,22 @@
 
 | 编号 | 严重度 | 要求摘要 | 状态 | 修复 commit |
 |---:|---|---|---|---|
-| 1 | P0 | Vacuum 负数 split 无限刷物品；缓冲区满/Regulator 场景零复制回归 | 待修复 | 待记录 |
-| 2 | P0 | OpenGui/held locator 权限距离绕过与菜单 stillValid 守卫 | 待修复 | 待记录 |
-| 3 | P0 | FilterUpdateMessage 任意 DataComponent 注入 | 待修复 | 待记录 |
-| 4 | P1 | ItemStorage.SIDED 事务中途副作用与缓存失效；缓冲区 SnapshotParticipant | 待修复 | 待记录 |
-| 5 | P1 | 缓冲区内能量物品无法充放电 | 待修复 | 待记录 |
-| 6 | P1 | 客户端 loadAdditional 伪装清除与槽位/能量上限被清空 | 待修复 | 待记录 |
-| 7 | P1 | Sodium 多线程网格化线程安全与 Camouflage render data | 待修复 | 待记录 |
-| 8 | P1 | 非分槽 Storage<ItemVariant> 模拟插入虚报容量 | 待修复 | 待记录 |
-| 9 | P1 | ModuleSettingsMessage 服务端数值限幅 | 待修复 | 待记录 |
-| 10 | P1 | BLOCK_HILIGHT_FACE 着色器 vertex format/shader 不匹配 | 待修复 | 待记录 |
-| 11 | P1 | 修复 2 处失效 GameTest 断言 | 待修复 | 待记录 |
-| 12 | P2 | Scheduler 迁移到 END_SERVER_TICK | 待修复 | 待记录 |
-| 13 | P2 | Transfer API 嵌套事务与 FluidUtil 按实际 fill 抽取 | 待修复 | 待记录 |
-| 14 | P2 | ItemHandlerSlotStorage 校验/原子提交与 BufferHandler 邻居通知 | 待修复 | 待记录 |
-| 15 | P2 | 公共类客户端引用解耦，避免 dedicated server NoClassDefFoundError | 待修复 | 待记录 |
-| 16 | P2 | 坐标加载检查、Activator 黑名单粒度、BER/renderer 防护、lang BOM、废弃文件清理 | 待修复 | 待记录 |
+| 1 | P0 | Vacuum 负数 split 无限刷物品；缓冲区满/Regulator 场景零复制回归 | 已修复并回归通过：`vacuumRegulatorDoesNotDuplicateWhenBufferExceedsLimit` | `307a2e86` |
+| 2 | P0 | OpenGui/held locator 权限距离绕过与菜单 stillValid 守卫 | 已修复并回归通过：`heldLocatorShapeAndSecurityMenuAccessAreRejected`、`moduleSettingsPacketRejectsRemoteRouterAccess` | `307a2e86` |
+| 3 | P0 | FilterUpdateMessage 任意 DataComponent 注入 | 已修复并回归通过：`filterUpdateRejectsComponentInjectionAndBulkReplacement` | `307a2e86` |
+| 4 | P1 | ItemStorage.SIDED 事务中途副作用与缓存失效；缓冲区 SnapshotParticipant | 已修复并回归通过：`routerBufferStorageSimulationHasNoCommitSideEffects` | `307a2e86` |
+| 5 | P1 | 缓冲区内能量物品无法充放电 | 已修复并回归通过：`energyItemInRouterBufferChargesAndDischargesExactly` | `307a2e86` |
+| 6 | P1 | 客户端 loadAdditional 伪装清除与槽位/能量上限被清空 | 已修复并回归通过：`clientSyncMarkerClearsOnlyCamouflageAndPreservesClientState` | `307a2e86` |
+| 7 | P1 | Sodium 多线程网格化线程安全与 Camouflage render data | 已修复并回归通过：`camouflageableBlockEntitiesExposeThreadSafeRenderData`、`check_review_regressions.py` | `307a2e86` |
+| 8 | P1 | 非分槽 Storage<ItemVariant> 模拟插入虚报容量 | 已修复并回归通过：`nonSlottedStorageRejectsNonzeroSlotAndSimulatesExactly` | `307a2e86` |
+| 9 | P1 | ModuleSettingsMessage 服务端数值限幅 | 已修复并回归通过：`moduleSettingsPacketClampsNumericRanges`（含普通 0..64、流体百分比 0..100、absolute 非负、Flinger/Detector/maxTransfer） | `307a2e86` + `6d15bccd` |
+| 10 | P1 | BLOCK_HILIGHT_FACE 着色器 vertex format/shader 不匹配 | 已修复并回归通过：`check_review_regressions.py`（POSITION_COLOR + POSITION_COLOR_SHADER + face 顶点无 normal） | `307a2e86` |
+| 11 | P1 | 修复 2 处失效 GameTest 断言 | 已修复并回归通过：`invalidSyncTuningDoesNotCrashRouter`、`energyDistributorDistributesToTargets` | `307a2e86` |
+| 12 | P2 | Scheduler 迁移到 END_SERVER_TICK | 已修复并回归通过：`runGametest` 70/70 + 双端 smoke | `307a2e86` |
+| 13 | P2 | Transfer API 嵌套事务与 FluidUtil 按实际 fill 抽取 | 已修复并回归通过：`fluidAdapterTransfersExactlyWholeBucketsInDroplets`、`energyUpgradeAndExternalTransactionsRespectRedstoneGate` | `307a2e86` |
+| 14 | P2 | ItemHandlerSlotStorage 校验/原子提交与 BufferHandler 邻居通知 | 已修复并回归通过：`routerBufferStorageSimulationHasNoCommitSideEffects`、`energyItemInRouterBufferChargesAndDischargesExactly` | `307a2e86` |
+| 15 | P2 | 公共类客户端引用解耦，避免 dedicated server NoClassDefFoundError | 已修复并回归通过：`server smoke: PASS`（生产 runServer 无验证入口、0 forbidden markers） | `307a2e86` |
+| 16 | P2 | 坐标加载检查、Activator 黑名单粒度、BER/renderer 防护、lang BOM、废弃文件清理 | 已修复并回归通过：`senderMk3UnloadedTargetDoesNotLoadChunkOrTransfer`、全套模块 GameTest、`in-world ecosystem verification: PASS`；`appendHoverText` 新 DataComponent 修正 | `307a2e86` + `6d15bccd` |
 
 ### 本轮打包硬约束
 
@@ -90,7 +90,7 @@
 
 ## 当前待办
 
-执行独立三路 Code Review 16 项修复、sourceSet 拆分、beta.1 打包与全量回归。
+推送最终修复 commit 到 PR #3；不合并。
 
 ## 停止条件触发情况
 
