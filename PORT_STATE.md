@@ -1,12 +1,12 @@
 # Modular Routers Fabric 移植状态（热数据）
 
-更新时间：2026-12-12 01:59 UTC
+更新时间：2026-12-12 02:07 UTC
 
 ## 当前阶段
 
 - 上游基线：`desht/ModularRouters` tag `v13.2.7`（commit `1df4d08`）。
 - 工作分支：`fabric-port-v13.2.7`。
-- 当前阶段：阶段 3 已完成。最终全量 `scripts/verify_all.sh` 已实际跑通，输出结尾为 `verify_all: PASS`。
+- 当前阶段：阶段 3 已完成并合并入 `main`（merge commit `1e165d96`）。最终全量 `scripts/verify_all.sh` 已实际跑通，输出结尾为 `verify_all: PASS`；合并后的 main 分支 GitHub Actions `build` 也已通过。
 - 严格约束仍生效：未派发子代理；未用空实现、删除模块或注释核心逻辑换取通过。
 
 ## 上游清单实测数字
@@ -62,7 +62,7 @@
 
 ## 已知未完成/不可宣称项
 
-- 独立 GitHub 仓库已创建：`LiJiaHua1024/ModularRouters-Fabric`；分支 `fabric-port-v13.2.7` 已 push，PR #1 已创建且 mergeable；GitHub Actions `build` 已在 PR #1 通过（strict build + Fabric GameTest）。
+- 独立 GitHub 仓库已创建：`LiJiaHua1024/ModularRouters-Fabric`；PR #1 已合并入 `main`；GitHub Actions `build` 在 PR 与合并后的 `main` 分支均通过（strict build + Fabric GameTest）。
 - crafting `ResultSlot` owner/augment 逻辑已通过 Mixin 接入，但没有单独自动驱动 crafting UI；见 `PORT_DECISIONS.md`。
 - EMI 仅共启动冒烟；未自动打开配方查看器逐项核对。
 - Patchouli 未安装，guide book 阅读器 GUI 未验证。
@@ -70,6 +70,6 @@
 
 ## 下一步动作
 
-1. 等待用户 review/merge PR #1。
-2. 仓库级 Blueprint 已由用户接受并保存。
-3. 发布前如需正式 release，可基于已验证 JAR 创建 GitHub Release 并补充新建的非官方封面图。
+1. 仓库级 Blueprint 已由用户接受并保存。
+2. 发布前如需正式 release，可基于已验证 JAR 创建 GitHub Release 并补充新建的非官方封面图。
+3. 后续功能修复/上游追平应在新的分支上进行。
