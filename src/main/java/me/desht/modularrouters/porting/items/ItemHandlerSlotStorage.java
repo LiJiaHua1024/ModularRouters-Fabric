@@ -76,7 +76,7 @@ public class ItemHandlerSlotStorage extends SnapshotParticipant<ItemHandlerSlotS
         if (!variant.isBlank() && !variant.equals(resource)) return 0;
         if (!handler.isItemValid(slot, resource.toStack())) return 0;
         long capacity = Math.min(getCapacity(), resource.toStack().getMaxStackSize());
-        long inserted = Math.min(maxAmount, capacity - amount);
+        long inserted = Math.min(maxAmount, Math.max(0L, capacity - amount));
         if (inserted > 0) {
             updateSnapshots(transaction);
             if (variant.isBlank()) variant = resource;

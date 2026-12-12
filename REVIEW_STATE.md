@@ -1,12 +1,12 @@
 # Modular Routers Fabric 对抗式审计状态（热数据）
 
-更新时间：2026-12-12 06:55 UTC
+更新时间：2026-12-12 07:33 UTC
 
 ## 当前阶段
 
 - 审计分支：`devin/1797042366-adversarial-review`（基于 `main` / merge `a7342ebc`）。
-- 当前阶段：独立三路 Code Review 16 项已全部修复并完成最终全量回归；准备推送 PR #3。
-- 当前实测基线：`scripts/verify_all.sh` 最终回归 `PASS`；Fabric GameTest `70/70`；Diff registry/asset 缺失 `0/0`；默认 Lithium + Sodium + EMI + Jade + ModMenu 真实客户端已进入联机世界，`in-world ecosystem verification: PASS`；`1920x1080` 截图 `12` 张，双端 forbidden log markers `0`；最终 beta.1 JAR 合规 `PASS`，SHA-256 `806be790bffc75f3407169d6f2cd9df980923d8646642309ebdcf904297f24e9`。
+- 当前阶段：独立三路 Code Review 16 项及 PR #3 最终 4 点补丁已全部修复并完成最终全量回归；准备推送 PR #3。
+- 当前实测基线：`scripts/verify_all.sh` 最终回归 `PASS`；Fabric GameTest `71/71`；Diff registry/asset 缺失 `0/0`；默认 Lithium + Sodium + EMI + Jade + ModMenu 真实客户端已进入联机世界，`in-world ecosystem verification: PASS`；`1920x1080` 截图 `12` 张，双端 forbidden log markers `0`；最终 beta.1 JAR 合规 `PASS`，SHA-256 `34b5b10f7e3883ed0ce0a8ff708148615cca9455f5e553916076ca85c807701f`。
 - 严格约束：单代理串行；未删除/弱化断言；未修改第三方模组默认配置；未以标题界面代替进世界实测。
 
 ## 已确认问题与处置
@@ -87,6 +87,17 @@
 - 正式 JAR：`gametest/` 与 `verification/` 类计数必须为 0；`fabric.mod.json` 不含 `fabric-gametest`；`LICENSE_modular-routers-fabric` 与 icon 必须存在。
 - 仓库：移除 `maven.aliyun.com` 硬编码，恢复 `mavenCentral()`；`sourcesJar` 显式包含 LICENSE。
 
+
+## PR #3 最终 4 点补丁（本轮）
+
+| 编号 | 严重度 | 要求摘要 | 状态 |
+|---:|---|---|---|
+| 1 | P1 | 非分槽多视图 Storage 允许按 slot 提取，`slot=1` 回归测试 | 已修复并回归通过：`nonSlottedStorageExtractsFromSecondView` |
+| 2 | P2 | `ItemHandlerSlotStorage.insert()` 防止超上限堆叠产生负插入量 | 已修复并回归通过 |
+| 3 | P2 | Activator 空挥时仍应用物品/方块交互黑名单 | 已修复并回归通过 |
+| 4 | P3 | Camouflage 颜色防递归、beam renderer null-world 防护、BufferHandler NBT contentsVersion、BLOCK_HILIGHT_FACE 静态检查截取区间 | 已修复并回归通过 |
+
+备注：本轮同时将联机 GUI 自动化中的打开/关闭动作改为有限重试，消除单 tick 网络往返竞态；最终断言未弱化。
 
 ## 当前待办
 

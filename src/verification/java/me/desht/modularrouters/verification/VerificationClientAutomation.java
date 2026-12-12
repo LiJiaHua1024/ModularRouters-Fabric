@@ -150,7 +150,7 @@ public final class VerificationClientAutomation {
     }
 
     private static void openRouter(Minecraft mc) {
-        if (ticks == 1) {
+        if (ticks == 1 || ticks % 20 == 0) {
             BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(VerificationServerSetup.ROUTER_POS), Direction.SOUTH, VerificationServerSetup.ROUTER_POS, false);
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
         }
@@ -167,13 +167,17 @@ public final class VerificationClientAutomation {
 
     private static void openModule(Minecraft mc, int moduleSlot, Class<? extends ModuleScreen> screenClass, int next) {
         if (mc.screen instanceof ModularRouterScreen routerScreen) {
-            if (ticks == 1) clickSlot(routerScreen, 37 + moduleSlot, 2);
+            if (ticks == 1 || ticks % 20 == 0) clickSlot(routerScreen, 37 + moduleSlot, 2);
             timeout(200, "still in router GUI opening module slot " + moduleSlot);
             return;
         }
         if (screenClass.isInstance(mc.screen) && (screenClass != ModuleScreen.class || mc.screen.getClass() == ModuleScreen.class)) {
             ModuleScreen module = (ModuleScreen) mc.screen;
             if (module.getMenu().getLocator().routerSlot() == moduleSlot) advance(next);
+            return;
+        }
+        if (mc.screen instanceof ModuleScreen && (ticks == 1 || ticks % 20 == 0)) {
+            pressEscape(mc);
         }
     }
 
@@ -189,7 +193,7 @@ public final class VerificationClientAutomation {
 
     private static void openSenderSubFilter(Minecraft mc, int filterSlot, Class<?> screenClass, int next) {
         if (mc.screen instanceof ModuleScreen screen) {
-            if (ticks == 1) clickSlot(screen, filterSlot, 2);
+            if (ticks == 1 || ticks % 20 == 0) clickSlot(screen, filterSlot, 2);
             timeout(240, "filter GUI did not open from sender slot " + filterSlot + "; current=" + mc.screen.getClass().getName());
         } else if (screenClass.isInstance(mc.screen)) {
             advance(next);
@@ -220,7 +224,7 @@ public final class VerificationClientAutomation {
 
     private static void closeModuleToRouter(Minecraft mc, int next) {
         if (mc.screen instanceof ModuleScreen) {
-            if (ticks == 1) pressEscape(mc);
+            if (ticks == 1 || ticks % 20 == 0) pressEscape(mc);
         } else if (mc.screen instanceof ModularRouterScreen) {
             advance(next);
         }
@@ -258,7 +262,7 @@ public final class VerificationClientAutomation {
 
     private static void closeRouterToWorld(Minecraft mc) {
         if (mc.screen instanceof ModularRouterScreen) {
-            if (ticks == 1) pressEscape(mc);
+            if (ticks == 1 || ticks % 20 == 0) pressEscape(mc);
         } else if (mc.screen == null) {
             mc.player.setYRot(180.0f);
             mc.player.setXRot(14.0f);

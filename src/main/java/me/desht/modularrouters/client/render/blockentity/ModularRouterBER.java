@@ -144,7 +144,9 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
     }
 
     private void renderBeamLine(BeamData beam, PoseStack matrixStack, MultiBufferSource buffer, float progress, Vec3 startPos, Vec3 endPos) {
-        int alpha = (int) (Mth.sin((Minecraft.getInstance().level.getGameTime() % 20) / 20f * 3.1415927f) * 128 + 32);
+        Level world = Minecraft.getInstance().level;
+        if (world == null) return;
+        int alpha = (int) (Mth.sin((world.getGameTime() % 20) / 20f * 3.1415927f) * 128 + 32);
         int[] colors = beam.getRGB();
         Matrix4f positionMatrix = matrixStack.last().pose();
         double len = startPos.distanceTo(endPos);

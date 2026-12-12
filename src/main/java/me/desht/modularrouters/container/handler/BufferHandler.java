@@ -2,6 +2,8 @@ package me.desht.modularrouters.container.handler;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.core.ModBlocks;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import me.desht.modularrouters.porting.capabilities.Capabilities;
 import me.desht.modularrouters.porting.capabilities.ItemCapability;
@@ -56,6 +58,12 @@ public class BufferHandler extends ItemStackHandler {
             modified.compareAndSet(false, true);
         }
         return newVal;
+    }
+
+    @Override
+    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
+        super.deserializeNBT(provider, tag);
+        contentsVersion++;
     }
 
     public long getContentsVersion() {

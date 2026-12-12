@@ -72,8 +72,12 @@ public class ItemStorageHandler implements IItemHandler {
         if (storage instanceof SlottedStorage<ItemVariant> slotted) {
             if (slot < 0 || slot >= slotted.getSlotCount()) return ItemStack.EMPTY;
             target = slotted.getSlot(slot);
-        } else if (slot != 0) {
-            return ItemStack.EMPTY;
+        } else {
+            List<StorageView<ItemVariant>> views = views();
+            if (slot < 0 || slot >= views.size() || !(views.get(slot) instanceof Storage<?>)) return ItemStack.EMPTY;
+            @SuppressWarnings("unchecked")
+            Storage<ItemVariant> viewStorage = (Storage<ItemVariant>) views.get(slot);
+            target = viewStorage;
         }
         try (Transaction tx = Transaction.openNested(Transaction.getCurrentUnsafe())) {
             long extracted = target.extract(ItemVariant.of(existing), amount, tx);

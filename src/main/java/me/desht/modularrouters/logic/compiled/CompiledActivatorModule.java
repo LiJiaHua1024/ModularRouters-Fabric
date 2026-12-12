@@ -100,8 +100,7 @@ public class CompiledActivatorModule extends CompiledModule {
         fakePlayer.setXRot(getAbsoluteFacing().getAxis() == Direction.Axis.Y ? getAbsoluteFacing().getStepY() * -90 : settings.lookDirection.pitch);
         BlockHitResult hitResult = doRayTrace(pos, fakePlayer);
         BlockState state = world.getBlockState(hitResult.getBlockPos());
-        if (hitResult.getType() != HitResult.Type.MISS
-                && interactionBlacklist.contains(new InteractionKey(stack.isEmpty() ? Items.AIR : stack.getItem(), state.getBlock()))) {
+        if (interactionBlacklist.contains(new InteractionKey(stack.isEmpty() ? Items.AIR : stack.getItem(), state.getBlock()))) {
             return false;
         }
         try {

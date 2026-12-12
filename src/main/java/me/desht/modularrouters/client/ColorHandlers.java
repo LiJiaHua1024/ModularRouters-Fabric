@@ -1,5 +1,6 @@
 package me.desht.modularrouters.client;
 
+import me.desht.modularrouters.block.CamouflageableBlock;
 import me.desht.modularrouters.util.TintColor;
 import me.desht.modularrouters.core.ModBlocks;
 import me.desht.modularrouters.core.ModItems;
@@ -24,7 +25,8 @@ public class ColorHandlers {
     public static void registerBlockColorHandlers() {
         ColorProviderRegistry.BLOCK.register((state, reader, pos, tintIndex) -> {
             if (pos == null || reader == null) return -1;
-            if (reader.getBlockEntityRenderData(pos) instanceof net.minecraft.world.level.block.state.BlockState camouflage) {
+            if (reader.getBlockEntityRenderData(pos) instanceof net.minecraft.world.level.block.state.BlockState camouflage
+                    && !(camouflage.getBlock() instanceof CamouflageableBlock)) {
                 return Minecraft.getInstance().getBlockColors().getColor(camouflage, reader, pos, tintIndex);
             } else {
                 return 0xffffff;

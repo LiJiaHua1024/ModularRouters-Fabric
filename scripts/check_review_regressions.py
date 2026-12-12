@@ -15,10 +15,11 @@ if 'POSITION_COLOR_NORMAL' in face_decl:
 for rel in ['client/render/area/ModuleTargetRenderer.java', 'client/render/blockentity/ModularRouterBER.java']:
     text = (root / rel).read_text()
     if 'BLOCK_HILIGHT_FACE' in text:
-        face_section = text.split('BLOCK_HILIGHT_FACE')[0]
-        # The face quads are the POSITION_COLOR vertices immediately before this render type is batched.
-        tail = face_section[-5000:]
-        if '.setNormal(' in tail and 'renderBeams' not in tail[-1000:]:
+        if rel.endswith('ModuleTargetRenderer.java'):
+            face_section = text.split('getBuffer(ModRenderTypes.BLOCK_HILIGHT_FACE)', 1)[1].split('endBatch(ModRenderTypes.BLOCK_HILIGHT_FACE)', 1)[0]
+        else:
+            face_section = text.split('private void addVertices', 1)[1].split('\n    }', 1)[0]
+        if '.setNormal(' in face_section:
             errors.append(f'{rel} still writes normals for POSITION_COLOR face quads')
 
 camo_model = (root / 'client/model/CamouflagingModel.java').read_text()

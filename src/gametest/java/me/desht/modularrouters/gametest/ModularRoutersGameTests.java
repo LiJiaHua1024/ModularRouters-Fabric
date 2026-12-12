@@ -1453,7 +1453,42 @@ public class ModularRoutersGameTests implements FabricGameTest {
             helper.assertTrue(remainder.isEmpty(), "slot 0 insertion rejected");
             helper.assertValueEqual(first.stack.getCount(), 5, "slot 0 insertion count");
             helper.assertTrue(second.stack.isEmpty(), "slot 0 insertion leaked into second view");
-            helper.assertTrue(handler.extractItem(1, 1, false).isEmpty(), "non-slotted storage extracted through slot 1");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void nonSlottedStorageExtractsFromSecondView(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            class SlotStorage extends net.fabricmc.fabric.api.transfer.v1.item.base.SingleStackStorage {
+                ItemStack stack = ItemStack.EMPTY;
+                @Override protected ItemStack getStack() { return stack; }
+                @Override protected void setStack(ItemStack stack) { this.stack = stack; }
+            }
+            var first = new SlotStorage();
+            var second = new SlotStorage();
+            var multiView = new net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant>() {
+                @Override public long insert(net.fabricmc.fabric.api.transfer.v1.item.ItemVariant resource, long maxAmount, net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) {
+                    return first.insert(resource, maxAmount, transaction);
+                }
+                @Override public long extract(net.fabricmc.fabric.api.transfer.v1.item.ItemVariant resource, long maxAmount, net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) {
+                    return first.extract(resource, maxAmount, transaction);
+                }
+                @Override public java.util.Iterator<net.fabricmc.fabric.api.transfer.v1.storage.StorageView<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant>> iterator() {
+                    return java.util.List.<net.fabricmc.fabric.api.transfer.v1.storage.StorageView<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant>>of(first, second).iterator();
+                }
+            };
+            var handler = new me.desht.modularrouters.porting.items.ItemStorageHandler(multiView);
+            second.stack = new ItemStack(Items.CARROT, 3);
+
+            ItemStack simulated = handler.extractItem(1, 2, true);
+            helper.assertValueEqual(simulated.getCount(), 2, "slot 1 simulation count");
+            helper.assertTrue(simulated.is(Items.CARROT), "slot 1 simulation item");
+            helper.assertValueEqual(second.stack.getCount(), 3, "slot 1 simulation mutated view");
+            ItemStack extracted = handler.extractItem(1, 2, false);
+            helper.assertValueEqual(extracted.getCount(), 2, "slot 1 extraction count");
+            helper.assertTrue(extracted.is(Items.CARROT), "slot 1 extraction item");
+            helper.assertValueEqual(second.stack.getCount(), 1, "slot 1 extraction remainder");
+            helper.assertTrue(first.stack.isEmpty(), "slot 1 extraction drained first view");
         }).thenSucceed();
     }
 
