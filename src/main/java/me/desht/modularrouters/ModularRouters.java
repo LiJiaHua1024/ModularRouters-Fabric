@@ -48,8 +48,16 @@ public class ModularRouters implements ModInitializer {
                 me.desht.modularrouters.event.TickEventHandler.TickCounter++;
             }
         });
-        ServerLifecycleEvents.SERVER_STARTING.register(server -> currentServer = server);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> currentServer = null);
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            currentServer = server;
+            XPCollection.detectXPTypes();
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            currentServer = null;
+            me.desht.modularrouters.logic.compiled.CompiledActivatorModule.clearInteractionBlacklist();
+            me.desht.modularrouters.util.Scheduler.server().clear();
+            me.desht.modularrouters.event.TickEventHandler.TickCounter = 0;
+        });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 me.desht.modularrouters.porting.common.NeoForge.EVENT_BUS.post(
                         new me.desht.modularrouters.porting.event.PlayerEvent.PlayerLoggedInEvent(handler.player)));
@@ -57,7 +65,6 @@ public class ModularRouters implements ModInitializer {
                 me.desht.modularrouters.porting.common.NeoForge.EVENT_BUS.post(
                         new me.desht.modularrouters.porting.event.PlayerEvent.PlayerLoggedOutEvent(handler.player)));
 
-        XPCollection.detectXPTypes();
         ModNameCache.init();
         LOGGER.info(MODNAME + " (Unofficial Fabric) is loading!");
     }

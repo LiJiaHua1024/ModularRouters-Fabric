@@ -306,6 +306,15 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         return false;
     }
 
+    @Override
+    public void setRemoved() {
+        for (CompiledIndexedModule cim : compiledModules) {
+            cim.compiledModule().cleanup(this);
+        }
+        compiledModules.clear();
+        super.setRemoved();
+    }
+
     public void clientTick() {
         for (Iterator<BeamData> iterator = beams.iterator(); iterator.hasNext(); ) {
             BeamData beam = iterator.next();

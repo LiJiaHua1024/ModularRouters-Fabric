@@ -1,12 +1,12 @@
 # Modular Routers Fabric 对抗式审计状态（热数据）
 
-更新时间：2026-12-12 07:33 UTC
+更新时间：2026-12-12 08:43 UTC
 
 ## 当前阶段
 
 - 审计分支：`devin/1797042366-adversarial-review`（基于 `main` / merge `a7342ebc`）。
-- 当前阶段：独立三路 Code Review 16 项及 PR #3 最终 4 点补丁已全部修复并完成最终全量回归；准备推送 PR #3。
-- 当前实测基线：`scripts/verify_all.sh` 最终回归 `PASS`；Fabric GameTest `71/71`；Diff registry/asset 缺失 `0/0`；默认 Lithium + Sodium + EMI + Jade + ModMenu 真实客户端已进入联机世界，`in-world ecosystem verification: PASS`；`1920x1080` 截图 `12` 张，双端 forbidden log markers `0`；最终 beta.1 JAR 合规 `PASS`，SHA-256 `34b5b10f7e3883ed0ce0a8ff708148615cca9455f5e553916076ca85c807701f`。
+- 当前阶段：5 路深度审计 26 项（4 P0、13 P1、9 P2）已全部修复并完成最终全量回归；准备提交并推送 PR #3。
+- 当前实测基线：`scripts/verify_all.sh` 最终回归 `PASS`；Fabric GameTest `85/85`；Diff registry/asset 缺失 `0/0`；`neoforge:conditions`/旧 `forge:` 标签残留 `0/0`；server smoke 与 client/server smoke `PASS`；默认 Lithium + Sodium + EMI + Jade + ModMenu 真实客户端已进入联机世界，`in-world ecosystem verification: PASS`；`1920x1080` 截图 `13` 张，双端 forbidden log markers `0`；最终 beta.1 JAR 合规 `PASS`，SHA-256 `d35adab7a611ed8ce678b2062897d986d45a1bcc08235a8a6024d40634f5d231`，`gametest=0`、`verification=0`。
 - 严格约束：单代理串行；未删除/弱化断言；未修改第三方模组默认配置；未以标题界面代替进世界实测。
 
 ## 已确认问题与处置
@@ -99,9 +99,49 @@
 
 备注：本轮同时将联机 GUI 自动化中的打开/关闭动作改为有限重试，消除单 tick 网络往返竞态；最终断言未弱化。
 
+## 5 路深度审计 26 项修复清单（本轮）
+
+| 编号 | 严重度 | 状态 | 精确回归测试/验证名 |
+|---:|---|---|---|
+| 1 | P0 Vacuum GUI NPE | 已修复 | `vacuumModuleGuiOpensWithoutNpe`（进世界） |
+| 2 | P0 ModuleMenu 模块移出/丢弃刷 Augment | 已修复 | `heldModuleMenuRejectsMovingHostingModuleAndInvalidatesMovedStack` |
+| 3 | P0 桶装流体向部分满储罐刷流体 | 已修复 | `fluidTransferDoesNotCreatePartialBucketFromItemContainer`、`fluidModuleDoesNotDrainBucketIntoPartiallyFilledTank` |
+| 4 | P0 RouterFluidStorage 同事务复制/吞噬 | 已修复 | `routerFluidStorageReusesBufferSlotWithinTransaction` |
+| 5 | P1 纯 StorageView 提取回归 | 已修复 | `pureStorageViewExtractsWithoutStorageInterface` |
+| 6 | P1 Jade entrypoint/空数据 | 已修复 | `jadeHudShowsRouterModuleAndRedstone`（进世界） + 静态检查 |
+| 7 | P1 拾取延迟强化配方 tag | 已修复 | `pickupDelayAugmentRecipeAcceptsSlimeBallTag` |
+| 8 | P1 合成输入镐被原地改无限耐久 | 已修复 | `pickaxeModuleRecipeDoesNotMutateCraftingInput` |
+| 9 | P1 item-tags 按钮错读 components | 已修复 | `senderMatchItemTagsButtonSync`（进世界） |
+| 10 | P1 延迟设置关闭丢失 | 已修复 | `modulePendingSettingsFlushOnEsc`（进世界） |
+| 11 | P1 路由器内 SmartFilter 修改不重编译 | 已修复 | `installedSmartFilterUpdateMarksRouterForRecompile` |
+| 12 | P1 IntegerTextField/E 键行为 | 已修复 | `integerTextFieldMalformedAndOverflowInputSafe`、`regexEditorInventoryKeyStaysOpen`（进世界） |
+| 13 | P1 倒流体失败吞 1000 mB | 已修复 | `fluidModuleFailedPourDoesNotDrainBucket` |
+| 14 | P1 重置 PlayerModule 吞 Augment | 已修复 | `playerModuleResetReturnsAugmentsWhenPlayerOwned` |
+| 15 | P1 ItemStackHandler 反序列化残留旧槽 | 已修复 | `itemStackHandlerDeserializeClearsStaleSlots` |
+| 16 | P1 CompiledPlayerModule 监听器泄漏 | 已修复 | `removingRouterUnregistersCompiledPlayerModuleListeners` |
+| 17 | P1 流体 XP 检测时机/桶物品 | 已修复 | `filledBucketUsesFluidBucketItemForNonWaterFluids` + `SERVER_STARTING` 静态检查 |
+| 18 | P2 Extruder2 模板计数 | 已修复 | `check_review_regressions.py` |
+| 19 | P2 Bulk Filter quick-move | 已修复 | `check_review_regressions.py` + 双端 GUI 回归 |
+| 20 | P2 FloatTextField locale | 已修复 | `check_review_regressions.py` |
+| 21 | P2 FilterUpdate 保留非过滤组件 | 已修复 | `check_review_regressions.py` + 既有 filter update GameTest |
+| 22 | P2 MouseOverHelp 坐标偏移 | 已修复 | 源码修正 + 双端 GUI 回归 |
+| 23 | P2 RouterMenu shift-insert 范围 | 已修复 | `check_review_regressions.py` + 双端 GUI 回归 |
+| 24 | P2 giveItemToPlayer 客户端守卫 | 已修复 | `check_review_regressions.py` |
+| 25 | P2 服务器停止清理/Scheduler overwrite | 已修复 | `schedulerExecutesMultipleSameTickTasksWithoutOverwrite` + `SERVER_STOPPED` 静态检查 |
+| 26 | P2 SYNC_TUNING/config/ModMenu/Vacuum/Jade 实机 | 已修复 | `invalidSyncTuningDoesNotCrashRouter`、`vacuumModuleGuiOpensWithoutNpe`、`jadeHudShowsRouterModuleAndRedstone`、静态检查 |
+
+### 本轮最终验证记录
+
+- `scripts/verify_all.sh`：`verify_all: PASS`。
+- GameTest：`85/85`，`All 85 required tests passed`。
+- 双端冒烟：`server smoke: PASS`、`client/server smoke: PASS`。
+- 全生态进世界：`in-world ecosystem verification: PASS`；`vacuumModuleGuiOpensWithoutNpe: PASS`；`jadeHudShowsRouterModuleAndRedstone: PASS`；`senderMatchItemTagsButtonSync: PASS`；`modulePendingSettingsFlushOnEsc: PASS`；`integerTextFieldMalformedAndOverflowInputSafe: PASS`；`regexEditorInventoryKeyStaysOpen: PASS`。
+- Jade 捕获文本：`Modular Router / Modules: 6 / Redstone Mode: Always / 14 Stone`。
+- release compliance：`PASS`；正式 JAR 内 `gametest=0`、`verification=0`。
+
 ## 当前待办
 
-推送最终修复 commit 到 PR #3；不合并。
+提交并推送最终修复 commit 到 PR #3；不合并。
 
 ## 停止条件触发情况
 

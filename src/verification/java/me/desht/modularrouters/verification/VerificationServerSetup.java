@@ -78,7 +78,12 @@ public final class VerificationServerSetup {
                 router.getModules().setStackInSlot(1, moduleWithRedstone(ModItems.FLUID_MODULE, RelativeDirection.UP, false));
                 router.getModules().setStackInSlot(2, moduleWithRedstone(ModItems.ENERGY_DISTRIBUTOR_MODULE, RelativeDirection.NONE, false));
                 router.getModules().setStackInSlot(3, moduleWithRedstone(ModItems.BREAKER_MODULE, RelativeDirection.UP, false));
-                router.getModules().setStackInSlot(4, moduleWithRedstone(ModItems.EXTRUDER_MODULE_1, RelativeDirection.NONE, false));
+                ItemStack extruderModule = moduleWithRedstone(ModItems.EXTRUDER_MODULE_1, RelativeDirection.NONE, false);
+                new AugmentHandler(extruderModule, null).insertItem(1, ModItems.REGULATOR_AUGMENT.toStack(), false);
+                router.getModules().setStackInSlot(4, extruderModule);
+                ItemStack vacuumModule = moduleWithRedstone(ModItems.VACUUM_MODULE, RelativeDirection.UP, false);
+                new AugmentHandler(vacuumModule, null).insertItem(1, ModItems.XP_VACUUM_AUGMENT.toStack(), false);
+                router.getModules().setStackInSlot(5, vacuumModule);
                 ((me.desht.modularrouters.porting.items.ItemStackHandler) router.getUpgrades()).setStackInSlot(1, camouflage(Blocks.STONE_BRICKS));
                 router.insertBuffer(new ItemStack(Items.STONE, 16));
             });
@@ -157,6 +162,9 @@ public final class VerificationServerSetup {
             ModuleSettings senderSettings = sender.getOrDefault(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettings.DEFAULT);
             require(senderSettings.flags().whiteList(), "sender whitelist click did not sync");
             require(senderSettings.redstoneBehaviour() == RedstoneBehaviour.HIGH, "sender redstone click did not sync: " + senderSettings.redstoneBehaviour());
+            require(senderSettings.flags().matchItemTags(), "sender match-item-tags click did not sync");
+            require(!senderSettings.flags().matchComponents(), "sender match-components changed when match-item-tags was clicked");
+            ModularRouters.LOGGER.info("[MR_VERIFY] senderMatchItemTagsButtonSync: PASS");
             ModuleFilterHandler filters = new ModuleFilterHandler(sender, router);
             require(filters.getStackInSlot(0).is(ModItems.REGEX_FILTER.get()), "regex filter missing from sender slot 0");
             require(filters.getStackInSlot(1).is(ModItems.BULK_ITEM_FILTER.get()), "bulk filter was not inserted through module GUI");
@@ -173,6 +181,8 @@ public final class VerificationServerSetup {
             ItemStack extruder = router.getModules().getStackInSlot(4);
             ModuleSettings extruderSettings = extruder.getOrDefault(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettings.DEFAULT);
             require(extruderSettings.flags().whiteList(), "extruder whitelist click did not sync");
+            require(extruderSettings.regulatorAmount() == 3, "pending extruder regulator edit did not flush on close: " + extruderSettings.regulatorAmount());
+            ModularRouters.LOGGER.info("[MR_VERIFY] modulePendingSettingsFlushOnEsc: PASS");
 
             writeStatus("OK");
             ModularRouters.LOGGER.info("[MR_VERIFY] server GUI synchronization assertions passed");

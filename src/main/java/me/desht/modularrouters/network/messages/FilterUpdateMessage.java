@@ -62,7 +62,7 @@ public record FilterUpdateMessage(MFLocator locator, ItemStack newFilterStack) i
             return null;
         }
 
-        ItemStack updated = new ItemStack(original.getItem(), original.getCount());
+        ItemStack updated = original.copy();
         if (original.getItem() instanceof ModFilter || original.getItem() instanceof TagFilter || original.getItem() instanceof RegexFilter) {
             List<String> strings = clientStack.getOrDefault(ModDataComponents.FILTER_STRINGS.get(), List.of());
             if (strings.size() > ModFilter.MAX_SIZE || strings.stream().anyMatch(string -> string.length() > 256)) {

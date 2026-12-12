@@ -21,8 +21,9 @@ public class RouterFluidStorage implements Storage<FluidVariant> {
     }
 
     private Storage<FluidVariant> underlying() {
-        if (router.getBufferItemStack().isEmpty()) return Storage.empty();
-        ContainerItemContext context = ContainerItemContext.ofSingleSlot(new ItemHandlerSlotStorage(router.getBuffer(), 0));
+        ItemHandlerSlotStorage bufferSlot = router.getBufferStorage();
+        if (bufferSlot.isResourceBlank()) return Storage.empty();
+        ContainerItemContext context = ContainerItemContext.ofSingleSlot(bufferSlot);
         Storage<FluidVariant> storage = context.find(FluidStorage.ITEM);
         return storage == null ? Storage.empty() : storage;
     }

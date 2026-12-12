@@ -1629,4 +1629,366 @@ public class ModularRoutersGameTests implements FabricGameTest {
     }
 
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void heldModuleMenuRejectsMovingHostingModuleAndInvalidatesMovedStack(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            var player = helper.makeMockServerPlayerInLevel();
+            ItemStack module = ModItems.SENDER_MODULE_1.toStack();
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, module);
+            var locator = me.desht.modularrouters.util.MFLocator.heldModule(net.minecraft.world.InteractionHand.MAIN_HAND);
+            var menu = new me.desht.modularrouters.container.ModuleMenu(
+                    me.desht.modularrouters.core.ModMenuTypes.BASE_MODULE_MENU.get(), 1, player.getInventory(), locator);
+            helper.assertTrue(menu.stillValid(player), "valid held module menu rejected");
+
+            int hostedSlot = -1;
+            for (int i = 0; i < menu.slots.size(); i++) {
+                if (menu.slots.get(i).getItem() == module) {
+                    hostedSlot = i;
+                    break;
+                }
+            }
+            final int slot = hostedSlot;
+            helper.assertTrue(slot >= 0, "hosting module slot not found in menu");
+            for (net.minecraft.world.inventory.ClickType type : new net.minecraft.world.inventory.ClickType[]{
+                    net.minecraft.world.inventory.ClickType.PICKUP,
+                    net.minecraft.world.inventory.ClickType.THROW,
+                    net.minecraft.world.inventory.ClickType.QUICK_MOVE,
+                    net.minecraft.world.inventory.ClickType.SWAP,
+                    net.minecraft.world.inventory.ClickType.CLONE}) {
+                menu.clicked(slot, 0, type, player);
+            }
+            menu.clicked(slot, 40, net.minecraft.world.inventory.ClickType.SWAP, player);
+            helper.assertTrue(player.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND) == module,
+                    "hosting module moved by container click");
+
+            module.setCount(2);
+            helper.assertFalse(menu.stillValid(player), "stacked hosting module remained valid");
+            module.setCount(1);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            helper.assertFalse(menu.stillValid(player), "moved hosting module remained valid");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void fluidTransferDoesNotCreatePartialBucketFromItemContainer(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            class BucketOnlyTank extends me.desht.modularrouters.porting.fluids.capability.templates.FluidTank {
+                BucketOnlyTank(int capacity) {
+                    super(capacity);
+                }
+
+                @Override
+                public me.desht.modularrouters.porting.fluids.FluidStack drain(
+                        me.desht.modularrouters.porting.fluids.FluidStack resource, FluidAction action) {
+                    return resource.getAmount() < 1000 ? me.desht.modularrouters.porting.fluids.FluidStack.EMPTY.copy() : super.drain(resource, action);
+                }
+            }
+            BucketOnlyTank source = new BucketOnlyTank(1000);
+            source.setFluid(new me.desht.modularrouters.porting.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000));
+            var destination = new me.desht.modularrouters.porting.fluids.capability.templates.FluidTank(1000);
+            destination.setFluid(new me.desht.modularrouters.porting.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 500));
+
+            var transferred = me.desht.modularrouters.porting.fluids.FluidUtil.tryFluidTransfer(destination, source, 1000, true);
+            helper.assertTrue(transferred.isEmpty(), "partial bucket transfer incorrectly succeeded");
+            helper.assertValueEqual(source.getFluidAmount(), 1000, "source lost fluid in rejected partial transfer");
+            helper.assertValueEqual(destination.getFluidAmount(), 500, "destination gained fluid in rejected partial transfer");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void routerFluidStorageReusesBufferSlotWithinTransaction(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        helper.startSequence().thenExecute(() -> {
+            router.insertBuffer(new ItemStack(Items.WATER_BUCKET));
+            var storage = new me.desht.modularrouters.util.transfer.RouterFluidStorage(router.router());
+            var water = net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant.of(net.minecraft.world.level.material.Fluids.WATER);
+            try (var tx = net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+                long first = storage.extract(water, 81000, tx);
+                long second = storage.extract(water, 81000, tx);
+                helper.assertValueEqual(first, 81000L, "first transactional bucket extraction");
+                helper.assertValueEqual(second, 0L, "same bucket extracted twice in one transaction");
+            }
+            helper.assertTrue(router.getBuffer().is(Items.WATER_BUCKET), "aborted transaction changed buffer bucket");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void pureStorageViewExtractsWithoutStorageInterface(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            class PureView extends net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant<Long>
+                    implements net.fabricmc.fabric.api.transfer.v1.storage.StorageView<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant> {
+                private net.fabricmc.fabric.api.transfer.v1.item.ItemVariant resource = net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.of(Items.CARROT);
+                private long amount = 3;
+
+                @Override
+                public long extract(net.fabricmc.fabric.api.transfer.v1.item.ItemVariant resource, long maxAmount,
+                                    net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) {
+                    if (!this.resource.equals(resource)) return 0;
+                    updateSnapshots(transaction);
+                    long extracted = Math.min(amount, maxAmount);
+                    amount -= extracted;
+                    if (amount == 0) this.resource = net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.blank();
+                    return extracted;
+                }
+
+                @Override protected Long createSnapshot() { return amount; }
+                @Override protected void readSnapshot(Long snapshot) {
+                    amount = snapshot;
+                    if (amount > 0) resource = net.fabricmc.fabric.api.transfer.v1.item.ItemVariant.of(Items.CARROT);
+                }
+
+                @Override public boolean isResourceBlank() { return resource.isBlank(); }
+                @Override public net.fabricmc.fabric.api.transfer.v1.item.ItemVariant getResource() { return resource; }
+                @Override public long getAmount() { return amount; }
+                @Override public long getCapacity() { return 64; }
+            }
+            PureView view = new PureView();
+            var storage = new net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant>() {
+                @Override public long insert(net.fabricmc.fabric.api.transfer.v1.item.ItemVariant resource, long maxAmount,
+                                             net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) { return 0; }
+                @Override public long extract(net.fabricmc.fabric.api.transfer.v1.item.ItemVariant resource, long maxAmount,
+                                              net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) { return 0; }
+                @Override public java.util.Iterator<net.fabricmc.fabric.api.transfer.v1.storage.StorageView<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant>> iterator() {
+                    return java.util.List.<net.fabricmc.fabric.api.transfer.v1.storage.StorageView<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant>>of(view).iterator();
+                }
+            };
+            var handler = new me.desht.modularrouters.porting.items.ItemStorageHandler(storage);
+            ItemStack simulated = handler.extractItem(0, 2, true);
+            helper.assertValueEqual(simulated.getCount(), 2, "pure StorageView simulation count");
+            helper.assertValueEqual(view.getAmount(), 3L, "pure StorageView simulation mutated amount");
+            ItemStack extracted = handler.extractItem(0, 2, false);
+            helper.assertValueEqual(extracted.getCount(), 2, "pure StorageView extraction count");
+            helper.assertValueEqual(view.getAmount(), 1L, "pure StorageView extraction remainder");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void pickupDelayAugmentRecipeAcceptsSlimeBallTag(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            var holder = helper.getLevel().getRecipeManager()
+                    .byKey(net.minecraft.resources.ResourceLocation.parse("modularrouters:pickup_delay_augment"))
+                    .orElseThrow(() -> new IllegalStateException("pickup delay recipe missing"));
+            helper.assertTrue(holder.value() instanceof net.minecraft.world.item.crafting.ShapelessRecipe,
+                    "pickup delay recipe is not shapeless");
+            boolean acceptsSlimeBall = holder.value().getIngredients().stream()
+                    .anyMatch(ingredient -> ingredient.test(new ItemStack(Items.SLIME_BALL)));
+            helper.assertTrue(acceptsSlimeBall, "pickup delay recipe does not accept c:slime_balls slime balls");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void pickaxeModuleRecipeDoesNotMutateCraftingInput(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            ItemStack input = new ItemStack(Items.DIAMOND_PICKAXE, 1);
+            ItemStack module = ModItems.BREAKER_MODULE.toStack();
+            ((me.desht.modularrouters.item.module.IPickaxeUser) module.getItem()).setPickaxe(module, input);
+            helper.assertTrue(input.get(net.minecraft.core.component.DataComponents.UNBREAKABLE) == null,
+                    "crafting input pickaxe was mutated to unbreakable");
+            ItemStack stored = ((me.desht.modularrouters.item.module.IPickaxeUser) module.getItem()).getPickaxe(module);
+            helper.assertTrue(stored.get(net.minecraft.core.component.DataComponents.UNBREAKABLE) != null,
+                    "module pickaxe copy is not unbreakable");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void installedSmartFilterUpdateMarksRouterForRecompile(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addDirectionalModule(ModItems.SENDER_MODULE_1, RelativeDirection.UP);
+        helper.startSequence()
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    var player = helper.makeMockServerPlayerInLevel();
+                    var locator = me.desht.modularrouters.util.MFLocator.filterInInstalledModule(router.router().getBlockPos(), 0, 0);
+                    locator.setFilterStack(player, ModItems.MOD_FILTER.toStack());
+                    try {
+                        var field = me.desht.modularrouters.block.tile.ModularRouterBlockEntity.class.getDeclaredField("recompileNeeded");
+                        field.setAccessible(true);
+                        java.util.EnumSet<?> flags = (java.util.EnumSet<?>) field.get(router.router());
+                        helper.assertTrue(flags.contains(me.desht.modularrouters.block.tile.ModularRouterBlockEntity.RecompileFlag.MODULES),
+                                "installed smart filter update did not request module recompilation");
+                    } catch (ReflectiveOperationException e) {
+                        throw new RuntimeException(e);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void fluidModuleFailedPourDoesNotDrainBucket(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        helper.setBlock(1, 1, 0, Blocks.STONE);
+        net.minecraft.world.item.ItemStack module = ModItems.FLUID_MODULE.toStack();
+        module.set(ModDataComponents.FLUID_SETTINGS.get(), new FluidModuleSettings(0, TransferDirection.FROM_ROUTER, true, false));
+        module.set(ModDataComponents.COMMON_MODULE_SETTINGS.get(), ModuleSettingsBuilder.create().facing(RelativeDirection.FRONT).build());
+        router.addModule(module);
+
+        helper.startSequence()
+                .thenExecute(() -> router.insertBuffer(new ItemStack(Items.WATER_BUCKET)))
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> {
+                    helper.assertTrue(router.getBuffer().is(Items.WATER_BUCKET), "failed pour drained the water bucket");
+                    helper.assertBlockPresent(Blocks.STONE, 1, 1, 0);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void playerModuleResetReturnsAugmentsWhenPlayerOwned(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            var player = helper.makeMockServerPlayerInLevel();
+            ItemStack inputModule = ModItems.PLAYER_MODULE.toStack();
+            var augments = new me.desht.modularrouters.container.handler.AugmentHandler(inputModule, null);
+            augments.insertItem(0, ModItems.REGULATOR_AUGMENT.toStack(), false);
+            ItemStack crafted = ModItems.PLAYER_MODULE.toStack();
+            var craftingGrid = new net.minecraft.world.SimpleContainer(inputModule);
+
+            int before = player.getInventory().items.stream()
+                    .filter(stack -> stack.is(ModItems.REGULATOR_AUGMENT.get())).mapToInt(ItemStack::getCount).sum();
+            me.desht.modularrouters.event.MiscEventHandler.onItemCrafted(player, crafted, craftingGrid);
+            int after = player.getInventory().items.stream()
+                    .filter(stack -> stack.is(ModItems.REGULATOR_AUGMENT.get())).mapToInt(ItemStack::getCount).sum();
+            helper.assertValueEqual(after - before, 1, "player-owned module reset did not return augment");
+            helper.assertTrue(((me.desht.modularrouters.item.IPlayerOwned) crafted.getItem()).getOwnerProfile(crafted).isPresent(),
+                    "player-owned module reset did not preserve owner tagging");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void itemStackHandlerDeserializeClearsStaleSlots(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            var handler = new me.desht.modularrouters.porting.items.ItemStackHandler(2);
+            handler.setStackInSlot(0, new ItemStack(Items.APPLE));
+            var donor = new me.desht.modularrouters.porting.items.ItemStackHandler(2);
+            donor.setStackInSlot(1, new ItemStack(Items.CARROT));
+            var tag = donor.serializeNBT(helper.getLevel().registryAccess());
+            handler.deserializeNBT(helper.getLevel().registryAccess(), tag);
+            helper.assertTrue(handler.getStackInSlot(0).isEmpty(), "stale slot survived deserializeNBT");
+            helper.assertTrue(handler.getStackInSlot(1).is(Items.CARROT), "serialized slot missing after deserializeNBT");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void removingRouterUnregistersCompiledPlayerModuleListeners(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        java.util.UUID ownerId = java.util.UUID.randomUUID();
+        ItemStack module = ModItems.PLAYER_MODULE.toStack();
+        module.set(ModDataComponents.OWNER.get(), new net.minecraft.world.item.component.ResolvableProfile(
+                new GameProfile(ownerId, "listener-owner")));
+        router.addModule(module);
+
+        helper.startSequence()
+                .thenIdle(router.routerTicks(1))
+                .thenExecute(() -> helper.assertFalse(playerModuleListenerOwners(ownerId).isEmpty(), "compiled player module listener missing"))
+                .thenExecute(() -> helper.setBlock(1, 1, 1, Blocks.AIR))
+                .thenIdle(2)
+                .thenExecute(() -> helper.assertValueEqual(playerModuleListenerOwners(ownerId).size(), 0,
+                        "removed router leaked player module listeners"))
+                .thenSucceed();
+    }
+
+    private static java.util.List<Object> playerModuleListenerOwners(java.util.UUID playerId) {
+        try {
+            var listenersField = me.desht.modularrouters.porting.bus.SimpleEventBus.class.getDeclaredField("listeners");
+            listenersField.setAccessible(true);
+            java.util.List<?> listeners = (java.util.List<?>) listenersField.get(me.desht.modularrouters.porting.common.NeoForge.EVENT_BUS);
+            java.util.List<Object> owners = new java.util.ArrayList<>();
+            for (Object listener : listeners) {
+                var ownerField = listener.getClass().getDeclaredField("owner");
+                ownerField.setAccessible(true);
+                if (ownerField.get(listener) instanceof me.desht.modularrouters.logic.compiled.CompiledPlayerModule owner
+                        && playerId.equals(owner.getPlayerId()) && !owners.contains(owner)) {
+                    owners.add(owner);
+                }
+            }
+            return owners;
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void filledBucketUsesFluidBucketItemForNonWaterFluids(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            ItemStack bucket = me.desht.modularrouters.porting.fluids.FluidUtil.getFilledBucket(
+                    new me.desht.modularrouters.porting.fluids.FluidStack(net.minecraft.world.level.material.Fluids.LAVA, 1000));
+            helper.assertTrue(bucket.is(Items.LAVA_BUCKET), "lava fluid did not use its own bucket item");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void schedulerExecutesMultipleSameTickTasksWithoutOverwrite(GameTestHelper helper) {
+        java.util.concurrent.atomic.AtomicInteger aRuns = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger bRuns = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger cRuns = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger dRuns = new java.util.concurrent.atomic.AtomicInteger();
+
+        class RepeatingTask implements me.desht.modularrouters.util.Scheduler.Task {
+            private final java.util.concurrent.atomic.AtomicInteger counter;
+            private final int maxRuns;
+            private final Runnable onFirstRun;
+            private int runs;
+
+            RepeatingTask(java.util.concurrent.atomic.AtomicInteger counter, int maxRuns, Runnable onFirstRun) {
+                this.counter = counter;
+                this.maxRuns = maxRuns;
+                this.onFirstRun = onFirstRun;
+            }
+
+            @Override
+            public boolean execute() {
+                counter.incrementAndGet();
+                runs++;
+                if (runs == 2 && onFirstRun != null) onFirstRun.run();
+                return runs < maxRuns;
+            }
+        }
+
+        helper.startSequence()
+                .thenExecute(() -> {
+                    me.desht.modularrouters.util.Scheduler.server().execute(new RepeatingTask(aRuns, 2, null));
+                    me.desht.modularrouters.util.Scheduler.server().execute(new RepeatingTask(bRuns, 3, () -> {
+                        me.desht.modularrouters.util.Scheduler.server().execute(new RepeatingTask(cRuns, 2, null));
+                        me.desht.modularrouters.util.Scheduler.server().execute(new RepeatingTask(dRuns, 2, null));
+                    }));
+                })
+                .thenIdle(5)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(aRuns.get(), 2, "first compacted scheduler task count");
+                    helper.assertValueEqual(bRuns.get(), 3, "second compacted scheduler task count");
+                    helper.assertValueEqual(cRuns.get(), 2, "first nested scheduler task was overwritten or lost");
+                    helper.assertValueEqual(dRuns.get(), 2, "second nested scheduler task was overwritten or lost");
+                })
+                .thenSucceed();
+    }
+
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void fluidModuleDoesNotDrainBucketIntoPartiallyFilledTank(GameTestHelper helper) {
+        var router = placeRouter(helper, 1, 1, 1);
+        router.addDirectionalModule(ModItems.FLUID_MODULE, RelativeDirection.UP);
+        helper.startSequence().thenExecute(() -> {
+            router.insertBuffer(new ItemStack(Items.WATER_BUCKET));
+            var routerHandler = router.router().getFluidHandler();
+            helper.assertTrue(routerHandler != null, "router bucket fluid handler missing");
+            var destination = new me.desht.modularrouters.porting.fluids.capability.templates.FluidTank(1000);
+            destination.setFluid(new me.desht.modularrouters.porting.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 500));
+            var compiled = new me.desht.modularrouters.logic.compiled.CompiledFluidModule(router.router(), ModItems.FLUID_MODULE.toStack());
+            try {
+                var method = me.desht.modularrouters.logic.compiled.CompiledFluidModule.class.getDeclaredMethod(
+                        "doTransfer", me.desht.modularrouters.block.tile.ModularRouterBlockEntity.class,
+                        me.desht.modularrouters.porting.fluids.capability.IFluidHandler.class,
+                        me.desht.modularrouters.porting.fluids.capability.IFluidHandler.class,
+                        TransferDirection.class);
+                method.setAccessible(true);
+                boolean moved = (boolean) method.invoke(compiled, router.router(), routerHandler, destination, TransferDirection.FROM_ROUTER);
+                helper.assertFalse(moved, "fluid module moved a partial bucket into tank");
+            } catch (ReflectiveOperationException e) {
+                throw new RuntimeException(e);
+            }
+            helper.assertValueEqual(destination.getFluidAmount(), 500, "destination gained a partial bucket");
+            helper.assertTrue(router.getBuffer().is(Items.WATER_BUCKET), "source bucket was drained by rejected partial transfer");
+        }).thenSucceed();
+    }
+
+
 }

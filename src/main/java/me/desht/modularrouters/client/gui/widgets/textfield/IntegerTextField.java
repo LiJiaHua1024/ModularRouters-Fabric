@@ -31,8 +31,12 @@ public class IntegerTextField extends TextFieldWidgetMR {
         if (!INT_MATCHER.matcher(input).matches()) {
             return false;
         }
-        int n = Integer.parseInt(input);
-        return range.contains(n);
+        try {
+            long n = Long.parseLong(input);
+            return n >= range.getMinimum() && n <= range.getMaximum();
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     @Override
@@ -97,7 +101,7 @@ public class IntegerTextField extends TextFieldWidgetMR {
     }
 
     private boolean adjustField(int adj) {
-        int newVal = Mth.clamp(getIntValue() + adj, range.getMinimum(), range.getMaximum());
+        int newVal = (int) Mth.clamp((long) getIntValue() + adj, range.getMinimum(), range.getMaximum());
         if (newVal != getIntValue()) {
             setValue("");
             insertText(Integer.toString(newVal));

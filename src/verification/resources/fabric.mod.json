@@ -11,6 +11,9 @@
     ],
     "client": [
       "me.desht.modularrouters.verification.VerificationClientInit"
+    ],
+    "jade": [
+      "me.desht.modularrouters.verification.VerificationJadeIntegration"
     ]
   },
   "depends": {

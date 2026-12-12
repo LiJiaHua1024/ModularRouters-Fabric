@@ -97,13 +97,15 @@ public class Extruder2ModuleMenu extends ModuleMenu {
 
         public List<ItemStack> toTemplate(int rangeLimit) {
             ImmutableList.Builder<ItemStack> b = new ImmutableList.Builder<>();
-            for (int i = 0; i < getSlots() && stacks.size() < rangeLimit; i++) {
+            int count = 0;
+            for (int i = 0; i < getSlots() && count < rangeLimit; i++) {
                 ItemStack stack1 = getStackInSlot(i);
                 if (stack1.isEmpty()) {
                     break;
                 } else {
-                    for (int j = 0; j < stack1.getCount() && stacks.size() < rangeLimit; j++) {
+                    for (int j = 0; j < stack1.getCount() && count < rangeLimit; j++) {
                         b.add(stack1.copyWithCount(1));
+                        count++;
                     }
                 }
             }

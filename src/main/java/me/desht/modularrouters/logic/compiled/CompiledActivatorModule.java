@@ -51,6 +51,10 @@ public class CompiledActivatorModule extends CompiledModule {
     private record InteractionKey(Item item, Block block) {}
     private static final Set<InteractionKey> interactionBlacklist = new HashSet<>();
 
+    public static void clearInteractionBlacklist() {
+        interactionBlacklist.clear();
+    }
+
     public CompiledActivatorModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 

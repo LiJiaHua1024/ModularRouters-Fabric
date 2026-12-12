@@ -40,6 +40,7 @@ public class VacuumModuleScreen extends ModuleScreen {
         ItemStack[] icons = Arrays.stream(XPCollectionType.values()).map(XPCollectionType::getIcon).toArray(ItemStack[]::new);
         addRenderableWidget(xpb = new XPTypeButton(leftPos + 127, topPos + 30, 20, 20, false, icons, settings.collectionType()));
         addRenderableWidget(ejb = new EjectButton(leftPos + 127, topPos + 64, settings.autoEject()));
+        setupButtonVisibility();
 
         getMouseOverHelp().addHelpRegion(leftPos + 125, topPos + 16, leftPos + 187, topPos + 52,
                 "modularrouters.guiText.popup.xpVacuum", guiContainer -> xpb.visible);
@@ -50,6 +51,7 @@ public class VacuumModuleScreen extends ModuleScreen {
     @Override
     protected void setupButtonVisibility() {
         super.setupButtonVisibility();
+        if (xpb == null || ejb == null) return;
 
         xpb.visible = augmentCounter.getAugmentCount(ModItems.XP_VACUUM_AUGMENT.get()) > 0;
         ejb.visible = xpb.visible && !xpb.getState().isSolid();

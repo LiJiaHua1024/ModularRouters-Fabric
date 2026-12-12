@@ -151,6 +151,7 @@ public record MFLocator(InteractionHand hand, BlockPos routerPos, int routerSlot
                     if (routerSlot >= 0 && routerSlot < router.getModules().getSlots()) {
                         ItemStack moduleStack = router.getModules().getStackInSlot(routerSlot);
                         setFilterInModule(moduleStack, newFilterStack);
+                        router.recompileNeeded(RecompileFlag.MODULES);
                         router.setChanged();
                     }
                 });

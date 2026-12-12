@@ -24,6 +24,9 @@
     ],
     "modmenu": [
       "me.desht.modularrouters.integration.modmenu.ModMenuIntegration"
+    ],
+    "jade": [
+      "me.desht.modularrouters.integration.jade.JadeIntegration"
     ]
   },
   "mixins": [

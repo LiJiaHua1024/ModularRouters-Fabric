@@ -19,9 +19,9 @@ for name, url in mods.items():
         urllib.request.urlretrieve(url, path)
     print(f'{name}: {os.path.getsize(path)} bytes')
 PY
-rm -rf run/mods run/world verification/review_screenshots
+rm -rf run/mods run/world verification/review_screenshots verification/screenshots
 mkdir -p run/mods verification/screenshots verification/review_screenshots
-rm -f verification/screenshots/{emi_search_modularrouters,filter_bulk,filter_regex_after_edit,jade_router_hud,module_breaker,module_energy,module_extruder,module_fluid_500,module_sender_after_edit,router_main_after_edit,world_beam_extruder,world_camo_stone_glass}.png
+rm -f verification/jade_router_tooltip.txt
 cp verification/ecosystem-mods/*.jar run/mods/
 rm -f run/config/lithium.properties verification/client_automation_status.txt verification/server_assertions_status.txt
 

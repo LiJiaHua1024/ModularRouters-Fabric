@@ -8,6 +8,8 @@ import me.desht.modularrouters.client.gui.module.BreakerModuleScreen;
 import me.desht.modularrouters.client.gui.module.EnergyDistributorModuleScreen;
 import me.desht.modularrouters.client.gui.module.FluidModuleScreen;
 import me.desht.modularrouters.client.gui.module.ModuleScreen;
+import me.desht.modularrouters.client.gui.module.VacuumModuleScreen;
+import me.desht.modularrouters.client.gui.widgets.textfield.IntegerTextField;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -27,6 +29,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.apache.commons.lang3.Range;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
@@ -53,6 +56,7 @@ public final class VerificationClientAutomation {
     private static boolean captureInitiated;
     private static int captureSettleTicks;
     private static boolean emiActivated;
+    private static int extruderEditStart = -1;
 
     private VerificationClientAutomation() {
     }
@@ -109,6 +113,7 @@ public final class VerificationClientAutomation {
             throw new IllegalStateException("disconnected while joining: " + disconnectReason(disconnected));
         }
         if (mc.player != null && mc.level != null && mc.gameMode != null && mc.screen == null && ticks > 100) {
+            verifyIntegerTextField(mc);
             advance(1);
         }
         timeout(3600, "client world did not load; current screen=" + (mc.screen == null ? "<none>" : mc.screen.getClass().getName()));
@@ -133,20 +138,36 @@ public final class VerificationClientAutomation {
             case 15 -> interactBreaker(mc);
             case 16 -> openModule(mc, 4, ModuleScreen.class, 17);
             case 17 -> interactExtruder(mc);
-            case 18 -> closeRouterToWorld(mc);
-            case 19 -> captureWorld(mc, "world_camo_stone_glass.png", 20);
-            case 20 -> captureWorld(mc, "world_beam_extruder.png", 21);
-            case 21 -> captureJade(mc);
-            case 22 -> {
+            case 18 -> openModule(mc, 5, VacuumModuleScreen.class, 19);
+            case 19 -> interactVacuum(mc);
+            case 20 -> closeRouterToWorld(mc);
+            case 21 -> captureWorld(mc, "world_camo_stone_glass.png", 22);
+            case 22 -> captureWorld(mc, "world_beam_extruder.png", 23);
+            case 23 -> captureJade(mc);
+            case 24 -> {
                 if (FabricLoader.getInstance().isModLoaded("emi")) {
                     verifyEmi(mc);
                 } else {
-                    advance(23);
+                    advance(25);
                 }
             }
-            case 23 -> finish(mc, "OK");
+            case 25 -> finish(mc, "OK");
         }
         if (phase > 0) timeout(1200, "verification phase timed out: " + phase + " screen=" + (mc.screen == null ? "<none>" : mc.screen.getClass().getName()));
+    }
+
+    private static void verifyIntegerTextField(Minecraft mc) {
+        IntegerTextField field = new IntegerTextField(mc.font, 0, 0, 20, 12, Range.of(0, Integer.MAX_VALUE));
+        field.insertText("999999999999999999999999");
+        if (!field.getValue().isEmpty()) {
+            throw new IllegalStateException("out-of-range integer text was accepted: " + field.getValue());
+        }
+        field.insertText(Integer.toString(Integer.MAX_VALUE));
+        field.keyPressed(GLFW.GLFW_KEY_UP, 0, 0);
+        if (!Integer.toString(Integer.MAX_VALUE).equals(field.getValue())) {
+            throw new IllegalStateException("integer adjustment overflowed: " + field.getValue());
+        }
+        ModularRouters.LOGGER.info("[MR_VERIFY] integerTextFieldMalformedAndOverflowInputSafe: PASS");
     }
 
     private static void openRouter(Minecraft mc) {
@@ -185,6 +206,7 @@ public final class VerificationClientAutomation {
         if (!(mc.screen instanceof ModuleScreen screen)) return;
         if (ticks == 2) clickWidget(screen, 7, 75, 16, 16, 0);          // whitelist
         if (ticks == 5 || ticks == 7) clickWidget(screen, 170, 93, 16, 16, 0); // ALWAYS -> LOW -> HIGH
+        if (ticks == 8) clickWidget(screen, 25, 93, 16, 16, 0);       // match item tags (not components)
         if (ticks == 10) clickSlot(screen, 41, 0);                      // hotbar bulk filter
         if (ticks == 13) clickSlot(screen, 1, 0);                       // ghost filter slot 1
         if (ticks == 16) clickSlot(screen, 41, 0);                      // restore carried item
@@ -215,8 +237,10 @@ public final class VerificationClientAutomation {
         if (ticks >= 3 && ticks < 3 + "^stone".length()) {
             screen.charTyped("^stone".charAt(ticks - 3), 0);
         }
+        if (ticks == 10) screen.keyPressed(GLFW.GLFW_KEY_E, 0, 0); // must type in the focused editor, not close the filter GUI
         if (ticks == 12) screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
         if (ticks >= 22 && capture(mc, "filter_regex_after_edit.png", 8)) {
+            ModularRouters.LOGGER.info("[MR_VERIFY] regexEditorInventoryKeyStaysOpen: PASS");
             pressEscape(mc);
             advance(9);
         }
@@ -254,9 +278,29 @@ public final class VerificationClientAutomation {
     private static void interactExtruder(Minecraft mc) {
         if (!(mc.screen instanceof ModuleScreen screen) || mc.screen.getClass() != ModuleScreen.class) return;
         if (ticks == 1) clickWidget(screen, 7, 75, 16, 16, 0);
-        if (ticks >= 8 && capture(mc, "module_extruder.png", 8)) {
+        if (extruderEditStart < 0 && ticks >= 8 && capture(mc, "module_extruder.png", 8)) {
+            extruderEditStart = ticks + 1;
+        }
+        if (extruderEditStart >= 0) {
+            if (ticks == extruderEditStart) clickWidget(screen, 166, 75, 20, 12, 0);
+            if (ticks == extruderEditStart + 1) {
+                screen.keyPressed(GLFW.GLFW_KEY_END, 0, 0);
+                screen.keyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, 0);
+            }
+            if (ticks == extruderEditStart + 2) screen.charTyped('3', 0);
+            if (ticks == extruderEditStart + 3) {
+                pressEscape(mc);
+                advance(18);
+            }
+        }
+    }
+
+    private static void interactVacuum(Minecraft mc) {
+        if (!(mc.screen instanceof VacuumModuleScreen)) return;
+        if (ticks >= 8 && capture(mc, "module_vacuum.png", 8)) {
+            ModularRouters.LOGGER.info("[MR_VERIFY] vacuumModuleGuiOpensWithoutNpe: PASS");
             pressEscape(mc);
-            advance(18);
+            advance(20);
         }
     }
 
@@ -266,7 +310,7 @@ public final class VerificationClientAutomation {
         } else if (mc.screen == null) {
             mc.player.setYRot(180.0f);
             mc.player.setXRot(14.0f);
-            advance(19);
+            advance(21);
         }
     }
 
@@ -287,7 +331,20 @@ public final class VerificationClientAutomation {
             BlockPos pos = ((BlockHitResult) mc.hitResult).getBlockPos();
             ModularRouters.LOGGER.info("[MR_VERIFY] crosshair block before Jade capture: {}", pos);
         }
-        if (capture(mc, "jade_router_hud.png", 20)) advance(22);
+        if (capture(mc, "jade_router_hud.png", 20)) {
+            if (FabricLoader.getInstance().isModLoaded("jade")) {
+                try {
+                    String tooltip = Files.readString(ROOT_DIR.resolve("verification").resolve("jade_router_tooltip.txt"), StandardCharsets.UTF_8);
+                    if (!tooltip.contains("Modules:") || !tooltip.contains("Redstone Mode")) {
+                        throw new IllegalStateException("Jade tooltip missing router module/redstone data: " + tooltip.replace('\n', '|'));
+                    }
+                    ModularRouters.LOGGER.info("[MR_VERIFY] jadeHudShowsRouterModuleAndRedstone: PASS");
+                } catch (IOException e) {
+                    throw new IllegalStateException("Jade tooltip callback did not capture router data", e);
+                }
+            }
+            advance(24);
+        }
     }
 
     private static void verifyEmi(Minecraft mc) {
@@ -304,7 +361,7 @@ public final class VerificationClientAutomation {
             ModularRouters.LOGGER.info("[MR_VERIFY] EMI modularrouters search result count: {}", count);
             if (count > 0 && capture(mc, "emi_search_modularrouters.png", 5)) {
                 mc.player.closeContainer();
-                advance(23);
+                advance(25);
             }
         }
     }
@@ -437,6 +494,7 @@ public final class VerificationClientAutomation {
         ticks = 0;
         captureInitiated = false;
         captureSettleTicks = 0;
+        if (next <= 17) extruderEditStart = -1;
     }
 
     private static void timeout(int maxTicks, String message) {

@@ -115,7 +115,7 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
         whiteListButton = addToggleButton(7, 75, settings.flags().whiteList(), "whitelist", 0, 32);
         matchDamageButton = addToggleButton(7, 93, settings.flags().matchDamage(), "match_damage", 32, 32);
         matchCompButton = addToggleButton(25, 75, settings.flags().matchComponents(), "match_components", 64, 32);
-        matchItemTagButton = addToggleButton(25, 93, settings.flags().matchComponents(), "match_item_tag", 96, 32);
+        matchItemTagButton = addToggleButton(25, 93, settings.flags().matchItemTags(), "match_item_tag", 96, 32);
         matchAllButton = addToggleButton(45, 75, settings.flags().matchAllItems(), "match_all", 208, 16);
 
         terminationButton = addRenderableWidget(new TerminationButton(leftPos + 45, topPos + 93, settings.termination()));
@@ -139,7 +139,10 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
         regulatorTooltipButton = addRenderableWidget(new RegulatorTooltipButton(regulatorTextField.getX() - 16, regulatorTextField.getY() - 2, module.isFluidModule()));
 
         if (routerPos != null) {
-            addRenderableWidget(new BackButton(leftPos + 2, topPos + 1, p -> ClientPacketDistributor.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()))));
+            addRenderableWidget(new BackButton(leftPos + 2, topPos + 1, p -> {
+            flushPendingSettings();
+            ClientPacketDistributor.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()));
+        }));
         }
 
         mouseOverHelp.addHelpRegion(leftPos + 7, topPos + 16, leftPos + 60, topPos + 69, "modularrouters.guiText.popup.filter");
@@ -213,6 +216,13 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
         sendDelay = delay;
     }
 
+    private void flushPendingSettings() {
+        if (sendDelay > 0) {
+            sendDelay = 0;
+            sendToServer();
+        }
+    }
+
     @Override
     public void sendToServer() {
         DataComponentPatch.Builder builder = DataComponentPatch.builder();
@@ -279,6 +289,7 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
             // Intercept ESC/E and immediately reopen the router GUI - this avoids an
             // annoying screen flicker between closing the module GUI and reopen the router GUI.
             // Sending the reopen message will also close this gui, triggering onGuiClosed()
+            flushPendingSettings();
             ClientPacketDistributor.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()));
             return true;
         } else if (ModularRoutersClient.keybindConfigure.key.getValue() == keyCode) {
@@ -295,6 +306,7 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
     }
 
     private boolean handleFilterConfig() {
+        flushPendingSettings();
         Slot slot = hoveredSlot;
         if (slot == null || !(slot.getItem().getItem() instanceof SmartFilterItem filter) || slot.index < 0 || slot.index >= Filter.FILTER_SIZE) {
             return false;
@@ -323,11 +335,15 @@ public class ModuleScreen extends AbstractContainerScreen<ModuleMenu> implements
     }
 
     @Override
+    public void onClose() {
+        flushPendingSettings();
+        super.onClose();
+    }
+
+    @Override
     public void removed() {
+        flushPendingSettings();
         super.removed();
-        if (sendDelay > 0) {
-            sendToServer();  // ensure no delayed updates get lost
-        }
     }
 
     protected Optional<ModularRouterBlockEntity> getItemRouter() {

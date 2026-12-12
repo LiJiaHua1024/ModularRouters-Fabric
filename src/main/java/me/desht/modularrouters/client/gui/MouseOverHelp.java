@@ -85,8 +85,8 @@ public class MouseOverHelp {
     private static void showPopupBox(GuiGraphics graphics, AbstractContainerScreen<?> screen, Font fontRenderer, Rect2i rect, int borderColor, int bgColor, int textColor, List<FormattedCharSequence> helpText) {
         Rect2i actualRect = calcBounds(screen, fontRenderer, rect, helpText);
 
-        int x1 = actualRect.getX() - screen.leftPos;
-        int y1 = actualRect.getY() - screen.topPos;
+        int x1 = actualRect.getX();
+        int y1 = actualRect.getY();
         int x2 = x1 + actualRect.getWidth();
         int y2 = y1 + actualRect.getHeight();
 

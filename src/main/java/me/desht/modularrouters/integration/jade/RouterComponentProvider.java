@@ -18,6 +18,7 @@ public class RouterComponentProvider implements IBlockComponentProvider {
     @Override
     public void appendTooltip(ITooltip iTooltip, BlockAccessor blockAccessor, IPluginConfig iPluginConfig) {
         CompoundTag data = blockAccessor.getServerData();
+        if (data.isEmpty()) return;
         if (blockAccessor.getBlockEntity() instanceof ModularRouterBlockEntity) {
             if (data.getBoolean("Denied")) {
                 iTooltip.add(xlate("modularrouters.chatText.security.accessDenied").withStyle(ChatFormatting.RED));
