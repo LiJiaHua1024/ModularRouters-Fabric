@@ -9,16 +9,15 @@ import me.desht.modularrouters.util.WildcardedRLMatcher;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import me.desht.modularrouters.porting.event.PlayerEvent;
-import me.desht.modularrouters.porting.bus.SubscribeEvent;
 import me.desht.modularrouters.porting.items.IItemHandler;
 import me.desht.modularrouters.porting.items.wrapper.*;
 import me.desht.modularrouters.porting.common.ServerLifecycleHooks;
 
 import javax.annotation.Nonnull;
-import java.lang.ref.WeakReference;
 import java.util.UUID;
 
 public class CompiledPlayerModule extends CompiledModule {
@@ -49,28 +48,19 @@ public class CompiledPlayerModule extends CompiledModule {
     private final Section section;
     private final UUID playerId;
     private final String playerName;
-    private WeakReference<Player> playerRef;
 
     public CompiledPlayerModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 
+        playerName = ((PlayerModule) stack.getItem()).getOwnerName(stack);
+        playerId = ((PlayerModule) stack.getItem()).getOwnerID(stack);
         CompoundTag compound = stack.getTagElement(ModularRouters.MODID);
         if (compound != null) {
-            playerName = ((PlayerModule) stack.getItem()).getOwnerName(stack);
-            playerId = ((PlayerModule) stack.getItem()).getOwnerID(stack);
             operation = Operation.values()[compound.getInt(NBT_OPERATION)];
             section = Section.values()[compound.getInt(NBT_SECTION)];
-            if (router != null && !router.nonNullLevel().isClientSide) {
-                Player player = playerId == null ? null : ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayer(playerId);
-                playerRef = new WeakReference<>(player);
-            } else {
-                playerRef = new WeakReference<>(null);
-            }
         } else {
             operation = Operation.EXTRACT;
             section = Section.MAIN;
-            playerId = null;
-            playerName = null;
         }
     }
 
@@ -131,21 +121,15 @@ public class CompiledPlayerModule extends CompiledModule {
     }
 
     private Player getPlayer() {
-        return playerRef == null ? null : playerRef.get();
-    }
-
-    @SubscribeEvent
-    public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity().getUUID().equals(playerId)) {
-            playerRef = new WeakReference<>(event.getEntity());
+        if (playerId == null) {
+            return null;
         }
-    }
-
-    @SubscribeEvent
-    public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity().getUUID().equals(playerId)) {
-            playerRef = new WeakReference<>(null);
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) {
+            return null;
         }
+        ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+        return player != null && !player.isRemoved() ? player : null;
     }
 
     @Override

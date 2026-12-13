@@ -29,7 +29,7 @@ public class GuideBookRecipe extends ShapelessRecipe {
 
     public static ItemStack makeGuideBook() {
         Item bookItem = ForgeRegistries.ITEMS.get(BOOK_ID);
-        if (bookItem == null) {
+        if (bookItem == null || bookItem == Items.AIR) {
             ItemStack stack = new ItemStack(Items.PAPER);
             stack.setHoverName(Component.literal("Install Patchouli for the guide book!"));
             return stack;

@@ -1,5 +1,6 @@
 package me.desht.modularrouters.porting.fluids;
 
+import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.porting.fluids.capability.IFluidHandler;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -60,16 +61,50 @@ public final class FluidUtil {
         if (drainable == null || drainable.isEmpty()) return FluidStack.EMPTY.copy();
         int fillable = fluidDestination.fill(drainable, IFluidHandler.FluidAction.SIMULATE);
         if (fillable <= 0) return FluidStack.EMPTY.copy();
+
         FluidStack exact = fluidSource.drain(drainable.copyWithAmount(fillable), IFluidHandler.FluidAction.SIMULATE);
-        if (exact.isEmpty()) return FluidStack.EMPTY.copy();
-        if (doTransfer) {
-            FluidStack drained = fluidSource.drain(exact, IFluidHandler.FluidAction.EXECUTE);
-            if (drained.isEmpty()) {
-                return FluidStack.EMPTY.copy();
-            }
-            int filled = fluidDestination.fill(drained, IFluidHandler.FluidAction.EXECUTE);
-            return filled <= 0 ? FluidStack.EMPTY.copy() : drained.copyWithAmount(filled);
+        if (exact.isEmpty() || exact.getAmount() != fillable || !exact.isFluidEqual(drainable)) {
+            return FluidStack.EMPTY.copy();
         }
-        return exact;
+        if (!doTransfer) {
+            return exact;
+        }
+
+        FluidStack drained = fluidSource.drain(exact, IFluidHandler.FluidAction.EXECUTE);
+        if (drained.isEmpty() || drained.getAmount() != exact.getAmount() || !drained.isFluidEqual(exact)) {
+            rollbackSource(fluidSource, drained);
+            return FluidStack.EMPTY.copy();
+        }
+
+        int filled = fluidDestination.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+        if (filled == drained.getAmount()) {
+            return drained.copy();
+        }
+
+        // The destination accepted a different amount in execution than it promised in simulation.
+        // Try to make the operation atomic: reclaim any partial fill and return all fluid to the source.
+        if (filled > 0) {
+            FluidStack reclaimTemplate = drained.copyWithAmount(filled);
+            FluidStack reclaimed = fluidDestination.drain(reclaimTemplate, IFluidHandler.FluidAction.EXECUTE);
+            if (!reclaimed.isEmpty()) {
+                rollbackSource(fluidSource, reclaimed);
+            }
+        }
+        int unfilled = drained.getAmount() - filled;
+        if (unfilled > 0) {
+            rollbackSource(fluidSource, drained.copyWithAmount(unfilled));
+        }
+        ModularRouters.LOGGER.warn("fluid transfer simulation/execution mismatch: filled {}/{} mB; transfer rolled back where possible", filled, drained.getAmount());
+        return FluidStack.EMPTY.copy();
+    }
+
+    private static void rollbackSource(IFluidHandler fluidSource, FluidStack fluid) {
+        if (fluid == null || fluid.isEmpty()) {
+            return;
+        }
+        int restored = fluidSource.fill(fluid, IFluidHandler.FluidAction.EXECUTE);
+        if (restored != fluid.getAmount()) {
+            ModularRouters.LOGGER.error("failed to fully restore {}/{} mB during fluid transfer rollback", restored, fluid.getAmount());
+        }
     }
 }

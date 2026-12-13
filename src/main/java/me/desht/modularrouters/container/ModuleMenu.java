@@ -9,6 +9,7 @@ import me.desht.modularrouters.item.smartfilter.SmartFilterItem;
 import me.desht.modularrouters.logic.filter.Filter;
 import me.desht.modularrouters.util.MFLocator;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
@@ -99,11 +100,17 @@ public class ModuleMenu extends AbstractMRContainerMenu {
 
     @Override
     public boolean stillValid(Player playerIn) {
-        return router == null || !router.isRemoved();
+        ItemStack cur = locator.getModuleStack(playerIn);
+        return (router == null || router.canPlayerAccess(playerIn))
+                && cur == augmentHandler.getHolderStack()
+                && cur.getCount() == 1;
     }
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (index < 0 || index >= slots.size()) {
+            return ItemStack.EMPTY;
+        }
         Slot srcSlot = slots.get(index);
 
         if (srcSlot.hasItem()) {
@@ -159,11 +166,31 @@ public class ModuleMenu extends AbstractMRContainerMenu {
     public void clicked(int slot, int dragType, ClickType clickTypeIn, Player player) {
         boolean forceUpdate = false;
 
+        if ((slot < 0 && slot != -999) || slot >= slots.size()) {
+            return;
+        }
+        if (router == null) {
+            boolean mainHandHost = locator.hand == InteractionHand.MAIN_HAND;
+            boolean offHandHost = locator.hand == InteractionHand.OFF_HAND;
+            if (slot == currentSlot) {
+                // Never allow the module hosting this menu to be moved, thrown, swapped,
+                // quick-moved, or otherwise manipulated while its augment inventory is open.
+                return;
+            }
+            if (clickTypeIn == ClickType.SWAP) {
+                if (mainHandHost && dragType == currentSlot - HOTBAR_START) {
+                    return;
+                }
+                if (offHandHost && dragType == 40) {
+                    return;
+                }
+            }
+        }
         if (slot > HOTBAR_END) {
             slotClickExtraSlot(slot, dragType, clickTypeIn, player);
             return;
         }
-        if (slot >= AUGMENT_START && slot < AUGMENT_START + AugmentItem.SLOTS && augmentHandler.getHolderStack().getCount() > 1) {
+        if (slot >= AUGMENT_START && slot < AUGMENT_START + AugmentItem.SLOTS && augmentHandler.getHolderStack().getCount() != 1) {
             // prevent augment dupe
             return;
         }

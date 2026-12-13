@@ -29,6 +29,7 @@ import me.desht.modularrouters.network.RouterUpgradesSyncMessage;
 import me.desht.modularrouters.util.BeamData;
 import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.util.ModuleHelper;
+import me.desht.modularrouters.util.transfer.RouterFluidStorage;
 import me.desht.modularrouters.util.fake_player.RouterFakePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -58,6 +59,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import me.desht.modularrouters.porting.capabilities.ForgeCapabilities;
 import me.desht.modularrouters.porting.capabilities.LazyOptional;
 import me.desht.modularrouters.porting.energy.EnergyAdapters;
@@ -100,6 +102,7 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     private static final String NBT_ENERGY = "EnergyBuffer";
     private static final String NBT_ENERGY_DIR = "EnergyDirection";
     private static final String NBT_ENERGY_UPGRADES = "EnergyUpgrades";
+    private static final String NBT_CLIENT_SYNC = "ClientSync";
 
     private int counter = 0;
     private int pulseCounter = 0;
@@ -108,6 +111,8 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
     private final BufferHandler bufferHandler = new BufferHandler(this);
     private final LazyOptional<IItemHandler> inventoryCap = LazyOptional.of(() -> bufferHandler);
+    private ItemHandlerSlotStorage bufferStorage;
+    private RouterFluidStorage routerFluidStorage;
 
     private final ItemStackHandler modulesHandler = new ModuleHandler();
     private final ItemStackHandler upgradesHandler = new UpgradeHandler();
@@ -164,6 +169,20 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         return bufferHandler;
     }
 
+    public ItemHandlerSlotStorage getBufferStorage() {
+        if (bufferStorage == null) {
+            bufferStorage = new ItemHandlerSlotStorage(bufferHandler, 0);
+        }
+        return bufferStorage;
+    }
+
+    public RouterFluidStorage getRouterFluidStorage() {
+        if (routerFluidStorage == null) {
+            routerFluidStorage = new RouterFluidStorage(this);
+        }
+        return routerFluidStorage;
+    }
+
     public IItemHandler getModules() {
         return modulesHandler;
     }
@@ -184,6 +203,7 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         compound.putInt("x", worldPosition.getX());
         compound.putInt("y", worldPosition.getY());
         compound.putInt("z", worldPosition.getZ());
+        compound.putBoolean(NBT_CLIENT_SYNC, true);
 
         if (camouflage != null) {
             compound.put(CamouflageUpgrade.NBT_STATE_NAME, NbtUtils.writeBlockState(camouflage));
@@ -234,12 +254,12 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     }
 
     public Storage<ItemVariant> getFabricItemStorage(@Nullable Direction side) {
-        return new ItemHandlerSlotStorage(bufferHandler, 0);
+        return getBufferStorage();
     }
 
     @Nullable
     public Storage<FluidVariant> getFabricFluidStorage(@Nullable Direction side) {
-        return null;
+        return getRouterFluidStorage();
     }
 
     @Nullable
@@ -261,6 +281,11 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     @Override
     public void load(CompoundTag nbt) {
         super.load(nbt);
+
+        if (nbt.contains(NBT_CLIENT_SYNC)) {
+            processClientSync(nbt);
+            return;
+        }
 
         bufferHandler.deserializeNBT(nbt.getCompound(NBT_BUFFER));
         modulesHandler.deserializeNBT(nbt.getCompound(NBT_MODULES));
@@ -777,6 +802,11 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         }
         return Arrays.stream(InteractionHand.values())
                 .anyMatch(hand -> player.getItemInHand(hand).getItem() == ModItems.OVERRIDE_CARD.get());
+    }
+
+    public boolean canPlayerAccess(Player player) {
+        return !isRemoved() && isPermitted(player)
+                && player.distanceToSqr(Vec3.atCenterOf(getBlockPos())) <= 64.0;
     }
 
     public boolean isBufferFull() {

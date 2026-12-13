@@ -6,19 +6,19 @@
       "item": "modularrouters:blank_upgrade"
     },
     "G": {
-      "tag": "forge:gunpowder"
+      "tag": "c:gunpowders"
     },
     "I": {
-      "tag": "forge:ingots/gold"
+      "tag": "c:gold_ingots"
     },
     "N": {
-      "tag": "forge:nuggets/gold"
+      "tag": "c:gold_nuggets"
     },
     "R": {
-      "tag": "forge:dusts/redstone"
+      "tag": "c:redstone_dusts"
     },
     "Z": {
-      "tag": "forge:rods/blaze"
+      "tag": "c:blaze_rods"
     }
   },
   "pattern": [

@@ -12,10 +12,10 @@
       "item": "modularrouters:blank_module"
     },
     "Q": {
-      "tag": "forge:gems/quartz"
+      "tag": "c:quartz"
     },
     "R": {
-      "tag": "forge:dusts/redstone"
+      "tag": "c:redstone_dusts"
     }
   },
   "pattern": [

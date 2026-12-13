@@ -49,10 +49,11 @@ public class InvWrapper implements IItemHandlerModifiable {
         ItemStack existing = inv.getItem(slot);
         if (existing.isEmpty()) return ItemStack.EMPTY;
         int extracted = Math.min(amount, existing.getCount());
+        ItemStack result = existing.copyWithCount(extracted);
         if (!simulate) {
             inv.removeItem(slot, extracted);
         }
-        return existing.copyWithCount(extracted);
+        return result;
     }
 
     @Override

@@ -135,7 +135,10 @@ public class CompiledVacuumModule extends CompiledModule {
                 int spaceInRouter = getRegulationAmount() > 0 ?
                         Math.min(stackOnGround.getMaxStackSize(), getRegulationAmount()) - inRouter :
                         stackOnGround.getMaxStackSize() - inRouter;
-                ItemStack vacuumed = stackOnGround.split(Math.min(getItemsPerTick(router), spaceInRouter));
+                if (spaceInRouter <= 0) {
+                    return false;
+                }
+                ItemStack vacuumed = stackOnGround.split(Math.min(toPickUp, spaceInRouter));
                 ItemStack excess = router.insertBuffer(vacuumed);
                 int remaining = excess == null ? 0 : excess.getCount();
                 stackOnGround.grow(remaining);

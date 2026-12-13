@@ -113,7 +113,10 @@ public class CompiledFluidModule1 extends CompiledModule {
             return false;
         }
         // actually do the pickup & transfer now
-        bucketPickup.pickupBlock(world, pos, state);
+        ItemStack picked = bucketPickup.pickupBlock(world, pos, state);
+        if (picked.isEmpty()) {
+            return false;
+        }
         FluidStack transferred = routerCap.map(destHandler ->
                 FluidUtil.tryFluidTransfer(destHandler, tank, BUCKET_VOLUME, true))
                 .orElse(FluidStack.EMPTY);
@@ -129,10 +132,7 @@ public class CompiledFluidModule1 extends CompiledModule {
         }
 
         // code partially lifted from BucketItem
-//        Material material = blockstate.getMaterial();
-//        boolean isNotSolid = !material.isSolid();
-
-        boolean didWork = routerFluidCap.map(handler -> {
+        boolean drained = routerFluidCap.map(handler -> {
             FluidStack toPlace = handler.drain(BUCKET_VOLUME, IFluidHandler.FluidAction.SIMULATE);
             if (toPlace.getAmount() < BUCKET_VOLUME) {
                 return false;  // must be a full bucket's worth to place in the world
@@ -144,36 +144,41 @@ public class CompiledFluidModule1 extends CompiledModule {
             BlockState blockstate = world.getBlockState(pos);
             boolean isReplaceable = blockstate.canBeReplaced(fluid);
             Block block = blockstate.getBlock();
-            if (world.isEmptyBlock(pos) /*|| isNotSolid*/ || isReplaceable
+            if (world.isEmptyBlock(pos) || isReplaceable
                     || block instanceof LiquidBlockContainer liq && liq.canPlaceLiquid(world, pos, blockstate, toPlace.getFluid())) {
                 if (world.dimensionType().ultraWarm() && fluid.is(FluidTags.WATER)) {
-                    // no pouring water in the nether!
+                    // no pouring water in the nether, but the bucket contents are still consumed
                     playEvaporationEffects(world, pos, fluid);
+                    return true;
                 } else if (block instanceof LiquidBlockContainer liq) {
                     // a block which can take fluid, e.g. waterloggable block like a slab
                     FluidState still = fluid instanceof FlowingFluid ff ? ff.getSource(false) : fluid.defaultFluidState();
-                    if (liq.placeLiquid(world, pos, blockstate, still) && playSound) {
-                        playEmptySound(world, pos, fluid);
+                    if (liq.placeLiquid(world, pos, blockstate, still)) {
+                        if (playSound) {
+                            playEmptySound(world, pos, fluid);
+                        }
+                        return true;
                     }
                 } else {
                     // air or some non-solid/replaceable block: just overwrite with the fluid
-                    if (playSound) {
-                        playEmptySound(world, pos, fluid);
-                    }
-                    if (/*isNotSolid ||*/ isReplaceable) {
+                    if (isReplaceable) {
                         world.destroyBlock(pos, true);
                     }
-                    world.setBlock(pos, fluid.defaultFluidState().createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE);
+                    if (world.setBlock(pos, fluid.defaultFluidState().createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE)) {
+                        if (playSound) {
+                            playEmptySound(world, pos, fluid);
+                        }
+                        return true;
+                    }
                 }
-                return true;
             }
             return false;
         }).orElse(false);
 
-        if (didWork) {
+        if (drained) {
             routerFluidCap.ifPresent(handler -> handler.drain(BUCKET_VOLUME, IFluidHandler.FluidAction.EXECUTE));
         }
-        return didWork;
+        return drained;
     }
 
     private void playEmptySound(Level world, BlockPos pos, Fluid fluid) {

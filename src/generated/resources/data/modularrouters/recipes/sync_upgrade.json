@@ -6,10 +6,10 @@
       "item": "modularrouters:blank_upgrade"
     },
     "R": {
-      "tag": "forge:dusts/redstone"
+      "tag": "c:redstone_dusts"
     },
     "S": {
-      "tag": "forge:stone"
+      "tag": "c:stones"
     },
     "T": {
       "item": "minecraft:redstone_torch"

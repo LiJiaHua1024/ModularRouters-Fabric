@@ -9,7 +9,7 @@
       "item": "modularrouters:augment_core"
     },
     "Q": {
-      "tag": "forge:gems/quartz"
+      "tag": "c:quartz"
     }
   },
   "pattern": [

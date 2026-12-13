@@ -6,13 +6,13 @@
       "item": "modularrouters:blank_upgrade"
     },
     {
-      "tag": "forge:dyes/red"
+      "tag": "c:red_dyes"
     },
     {
-      "tag": "forge:dyes/green"
+      "tag": "c:green_dyes"
     },
     {
-      "tag": "forge:dyes/blue"
+      "tag": "c:blue_dyes"
     }
   ],
   "result": {

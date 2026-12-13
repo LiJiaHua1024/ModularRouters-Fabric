@@ -6,10 +6,10 @@
       "item": "modularrouters:augment_core"
     },
     "Q": {
-      "tag": "forge:gems/quartz"
+      "tag": "c:quartz"
     },
     "S": {
-      "tag": "forge:rods/wooden"
+      "tag": "c:wooden_rods"
     }
   },
   "pattern": [

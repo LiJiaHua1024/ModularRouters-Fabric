@@ -6,7 +6,7 @@
       "item": "minecraft:iron_bars"
     },
     "I": {
-      "tag": "forge:ingots/iron"
+      "tag": "c:iron_ingots"
     },
     "M": {
       "item": "modularrouters:blank_module"

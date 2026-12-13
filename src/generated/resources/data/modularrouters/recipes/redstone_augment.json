@@ -6,7 +6,7 @@
       "item": "modularrouters:augment_core"
     },
     "R": {
-      "tag": "forge:dusts/redstone"
+      "tag": "c:redstone_dusts"
     },
     "T": {
       "item": "minecraft:redstone_torch"

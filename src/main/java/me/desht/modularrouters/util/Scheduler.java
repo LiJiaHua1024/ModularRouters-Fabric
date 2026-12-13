@@ -93,6 +93,12 @@ public final class Scheduler extends AbstractListeningExecutorService {
         tick();
     }
 
+    public void clear() {
+        inputQueue.clear();
+        activeTasks = new Task[5];
+        size = 0;
+    }
+
     // this is the queue that holds new tasks until they are picked up by the main thread
     private final ConcurrentLinkedQueue<Task> inputQueue = new ConcurrentLinkedQueue<>();
 
@@ -130,6 +136,7 @@ public final class Scheduler extends AbstractListeningExecutorService {
             if (free != -1) {
                 this.size = free;
             }
+            size = this.size;
         }
         {
             // handle new tasks
@@ -145,7 +152,8 @@ public final class Scheduler extends AbstractListeningExecutorService {
                         activeTasks = this.activeTasks = newArr;
                     }
                     activeTasks[size] = task;
-                    this.size++;
+                    size++;
+                    this.size = size;
                 }
             }
         }

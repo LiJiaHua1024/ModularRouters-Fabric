@@ -6,13 +6,13 @@
       "item": "modularrouters:blank_upgrade"
     },
     "N": {
-      "tag": "forge:nuggets/gold"
+      "tag": "c:gold_nuggets"
     },
     "Q": {
-      "tag": "forge:gems/quartz"
+      "tag": "c:quartz"
     },
     "R": {
-      "tag": "forge:dusts/redstone"
+      "tag": "c:redstone_dusts"
     }
   },
   "pattern": [

@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import org.apache.commons.lang3.Validate;
 
 import javax.annotation.Nonnull;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -120,7 +121,11 @@ public class MFLocator {
 
     @Nonnull
     private ItemStack getInstalledModule(Level world) {
-        return getRouter(world).map(router -> router.getModules().getStackInSlot(routerSlot)).orElse(ItemStack.EMPTY);
+        return getRouter(world)
+                .map(router -> routerSlot >= 0 && routerSlot < router.getModules().getSlots()
+                        ? router.getModules().getStackInSlot(routerSlot)
+                        : ItemStack.EMPTY)
+                .orElse(ItemStack.EMPTY);
     }
 
     @Nonnull
@@ -128,9 +133,26 @@ public class MFLocator {
         if (stack.getItem() instanceof SmartFilterItem) {
             return stack;
         } else if (stack.getItem() instanceof ModuleItem && filterSlot >= 0) {
-            return new BaseModuleHandler.ModuleFilterHandler(stack, null).getStackInSlot(filterSlot);
+            BaseModuleHandler.ModuleFilterHandler handler = new BaseModuleHandler.ModuleFilterHandler(stack, null);
+            return filterSlot < handler.getSlots() ? handler.getStackInSlot(filterSlot) : ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY;
         }
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof MFLocator other)) return false;
+        return itemType == other.itemType
+                && hand == other.hand
+                && Objects.equals(routerPos, other.routerPos)
+                && routerSlot == other.routerSlot
+                && filterSlot == other.filterSlot;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(itemType, hand, routerPos, routerSlot, filterSlot);
     }
 }

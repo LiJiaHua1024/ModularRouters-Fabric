@@ -1,33 +1,49 @@
-# Modular Routers Fabric 1.20.1 Port State
+# Modular Routers Fabric 1.20.1 Security Audit State
 
-- Branch: `mc1.20.1` (upstream baseline: `desht/ModularRouters` tag `v12.1.1`)
+- Branch: `mc1.20.1` (baseline `d04e5182af4441428813f0f7791f40f3da1aadef`)
 - Target version: `12.1.1+mc1.20.1-fabric.1-beta.1`
-- Environment: Minecraft `1.20.1`, Java `17`, Fabric Loader `0.16.10` (`>=0.15.11`), Fabric API `0.92.2+1.20.1`, Fabric Loom `1.8.13`, Team Reborn Energy `3.0.0`
+- Environment: Minecraft `1.20.1`, Java `17`, Fabric Loader `0.16.10`, Fabric API `0.92.2+1.20.1`, Fabric Loom `1.8.13`
 
 ## Milestones
-- [x] M1: `./gradlew compileJava --no-daemon` passes on `mc1.20.1`
-- [x] M2: Dedicated server smoke test (`runServer` starts, loads world, stops cleanly with 0 `NoClassDefFoundError` / crash)
-- [x] M3: 28/28 core Fabric GameTests pass (`./gradlew runGametest --no-daemon` -> `All 28 required tests passed :)`)
-- [x] M4: `./gradlew build --no-daemon` formal JAR passes cleanliness checks, GameTest and server smoke re-verified, branch pushed for independent review
+- [x] Baseline `./gradlew compileJava --no-daemon` passes on unmodified `d04e518`
+- [x] Phase 1: 13/13 P0 fixed and covered by regression GameTests
+- [x] Phase 1: `runGametest` green (41/41), committed and pushed to `origin/mc1.20.1`
+- [ ] Phase 2: 13/13 P1 and 6/6 P2 fixed and covered by regression tests
+- [ ] Final: full build, GameTest, dedicated-server smoke, JAR cleanliness, commit and push
 
-## M4 Final Verification
-- Formal JAR: `build/libs/modular-routers-fabric-12.1.1+mc1.20.1-fabric.1-beta.1.jar`
-- SHA-256: `494e3872fc4fca22d144fe2b66070e7526cf9f07c79085a1a28b1aedcbef0f60`
-- JAR cleanliness: `gametest=0`, `verification=0`
-- `fabric.mod.json`: `"minecraft": "1.20.1"`; no `fabric-gametest`
-- Required entries present: `assets/modularrouters/icon.png`, `LICENSE_modular-routers-fabric`
-- GameTest: 28/28 passed (`All 28 required tests passed :)`)
-- Dedicated server smoke: PASS (`Done`, clean `stop`, all dimensions saved, `log clean: 0 forbidden markers`)
+## Audit Item Matrix
 
-## M4 Fixes Applied
-- Disabled compilation of the stale 1.21.1/DataComponent-era `verification` source set; it is not part of the 1.20.1 release JAR.
-- Corrected `scripts/run_server_smoke.sh` to use Java 17 by default.
-- Converted the Patchouli guide-book recipe condition from Forge syntax to Fabric resource conditions.
-
-## Known Uncovered Items
-- Client real-machine screenshot verification has not been executed.
-- The legacy automated `verification` harness remains unported and disabled; it is unrelated to the formal release JAR contents.
-
-## Next Steps
-1. Perform independent code review of `origin/mc1.20.1`.
-2. If needed, port or replace the legacy `verification` harness separately after M4 review.
+| ID | Severity | Status | Regression coverage |
+| --- | --- | --- | --- |
+| 1 recipes-c-tags | P0 | fixed | test29_recipeConventionTagsMatchVanillaItems |
+| 2 module-settings-validation | P0 | fixed | test30_moduleSettingsRejectsSensitiveKeysAndClamps |
+| 3 open-gui-validation | P0 | fixed | test31_openGuiValidationEnforcesRouterAccessAndSlots |
+| 4 module-menu-dupe-guards | P0 | fixed | test32_moduleMenuProtectsHostModuleAndBounds |
+| 5 vacuum-negative-space | P0 | fixed | test33_vacuumDoesNotSplitWhenRouterFull |
+| 6 invwrapper-extract-copy | P0 | fixed | test34_invWrapperFullStackExtractReturnsItems |
+| 7 router-client-sync | P0 | fixed | test35_clientSyncTagDoesNotClearServerState |
+| 8 fluid-world-transfer | P0 | fixed | test19_fluidMk1PoursWater; test20_fluidMk1PicksUpWater; test21_fluidSimulateDoesNotMutate; test36_fluidTransferRollbackOnExecutionMismatch |
+| 9 energy-adapter-transaction | P0 | fixed | test37_energyAdapterTransactionAbortAndCommit |
+| 10 player-module-live-lookup | P0 | fixed | test38_playerModuleUsesLiveServerLookup |
+| 11 scheduler-size-sync | P0 | fixed | test39_schedulerDoesNotOverwriteTasksAfterCompaction |
+| 12 crafting-owner-augment | P0 | fixed | test40_playerOwnedModuleResetReturnsAugments |
+| 13 guidebook-air-guard | P0 | fixed | test41_guideBookFallsBackToPaper |
+| 14 netty-bytebuf-release | P1 | pending | pending |
+| 15 router-fluid-storage-cache | P1 | in progress | pending |
+| 16 router-energy-redstone-dirty | P1 | pending | pending |
+| 17 router-setremoved-cleanup | P1 | pending | pending |
+| 18 camo-render-data-thread-safety | P1 | pending | pending |
+| 19 activator-blacklist-dropitems | P1 | pending | pending |
+| 20 filter-router-settings-validation | P1 | pending | pending |
+| 21 filter-menu-validation | P1 | pending | pending |
+| 22 client-hooks | P1 | pending | pending |
+| 23 textfield-locale-overflow | P1 | pending | pending |
+| 24 highlight-render-type | P1 | pending | pending |
+| 25 camo-recursion-guard | P1 | pending | pending |
+| 26 lifecycle-config-modmenu | P1 | pending | pending |
+| 27 p2-router-menu-shiftmove | P2 | pending | pending |
+| 28 p2-module-screen-flush-focus | P2 | pending | pending |
+| 29 p2-ber-guards | P2 | pending | pending |
+| 30 p2-strengthen-weak-gametests | P2 | pending | pending |
+| 31 p2-packmcmeta | P2 | pending | pending |
+| 32 p2-maven-order | P2 | pending | pending |

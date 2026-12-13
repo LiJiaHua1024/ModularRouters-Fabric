@@ -9,7 +9,7 @@
       "item": "minecraft:iron_bars"
     },
     "O": {
-      "tag": "forge:obsidian"
+      "tag": "c:obsidians"
     }
   },
   "pattern": [

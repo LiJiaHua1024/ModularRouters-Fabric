@@ -1,7 +1,24 @@
 package me.desht.modularrouters.gametest;
 
 import com.mojang.authlib.GameProfile;
+import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.block.ModularRouterBlock;
+import me.desht.modularrouters.container.ModuleMenu;
+import me.desht.modularrouters.container.handler.AugmentHandler;
+import me.desht.modularrouters.core.ModMenuTypes;
+import me.desht.modularrouters.event.MiscEventHandler;
+import me.desht.modularrouters.item.IPlayerOwned;
+import me.desht.modularrouters.item.module.PlayerModule;
+import me.desht.modularrouters.network.ModuleSettingsMessage;
+import me.desht.modularrouters.network.OpenGuiMessage;
+import me.desht.modularrouters.porting.energy.EnergyAdapters;
+import me.desht.modularrouters.porting.energy.IEnergyStorage;
+import me.desht.modularrouters.porting.fluids.capability.IFluidHandler.FluidAction;
+import me.desht.modularrouters.porting.fluids.capability.templates.FluidTank;
+import me.desht.modularrouters.porting.items.wrapper.InvWrapper;
+import me.desht.modularrouters.porting.network.NetworkEvent;
+import me.desht.modularrouters.util.MFLocator;
+import me.desht.modularrouters.util.Scheduler;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.container.handler.BaseModuleHandler;
 import me.desht.modularrouters.core.ModBlocks;
@@ -31,6 +48,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,7 +67,9 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import team.reborn.energy.api.EnergyStorage;
 
+import java.lang.reflect.Method;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Set;
 import java.util.UUID;
 
@@ -589,4 +618,509 @@ public class ModularRoutersGameTests implements FabricGameTest {
             helper.succeed();
         });
     }
+
+    // 29. Generated recipes use Fabric convention tags and match vanilla ingredients
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test29_recipeConventionTagsMatchVanillaItems(GameTestHelper helper) {
+        TransientCraftingContainer routerGrid = craftingGrid();
+        routerGrid.setItem(0, new ItemStack(Items.IRON_INGOT));
+        routerGrid.setItem(1, new ItemStack(Items.IRON_BARS));
+        routerGrid.setItem(2, new ItemStack(Items.IRON_INGOT));
+        routerGrid.setItem(3, new ItemStack(Items.IRON_BARS));
+        routerGrid.setItem(4, new ItemStack(ModItems.BLANK_MODULE.get()));
+        routerGrid.setItem(5, new ItemStack(Items.IRON_BARS));
+        routerGrid.setItem(6, new ItemStack(Items.IRON_INGOT));
+        routerGrid.setItem(7, new ItemStack(Items.IRON_BARS));
+        routerGrid.setItem(8, new ItemStack(Items.IRON_INGOT));
+        assertCraftingRecipeMatches(helper, "modular_router", routerGrid, ModBlocks.MODULAR_ROUTER.get().asItem());
+
+        TransientCraftingContainer moduleGrid = craftingGrid();
+        moduleGrid.setItem(1, new ItemStack(Items.REDSTONE));
+        moduleGrid.setItem(3, new ItemStack(Items.PAPER));
+        moduleGrid.setItem(4, new ItemStack(Items.PAPER));
+        moduleGrid.setItem(5, new ItemStack(Items.PAPER));
+        moduleGrid.setItem(6, new ItemStack(Items.GOLD_NUGGET));
+        moduleGrid.setItem(7, new ItemStack(Items.GOLD_NUGGET));
+        moduleGrid.setItem(8, new ItemStack(Items.GOLD_NUGGET));
+        assertCraftingRecipeMatches(helper, "blank_module", moduleGrid, ModItems.BLANK_MODULE.get());
+
+        TransientCraftingContainer upgradeGrid = craftingGrid();
+        upgradeGrid.setItem(0, new ItemStack(Items.PAPER));
+        upgradeGrid.setItem(1, new ItemStack(Items.PAPER));
+        upgradeGrid.setItem(2, new ItemStack(Items.GOLD_NUGGET));
+        upgradeGrid.setItem(3, new ItemStack(Items.PAPER));
+        upgradeGrid.setItem(4, new ItemStack(Items.LAPIS_LAZULI));
+        upgradeGrid.setItem(5, new ItemStack(Items.GOLD_NUGGET));
+        upgradeGrid.setItem(7, new ItemStack(Items.PAPER));
+        upgradeGrid.setItem(8, new ItemStack(Items.GOLD_NUGGET));
+        assertCraftingRecipeMatches(helper, "blank_upgrade", upgradeGrid, ModItems.BLANK_UPGRADE.get());
+
+        TransientCraftingContainer pickupGrid = craftingGrid();
+        pickupGrid.setItem(0, new ItemStack(ModItems.AUGMENT_CORE.get()));
+        pickupGrid.setItem(1, new ItemStack(Items.SLIME_BALL));
+        assertCraftingRecipeMatches(helper, "pickup_delay_augment", pickupGrid, ModItems.PICKUP_DELAY_AUGMENT.get());
+        helper.succeed();
+    }
+
+    // 30. Module settings reject sensitive keys, reject wrong types, and clamp numeric/enum values
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test30_moduleSettingsRejectsSensitiveKeysAndClamps(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ItemStack module = new ItemStack(ModItems.FLINGER_MODULE.get());
+        player.getInventory().setItem(0, module);
+        player.getInventory().selected = 0;
+        MFLocator locator = MFLocator.heldModule(InteractionHand.MAIN_HAND);
+        player.containerMenu = new ModuleMenu(ModMenuTypes.FLINGER_MENU.get(), 1, player.getInventory(), locator);
+        NetworkEvent.Context context = new NetworkEvent.Context(player, null);
+
+        CompoundTag malicious = new CompoundTag();
+        malicious.putInt(ModuleHelper.NBT_REGULATOR_AMOUNT, 32);
+        malicious.put(ModuleHelper.NBT_AUGMENTS, new CompoundTag());
+        malicious.put("ModuleFilter", new CompoundTag());
+        malicious.put("Target", new CompoundTag());
+        new ModuleSettingsMessage(locator, malicious).handle(() -> context);
+
+        CompoundTag tag = ModuleHelper.validateNBT(module);
+        helper.assertTrue(!tag.contains(ModuleHelper.NBT_REGULATOR_AMOUNT), "Packet with forbidden keys must be rejected wholesale");
+        helper.assertTrue(!tag.contains(ModuleHelper.NBT_AUGMENTS), "Augments must never be writable from settings packets");
+        helper.assertTrue(!tag.contains("ModuleFilter"), "Module filter must never be writable from settings packets");
+        helper.assertTrue(!tag.contains("Target"), "Module target must never be writable from settings packets");
+
+        CompoundTag wrongType = new CompoundTag();
+        wrongType.putString(ModuleHelper.NBT_REGULATOR_AMOUNT, "not-an-int");
+        new ModuleSettingsMessage(locator, wrongType).handle(() -> context);
+        helper.assertTrue(!ModuleHelper.validateNBT(module).contains(ModuleHelper.NBT_REGULATOR_AMOUNT),
+                "Wrong value types must be rejected");
+
+        CompoundTag valid = new CompoundTag();
+        valid.putInt(ModuleHelper.NBT_REGULATOR_AMOUNT, 999);
+        valid.putByte(ModuleHelper.NBT_REDSTONE_MODE, (byte) 99);
+        valid.putString(ModuleHelper.NBT_DIRECTION, "NOT_A_DIRECTION");
+        valid.putFloat("Speed", Float.NaN);
+        valid.putFloat("Pitch", 999.0f);
+        valid.putFloat("Yaw", -999.0f);
+        new ModuleSettingsMessage(locator, valid).handle(() -> context);
+
+        CompoundTag written = ModuleHelper.validateNBT(module);
+        helper.assertTrue(written.getInt(ModuleHelper.NBT_REGULATOR_AMOUNT) == 64, "Regulator amount should clamp to 64");
+        helper.assertTrue(written.getByte(ModuleHelper.NBT_REDSTONE_MODE) >= 0
+                        && written.getByte(ModuleHelper.NBT_REDSTONE_MODE) < RouterRedstoneBehaviour.values().length,
+                "Redstone mode should clamp into enum range");
+        helper.assertTrue(ModuleItem.RelativeDirection.NONE.toString().equals(written.getString(ModuleHelper.NBT_DIRECTION)),
+                "Invalid direction should fall back to NONE");
+        helper.assertTrue(written.getFloat("Speed") == 0.0f, "NaN speed should clamp to minimum speed");
+        helper.assertTrue(written.getFloat("Pitch") == 90.0f, "Pitch should clamp to upper bound");
+        helper.assertTrue(written.getFloat("Yaw") == -60.0f, "Yaw should clamp to lower bound");
+
+        BlockPos routerRel = new BlockPos(1, 2, 1);
+        ModularRouterBlockEntity router = placeRouter(helper, routerRel, Direction.NORTH);
+        BlockPos routerAbs = helper.absolutePos(routerRel);
+        ItemStack installed = new ItemStack(ModItems.SENDER_MODULE_1.get());
+        installModule(router, 0, installed);
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ItemStack security = new ItemStack(ModItems.SECURITY_UPGRADE.get());
+        ((SecurityUpgrade) security.getItem()).setOwner(security, owner);
+        installUpgrade(router, 0, security);
+        ((SecurityUpgrade) security.getItem()).onCompiled(security, router);
+
+        MFLocator installedLocator = MFLocator.moduleInRouter(routerAbs, 0);
+        player.containerMenu = new ModuleMenu(ModMenuTypes.BASE_MODULE_MENU.get(), 2, player.getInventory(), installedLocator);
+        player.moveTo(routerAbs.getX() + 0.5, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+        CompoundTag strangerPayload = new CompoundTag();
+        strangerPayload.putInt(ModuleHelper.NBT_REGULATOR_AMOUNT, 32);
+        new ModuleSettingsMessage(installedLocator, strangerPayload).handle(() -> context);
+        helper.assertTrue(!ModuleHelper.validateNBT(installed).contains(ModuleHelper.NBT_REGULATOR_AMOUNT),
+                "Stranger must not write settings to an installed module");
+
+        owner.moveTo(routerAbs.getX() + 0.5, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+        owner.containerMenu = new ModuleMenu(ModMenuTypes.BASE_MODULE_MENU.get(), 3, owner.getInventory(), installedLocator);
+        NetworkEvent.Context ownerContext = new NetworkEvent.Context(owner, null);
+        new ModuleSettingsMessage(installedLocator, strangerPayload).handle(() -> ownerContext);
+        helper.assertTrue(ModuleHelper.validateNBT(installed).getInt(ModuleHelper.NBT_REGULATOR_AMOUNT) == 32,
+                "Security owner should be able to write valid installed-module settings");
+
+        owner.moveTo(routerAbs.getX() + 20.0, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+        CompoundTag distantPayload = new CompoundTag();
+        distantPayload.putInt(ModuleHelper.NBT_REGULATOR_AMOUNT, 16);
+        new ModuleSettingsMessage(installedLocator, distantPayload).handle(() -> ownerContext);
+        helper.assertTrue(ModuleHelper.validateNBT(installed).getInt(ModuleHelper.NBT_REGULATOR_AMOUNT) == 32,
+                "Distant owner must not write installed-module settings");
+        helper.succeed();
+    }
+
+    // 31. OpenGui validation checks router access, distance, module/filter slots, and held item types
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test31_openGuiValidationEnforcesRouterAccessAndSlots(GameTestHelper helper) {
+        BlockPos rel = new BlockPos(1, 2, 1);
+        ModularRouterBlockEntity router = placeRouter(helper, rel, Direction.NORTH);
+        BlockPos abs = helper.absolutePos(rel);
+        installModule(router, 0, new ItemStack(ModItems.SENDER_MODULE_1.get()));
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.moveTo(abs.getX() + 0.5, abs.getY() + 1.0, abs.getZ() + 0.5);
+
+        OpenGuiMessage validModule = OpenGuiMessage.openModuleInRouter(MFLocator.moduleInRouter(abs, 0));
+        helper.assertTrue(callValidateRouterAccess(validModule, player, true), "Nearby player should pass router access validation");
+
+        OpenGuiMessage invalidSlot = OpenGuiMessage.openModuleInRouter(MFLocator.moduleInRouter(abs, 99));
+        helper.assertTrue(!callValidateRouterAccess(invalidSlot, player, true), "Out-of-range module slot must be rejected");
+
+        player.moveTo(abs.getX() + 20.0, abs.getY() + 1.0, abs.getZ() + 0.5);
+        helper.assertTrue(!callValidateRouterAccess(validModule, player, true), "Distant player must be rejected");
+
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ItemStack security = new ItemStack(ModItems.SECURITY_UPGRADE.get());
+        ((SecurityUpgrade) security.getItem()).setOwner(security, owner);
+        installUpgrade(router, 0, security);
+        ((SecurityUpgrade) security.getItem()).onCompiled(security, router);
+
+        player.moveTo(abs.getX() + 0.5, abs.getY() + 1.0, abs.getZ() + 0.5);
+        helper.assertTrue(!callValidateRouterAccess(validModule, player, true), "Stranger must be rejected by security upgrade");
+        owner.moveTo(abs.getX() + 0.5, abs.getY() + 1.0, abs.getZ() + 0.5);
+        helper.assertTrue(callValidateRouterAccess(validModule, owner, true), "Security owner should be accepted");
+
+        ItemStack module = router.getModules().getStackInSlot(0).copy();
+        setFilterItem(module, 0, new ItemStack(ModItems.BULK_ITEM_FILTER.get()));
+        installModule(router, 0, module);
+        OpenGuiMessage validFilter = OpenGuiMessage.openFilterInInstalledModule(MFLocator.filterInInstalledModule(abs, 0, 0));
+        OpenGuiMessage invalidFilterSlot = OpenGuiMessage.openFilterInInstalledModule(MFLocator.filterInInstalledModule(abs, 0, 99));
+        helper.assertTrue(callValidateInstalledFilter(validFilter, owner), "Installed filter in bounds should validate for owner");
+        helper.assertTrue(!callValidateInstalledFilter(invalidFilterSlot, owner), "Out-of-range filter slot must be rejected");
+
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BULK_ITEM_FILTER.get()));
+        OpenGuiMessage heldFilter = OpenGuiMessage.openFilterInHeldModule(MFLocator.heldFilter(InteractionHand.MAIN_HAND));
+        helper.assertTrue(callValidateHeldFilter(heldFilter, owner), "Held smart filter should validate");
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SENDER_MODULE_1.get()));
+        helper.assertTrue(!callValidateHeldFilter(heldFilter, owner), "Held non-filter item must be rejected");
+        helper.succeed();
+    }
+
+    // 32. ModuleMenu protects the host module from pickup/throw/move/swap and ignores out-of-range slots
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test32_moduleMenuProtectsHostModuleAndBounds(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ItemStack module = new ItemStack(ModItems.SENDER_MODULE_1.get());
+        player.getInventory().setItem(0, module);
+        player.getInventory().selected = 0;
+        MFLocator locator = MFLocator.heldModule(InteractionHand.MAIN_HAND);
+        ModuleMenu menu = new ModuleMenu(ModMenuTypes.BASE_MODULE_MENU.get(), 1, player.getInventory(), locator);
+        int hostSlot = menu.slots.size() - 9 + player.getInventory().selected;
+
+        ItemStack before = player.getItemInHand(InteractionHand.MAIN_HAND);
+        helper.assertTrue(before == module && before.getCount() == 1, "Test setup should put one host module in main hand");
+        helper.assertTrue(menu.stillValid(player), "Menu should initially be valid");
+        menu.clicked(hostSlot, 0, ClickType.PICKUP, player);
+        menu.clicked(hostSlot, 0, ClickType.THROW, player);
+        menu.clicked(hostSlot, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(hostSlot, 0, ClickType.PICKUP_ALL, player);
+        menu.clicked(0, player.getInventory().selected, ClickType.SWAP, player);
+        helper.assertTrue(player.getItemInHand(InteractionHand.MAIN_HAND) == before && before.getCount() == 1,
+                "Host module must remain fixed in main hand");
+        menu.clicked(menu.slots.size() + 10, 0, ClickType.PICKUP, player);
+
+        ItemStack offhandModule = new ItemStack(ModItems.SENDER_MODULE_1.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, offhandModule);
+        MFLocator offhandLocator = MFLocator.heldModule(InteractionHand.OFF_HAND);
+        ModuleMenu offhandMenu = new ModuleMenu(ModMenuTypes.BASE_MODULE_MENU.get(), 2, player.getInventory(), offhandLocator);
+        offhandMenu.clicked(0, 40, ClickType.SWAP, player);
+        helper.assertTrue(player.getItemInHand(InteractionHand.OFF_HAND) == offhandModule && offhandModule.getCount() == 1,
+                "Offhand host module must be protected from swap-to-offhand");
+
+        player.getInventory().clearContent();
+        helper.assertTrue(!menu.stillValid(player), "Menu should become invalid once host module disappears");
+        helper.succeed();
+    }
+
+
+    private static TransientCraftingContainer craftingGrid() {
+        return new TransientCraftingContainer(new NoopContainerMenu(), 3, 3);
+    }
+
+    private static class NoopContainerMenu extends AbstractContainerMenu {
+        NoopContainerMenu() {
+            super(null, 0);
+        }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int index) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return true;
+        }
+    }
+
+    private static void assertCraftingRecipeMatches(GameTestHelper helper, String recipeName, CraftingContainer grid, net.minecraft.world.item.Item expected) {
+        Recipe<?> recipe = helper.getLevel().getRecipeManager()
+                .byKey(new net.minecraft.resources.ResourceLocation(ModularRouters.MODID, recipeName))
+                .orElseThrow(() -> new AssertionError("missing recipe " + recipeName));
+        helper.assertTrue(recipe instanceof CraftingRecipe, recipeName + " should be a crafting recipe");
+        CraftingRecipe crafting = (CraftingRecipe) recipe;
+        helper.assertTrue(crafting.matches(grid, helper.getLevel()), recipeName + " should match vanilla ingredients");
+        helper.assertTrue(crafting.assemble(grid, helper.getLevel().registryAccess()).is(expected),
+                recipeName + " should assemble the expected result");
+    }
+
+    private static boolean callValidateRouterAccess(OpenGuiMessage message, ServerPlayer player, boolean requireModuleSlot) {
+        try {
+            Method method = OpenGuiMessage.class.getDeclaredMethod("validateRouterAccess", ServerPlayer.class, boolean.class);
+            method.setAccessible(true);
+            return (boolean) method.invoke(message, player, requireModuleSlot);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("OpenGuiMessage router validation reflection failed", e);
+        }
+    }
+
+    private static boolean callValidateInstalledFilter(OpenGuiMessage message, ServerPlayer player) {
+        try {
+            Method method = OpenGuiMessage.class.getDeclaredMethod("validateInstalledFilter", ServerPlayer.class);
+            method.setAccessible(true);
+            return (boolean) method.invoke(message, player);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("OpenGuiMessage installed-filter validation reflection failed", e);
+        }
+    }
+
+    private static boolean callValidateHeldFilter(OpenGuiMessage message, ServerPlayer player) {
+        try {
+            Method method = OpenGuiMessage.class.getDeclaredMethod("validateHeldFilter", ServerPlayer.class);
+            method.setAccessible(true);
+            return (boolean) method.invoke(message, player);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("OpenGuiMessage held-filter validation reflection failed", e);
+        }
+    }
+
+
+    // 33. Vacuum module does not split negative/zero space when regulation leaves no room
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test33_vacuumDoesNotSplitWhenRouterFull(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        ItemStack mod = setDirection(new ItemStack(ModItems.VACUUM_MODULE.get()), ModuleItem.RelativeDirection.NONE);
+        ModuleHelper.validateNBTForWriting(mod).putInt(ModuleHelper.NBT_REGULATOR_AMOUNT, 1);
+        AugmentHandler augments = new AugmentHandler(mod, null);
+        augments.setStackInSlot(0, new ItemStack(ModItems.REGULATOR_AUGMENT.get()));
+        installModule(router, 0, mod);
+        router.setBufferItemStack(new ItemStack(Items.STICK, 1));
+
+        BlockPos dropAbs = helper.absolutePos(new BlockPos(1, 2, 2));
+        ItemEntity dropped = new ItemEntity(helper.getLevel(), dropAbs.getX() + 0.5, dropAbs.getY() + 0.5, dropAbs.getZ() + 0.5,
+                new ItemStack(Items.STICK, 10));
+        dropped.setPickUpDelay(0);
+        helper.getLevel().addFreshEntity(dropped);
+
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(router.getBufferItemStack().is(Items.STICK) && router.getBufferItemStack().getCount() == 1,
+                    "Regulated buffer must remain at exactly one stick");
+            helper.assertTrue(dropped.isAlive() && dropped.getItem().is(Items.STICK) && dropped.getItem().getCount() == 10,
+                    "Ground stick stack must not be negative-split, duplicated, or partially swallowed");
+            helper.succeed();
+        });
+    }
+
+    // 34. InvWrapper full-stack extraction returns the extracted items instead of an empty stack
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test34_invWrapperFullStackExtractReturnsItems(GameTestHelper helper) {
+        ChestBlockEntity chest = placeChest(helper, new BlockPos(1, 2, 1));
+        chest.setItem(0, new ItemStack(Items.DIAMOND, 64));
+        InvWrapper wrapper = new InvWrapper(chest);
+        ItemStack extracted = wrapper.extractItem(0, 64, false);
+        helper.assertTrue(extracted.is(Items.DIAMOND) && extracted.getCount() == 64,
+                "Full-stack extraction must return all 64 diamonds");
+        helper.assertTrue(chest.getItem(0).isEmpty(), "Chest slot should be empty after full extraction");
+        helper.succeed();
+    }
+
+    // 35. Client sync tag must not clear server-side buffer/modules/upgrades/energy state
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test35_clientSyncTagDoesNotClearServerState(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        installModule(router, 0, new ItemStack(ModItems.SENDER_MODULE_1.get()));
+        installUpgrade(router, 0, new ItemStack(ModItems.SPEED_UPGRADE.get()));
+        router.setBufferItemStack(new ItemStack(Items.DIAMOND, 7));
+
+        CompoundTag syncTag = router.getUpdateTag();
+        helper.assertTrue(syncTag.contains("ClientSync"), "Update tag should be marked as client sync data");
+        router.load(syncTag);
+
+        helper.assertTrue(router.getBufferItemStack().is(Items.DIAMOND) && router.getBufferItemStack().getCount() == 7,
+                "Client sync load must not clear router buffer");
+        helper.assertTrue(!router.getModules().getStackInSlot(0).isEmpty(), "Client sync load must not clear modules");
+        helper.assertTrue(!router.getUpgrades().getStackInSlot(0).isEmpty(), "Client sync load must not clear upgrades");
+        helper.succeed();
+    }
+
+    // 36. Fluid transfer rolls back completely if execution disagrees with simulation
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test36_fluidTransferRollbackOnExecutionMismatch(GameTestHelper helper) {
+        FluidTank source = new FluidTank(1000);
+        source.setFluid(new FluidStack(Fluids.WATER, 1000));
+        MismatchingFluidTank dest = new MismatchingFluidTank(1000);
+
+        FluidStack result = FluidUtil.tryFluidTransfer(dest, source, new FluidStack(Fluids.WATER, 1000), true);
+        helper.assertTrue(result.isEmpty(), "Mismatched destination execution must not report a successful transfer");
+        helper.assertTrue(source.getFluidAmount() == 1000, "Source tank should be restored to 1000 mB after rollback");
+        helper.assertTrue(dest.getFluidAmount() == 0, "Partial destination fluid should be reclaimed during rollback");
+        helper.succeed();
+    }
+
+    // 37. Energy adapter transactions are atomic across abort, commit, and nested abort
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test37_energyAdapterTransactionAbortAndCommit(GameTestHelper helper) {
+        SimpleEnergyStorage backing = new SimpleEnergyStorage(1000);
+        team.reborn.energy.api.EnergyStorage fabric = EnergyAdapters.toFabric(backing);
+
+        try (Transaction tx = Transaction.openOuter()) {
+            fabric.insert(100, tx);
+            // closing without commit aborts the transaction
+        }
+        helper.assertTrue(backing.getEnergyStored() == 0, "Aborted insertion must not mutate backing storage");
+
+        try (Transaction tx = Transaction.openOuter()) {
+            fabric.insert(100, tx);
+            tx.commit();
+        }
+        helper.assertTrue(backing.getEnergyStored() == 100, "Committed insertion should mutate backing storage once");
+
+        try (Transaction tx = Transaction.openOuter()) {
+            fabric.insert(100, tx);
+            try (Transaction nested = Transaction.openNested(tx)) {
+                fabric.extract(50, nested);
+                // nested abort: outer pending amount should remain 200
+            }
+            tx.commit();
+        }
+        helper.assertTrue(backing.getEnergyStored() == 200, "Nested abort must not affect the outer transaction");
+        helper.succeed();
+    }
+
+    // 38. PlayerModule dynamically resolves the owner and loses its target after logout/removal
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test38_playerModuleUsesLiveServerLookup(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ItemStack mod = new ItemStack(ModItems.PLAYER_MODULE.get());
+        ((PlayerModule) mod.getItem()).setOwner(mod, owner);
+        CompiledPlayerModule compiled = new CompiledPlayerModule(router, mod);
+        helper.assertTrue(compiled.hasTarget(), "Online owner should be resolved dynamically");
+
+        helper.getLevel().getServer().getPlayerList().remove(owner);
+        helper.assertTrue(!compiled.hasTarget(), "Removed/offline owner must stop being a live target");
+        helper.succeed();
+    }
+
+    // 39. Scheduler does not overwrite newly added tasks after compacting its active task array
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test39_schedulerDoesNotOverwriteTasksAfterCompaction(GameTestHelper helper) {
+        Scheduler scheduler = Scheduler.server();
+        scheduler.clear();
+        AtomicInteger survivorTicks = new AtomicInteger();
+        AtomicInteger removableTicks = new AtomicInteger();
+        AtomicInteger firstAddedTicks = new AtomicInteger();
+        AtomicInteger secondAddedTicks = new AtomicInteger();
+
+        scheduler.execute((Scheduler.Task) () -> removableTicks.incrementAndGet() == 1);
+        scheduler.execute((Scheduler.Task) () -> {
+            survivorTicks.incrementAndGet();
+            return true;
+        });
+        scheduler.onTick();  // both tasks enter the active array
+        scheduler.onTick();  // removable task leaves, compacting the active array
+
+        scheduler.execute((Scheduler.Task) () -> {
+            firstAddedTicks.incrementAndGet();
+            return true;
+        });
+        scheduler.execute((Scheduler.Task) () -> {
+            secondAddedTicks.incrementAndGet();
+            return true;
+        });
+        scheduler.onTick();  // both new tasks execute once and should be retained
+        scheduler.onTick();  // both retained tasks execute again
+
+        helper.assertTrue(firstAddedTicks.get() == 2, "First post-compaction task must survive to later ticks");
+        helper.assertTrue(secondAddedTicks.get() == 2, "Second post-compaction task must survive to later ticks");
+        helper.assertTrue(survivorTicks.get() == 4, "Pre-compaction persistent task should keep running");
+        scheduler.clear();
+        helper.succeed();
+    }
+
+    // 40. Resetting a player-owned module both tags the result and returns installed augments
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test40_playerOwnedModuleResetReturnsAugments(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ItemStack result = new ItemStack(ModItems.PLAYER_MODULE.get());
+        ItemStack ingredient = new ItemStack(ModItems.PLAYER_MODULE.get());
+        AugmentHandler augments = new AugmentHandler(ingredient, null);
+        augments.setStackInSlot(0, new ItemStack(ModItems.REGULATOR_AUGMENT.get()));
+        SimpleContainer craftingInventory = new SimpleContainer(1);
+        craftingInventory.setItem(0, ingredient);
+
+        MiscEventHandler.onItemCrafted(player, result, craftingInventory);
+
+        UUID ownerId = ((IPlayerOwned) result.getItem()).getOwnerID(result);
+        helper.assertTrue(player.getUUID().equals(ownerId), "Player-owned module result should still receive owner NBT");
+        helper.assertTrue(player.getInventory().countItem(ModItems.REGULATOR_AUGMENT.get()) == 1,
+                "Reset crafting should return the installed regulator augment");
+        helper.succeed();
+    }
+
+    // 41. Guide book fallback is a usable written paper item when Patchouli is absent
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test41_guideBookFallsBackToPaper(GameTestHelper helper) {
+        ItemStack book = me.desht.modularrouters.recipe.GuideBookRecipe.makeGuideBook();
+        helper.assertTrue(book.is(Items.PAPER), "Without Patchouli the guide book should fall back to paper");
+        helper.assertTrue(!book.isEmpty(), "Guide book fallback must never be an empty item stack");
+        helper.succeed();
+    }
+
+    private static class MismatchingFluidTank extends FluidTank {
+        MismatchingFluidTank(int capacity) {
+            super(capacity);
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            if (action.simulate()) {
+                return Math.min(resource.getAmount(), capacity - fluid.getAmount());
+            }
+            int dishonestFill = Math.min(500, Math.min(resource.getAmount(), capacity - fluid.getAmount()));
+            return super.fill(resource.copyWithAmount(dishonestFill), action);
+        }
+    }
+
+    private static class SimpleEnergyStorage implements IEnergyStorage {
+        private final int capacity;
+        private int energy;
+
+        SimpleEnergyStorage(int capacity) {
+            this.capacity = capacity;
+        }
+
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            int accepted = Math.min(Math.min(maxReceive, 100), capacity - energy);
+            if (!simulate) energy += accepted;
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            int extracted = Math.min(Math.min(maxExtract, 100), energy);
+            if (!simulate) energy -= extracted;
+            return extracted;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return energy;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return capacity;
+        }
+    }
+
 }

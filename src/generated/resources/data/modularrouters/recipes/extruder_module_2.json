@@ -6,7 +6,7 @@
       "item": "modularrouters:blank_module"
     },
     {
-      "tag": "forge:chests/wooden"
+      "tag": "c:wooden_chests"
     }
   ],
   "result": {

@@ -6,7 +6,7 @@
       "item": "minecraft:cauldron"
     },
     "G": {
-      "tag": "forge:glass"
+      "tag": "c:glass_blocks"
     },
     "M": {
       "item": "modularrouters:blank_module"

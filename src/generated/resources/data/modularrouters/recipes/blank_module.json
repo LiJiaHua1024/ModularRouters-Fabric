@@ -3,13 +3,13 @@
   "category": "misc",
   "key": {
     "G": {
-      "tag": "forge:nuggets/gold"
+      "tag": "c:gold_nuggets"
     },
     "P": {
       "item": "minecraft:paper"
     },
     "R": {
-      "tag": "forge:dusts/redstone"
+      "tag": "c:redstone_dusts"
     }
   },
   "pattern": [

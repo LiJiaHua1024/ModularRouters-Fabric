@@ -6,13 +6,13 @@
       "item": "modularrouters:augment_core"
     },
     {
-      "tag": "forge:obsidian"
+      "tag": "c:obsidians"
     },
     {
-      "tag": "forge:dusts/redstone"
+      "tag": "c:redstone_dusts"
     },
     {
-      "tag": "forge:dusts/glowstone"
+      "tag": "c:glowstone_dusts"
     }
   ],
   "result": {
