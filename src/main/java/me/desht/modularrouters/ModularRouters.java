@@ -6,6 +6,7 @@ import me.desht.modularrouters.core.*;
 import me.desht.modularrouters.event.TickEventHandler;
 import me.desht.modularrouters.integration.IntegrationHandler;
 import me.desht.modularrouters.integration.XPCollection;
+import me.desht.modularrouters.logic.compiled.CompiledActivatorModule;
 import me.desht.modularrouters.network.PacketHandler;
 import me.desht.modularrouters.porting.common.ServerLifecycleHooks;
 import me.desht.modularrouters.util.ModNameCache;
@@ -44,7 +45,6 @@ public class ModularRouters implements ModInitializer {
 
         PacketHandler.setupNetwork();
         IntegrationHandler.registerAll();
-        XPCollection.detectXPTypes();
         ModNameCache.init();
 
         registerTransferApis();
@@ -67,8 +67,16 @@ public class ModularRouters implements ModInitializer {
     }
 
     private void registerLifecycleEvents() {
-        ServerLifecycleEvents.SERVER_STARTING.register(ServerLifecycleHooks::setCurrentServer);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ServerLifecycleHooks.setCurrentServer(null));
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            ServerLifecycleHooks.setCurrentServer(server);
+            XPCollection.detectXPTypes();
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            ServerLifecycleHooks.setCurrentServer(null);
+            CompiledActivatorModule.clearInteractionBlacklist();
+            Scheduler.server().clear();
+            TickEventHandler.TickCounter = 0;
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             TickEventHandler.onServerTickEnd();
             Scheduler.server().onTick();

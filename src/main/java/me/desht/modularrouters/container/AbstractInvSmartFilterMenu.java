@@ -48,6 +48,9 @@ public abstract class AbstractInvSmartFilterMenu extends AbstractSmartFilterMenu
 
     @Override
     public ItemStack quickMoveStack(Player playerIn, int index) {
+        if (index < 0 || index >= slots.size()) {
+            return ItemStack.EMPTY;
+        }
         ItemStack stack;
         Slot slot = slots.get(index);
 
@@ -72,6 +75,13 @@ public abstract class AbstractInvSmartFilterMenu extends AbstractSmartFilterMenu
 
     @Override
     public void clicked(int slot, int dragType, ClickType clickTypeIn, Player player) {
+        if ((slot < 0 && slot != -999) || slot >= slots.size() || isHostInteraction(slot, dragType, clickTypeIn)) {
+            return;
+        }
+        if (clickTypeIn == ClickType.QUICK_MOVE && slot == 0) {
+            quickMoveStack(player, slot);
+            return;
+        }
         switch (clickTypeIn) {
             case PICKUP:
                 // normal left-click

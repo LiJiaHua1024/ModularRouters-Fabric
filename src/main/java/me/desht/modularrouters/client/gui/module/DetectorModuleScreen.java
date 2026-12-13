@@ -42,7 +42,7 @@ public class DetectorModuleScreen extends AbstractModuleScreen {
         intField.setIncr(1, 4);
         intField.useGuiTextBackground();
 
-        manager.focus(0);
+        manager.focus(1);
 
         Component label = ClientUtil.xlate("modularrouters.itemText.misc.strongSignal." + cdm.isStrongSignal());
         isStrong = cdm.isStrongSignal();

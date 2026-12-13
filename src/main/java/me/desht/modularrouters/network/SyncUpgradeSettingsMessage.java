@@ -25,7 +25,9 @@ public class SyncUpgradeSettingsMessage {
 
     public SyncUpgradeSettingsMessage(FriendlyByteBuf buf) {
         tunedValue = buf.readInt();
-        hand = buf.readEnum(InteractionHand.class);
+        int handOrdinal = buf.readVarInt();
+        InteractionHand[] hands = InteractionHand.values();
+        hand = handOrdinal >= 0 && handOrdinal < hands.length ? hands[handOrdinal] : null;
     }
 
     public void toBytes(FriendlyByteBuf buf) {
@@ -36,7 +38,7 @@ public class SyncUpgradeSettingsMessage {
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             Player player = ctx.get().getSender();
-            if (player != null) {
+            if (player != null && hand != null) {
                 ItemStack held = player.getItemInHand(hand);
                 if (held.getItem() instanceof SyncUpgrade) {
                     SyncUpgrade.setTunedValue(held, tunedValue);

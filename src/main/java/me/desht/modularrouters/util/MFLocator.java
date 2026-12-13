@@ -28,15 +28,20 @@ public class MFLocator {
     public final int routerSlot;  // router slot that the module is in
     public final int filterSlot;  // module slot that the filter is in
     private final ItemType itemType;
+    private final boolean formatValid;
 
     private MFLocator(ItemType itemType, InteractionHand hand, BlockPos routerPos, int routerSlot, int filterSlot) {
+        this(itemType, hand, routerPos, routerSlot, filterSlot, true);
+        Validate.isTrue(hand != null || routerPos != null && routerSlot >= 0);
+    }
+
+    private MFLocator(ItemType itemType, InteractionHand hand, BlockPos routerPos, int routerSlot, int filterSlot, boolean formatValid) {
         this.itemType = itemType;
         this.hand = hand;
         this.routerPos = routerPos;
         this.routerSlot = routerSlot;
         this.filterSlot = filterSlot;
-
-        Validate.isTrue(hand != null || routerPos != null && routerSlot >= 0);
+        this.formatValid = formatValid;
     }
 
     public static MFLocator heldModule(InteractionHand hand) {
@@ -60,7 +65,7 @@ public class MFLocator {
     }
 
     public static MFLocator fromBuffer(FriendlyByteBuf buf) {
-        ItemType type = buf.readEnum(ItemType.class);
+        ItemType type = readEnumSafely(buf, ItemType.class);
         InteractionHand hand = null;
         BlockPos routerPos = null;
         int routerSlot  = -1;
@@ -68,13 +73,30 @@ public class MFLocator {
             routerPos = buf.readBlockPos();
             routerSlot = buf.readByte();
         } else {
-            hand = buf.readEnum(InteractionHand.class);
+            hand = readEnumSafely(buf, InteractionHand.class);
         }
         int filterSlot = buf.readByte();
-        return new MFLocator(type, hand, routerPos, routerSlot, filterSlot);
+        boolean structurallyValid = hand != null || routerPos != null && routerSlot >= 0;
+        boolean formatValid = type != null && structurallyValid
+                && (routerPos != null || hand != null)
+                && filterSlot >= -1;
+        return new MFLocator(type, hand, routerPos, routerSlot, filterSlot, formatValid);
+    }
+
+    private static <E extends Enum<E>> E readEnumSafely(FriendlyByteBuf buf, Class<E> enumClass) {
+        int ordinal = buf.readVarInt();
+        E[] values = enumClass.getEnumConstants();
+        return ordinal >= 0 && ordinal < values.length ? values[ordinal] : null;
+    }
+
+    public boolean isFormatValid() {
+        return formatValid;
     }
 
     public void writeBuf(FriendlyByteBuf buf) {
+        if (!formatValid) {
+            throw new IllegalStateException("cannot serialize invalid locator");
+        }
         buf.writeEnum(itemType);
         buf.writeBoolean(routerPos != null);
         if (routerPos != null) {
@@ -88,6 +110,7 @@ public class MFLocator {
 
     @Nonnull
     public ItemStack getTargetItem(Player player) {
+        if (!formatValid) return ItemStack.EMPTY;
         if (itemType == ItemType.MODULE) {
             if (hand != null) {
                 return player.getItemInHand(hand).getItem() instanceof ModuleItem ? player.getItemInHand(hand) : ItemStack.EMPTY;
@@ -106,6 +129,7 @@ public class MFLocator {
 
     @Nonnull
     public ItemStack getModuleStack(Player player) {
+        if (!formatValid) return ItemStack.EMPTY;
         if (hand != null) {
             return player.getItemInHand(hand).getItem() instanceof ModuleItem ? player.getItemInHand(hand) : ItemStack.EMPTY;
         } else if (routerPos != null) {
@@ -145,6 +169,7 @@ public class MFLocator {
         if (this == obj) return true;
         if (!(obj instanceof MFLocator other)) return false;
         return itemType == other.itemType
+                && formatValid == other.formatValid
                 && hand == other.hand
                 && Objects.equals(routerPos, other.routerPos)
                 && routerSlot == other.routerSlot
@@ -153,6 +178,6 @@ public class MFLocator {
 
     @Override
     public int hashCode() {
-        return Objects.hash(itemType, hand, routerPos, routerSlot, filterSlot);
+        return Objects.hash(itemType, formatValid, hand, routerPos, routerSlot, filterSlot);
     }
 }

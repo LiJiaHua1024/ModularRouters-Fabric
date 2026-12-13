@@ -1,9 +1,9 @@
 package me.desht.modularrouters.item.upgrade;
 
 import me.desht.modularrouters.ModularRouters;
+import me.desht.modularrouters.block.CamouflageableBlock;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.config.ConfigHolder;
-import me.desht.modularrouters.core.ModBlocks;
 import me.desht.modularrouters.core.ModSounds;
 import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.ChatFormatting;
@@ -84,7 +84,7 @@ public class CamouflageUpgrade extends UpgradeItem {
 
     private static boolean isBlockOKForCamo(BlockState state) {
         // trying to camo a router as itself = recursion hell
-        return state.getRenderShape() == RenderShape.MODEL && state.getBlock() != ModBlocks.MODULAR_ROUTER.get()
+        return state.getRenderShape() == RenderShape.MODEL && !(state.getBlock() instanceof CamouflageableBlock)
                 && !MiscUtil.getRegistryName(state.getBlock()).orElseThrow().getNamespace().equals("chiselsandbits");
     }
 }

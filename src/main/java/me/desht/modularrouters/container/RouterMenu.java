@@ -114,9 +114,9 @@ public class RouterMenu extends AbstractMRContainerMenu {
                     return ItemStack.EMPTY;
                 }
             }
-        } else if (sourceSlotIndex < TE_FIRST_SLOT + TE_LAST_SLOT) {
+        } else if (sourceSlotIndex <= TE_LAST_SLOT) {
             // This is a router slot, so merge the stack into the players inventory
-            if (!moveItemStackTo(sourceStack, 0, TE_FIRST_SLOT - 1, false)) {
+            if (!moveItemStackTo(sourceStack, 0, TE_FIRST_SLOT, false)) {
                 return ItemStack.EMPTY;
             }
         } else {

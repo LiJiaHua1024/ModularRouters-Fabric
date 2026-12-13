@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -27,14 +28,32 @@ public class ModuleTargetRenderer {
 
     private static ItemStack lastStack = ItemStack.EMPTY;
     private static CompiledPosition compiledPos = null;
+    private static ClientLevel lastLevel = null;
+
+    public static void onWorldChanged() {
+        lastStack = ItemStack.EMPTY;
+        compiledPos = null;
+    }
 
     public static void onClientTick(Minecraft client) {
-        if (client.player != null) {
-            ItemStack curItem = client.player.getMainHandItem();
+        if (client.player == null || client.level == null) {
+            lastLevel = null;
+            onWorldChanged();
+            return;
+        }
+        if (client.level != lastLevel) {
+            lastLevel = client.level;
+            onWorldChanged();
+        }
+        ItemStack curItem = client.player.getMainHandItem();
+        if (curItem.getItem() instanceof IPositionProvider pp) {
             if (!ItemStack.matches(curItem, lastStack)) {
                 lastStack = curItem.copy();
-                compiledPos = curItem.getItem() instanceof IPositionProvider pp ? new CompiledPosition(curItem, pp) : null;
+                compiledPos = new CompiledPosition(curItem, pp);
             }
+        } else {
+            lastStack = ItemStack.EMPTY;
+            compiledPos = null;
         }
     }
 

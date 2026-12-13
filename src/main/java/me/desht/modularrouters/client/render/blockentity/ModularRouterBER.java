@@ -58,7 +58,7 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
         matrixStack.popPose();
 
         Player player = Minecraft.getInstance().player;
-        if (ConfigHolder.client.misc.heldRouterShowsCamoRouters.get()
+        if (player != null && ConfigHolder.client.misc.heldRouterShowsCamoRouters.get()
                 && te.getCamouflage() != null
                 && playerHoldingRouter(player)
                 && Vec3.atCenterOf(te.getBlockPos()).distanceToSqr(player.position()) < 256) {
@@ -108,6 +108,7 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
     }
 
     private static boolean playerHoldingRouter(Player player) {
+        if (player == null) return false;
         Item router = ModBlocks.MODULAR_ROUTER.get().asItem();
         return player.getMainHandItem().getItem() == router || player.getOffhandItem().getItem() == router;
     }
@@ -118,6 +119,7 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
         double iz = Mth.lerp(progress, startPos.z(), endPos.z());
         BlockPos pos = BlockPos.containing(ix, iy, iz);
         Level world = Minecraft.getInstance().level;
+        if (world == null) return;
         VoxelShape shape = world.getBlockState(pos).getCollisionShape(world, pos);
         if (shape.isEmpty() || !shape.bounds().move(pos).contains(ix, iy, iz)) {
             matrixStack.pushPose();
@@ -137,10 +139,13 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
     }
 
     private void renderBeamLine(BeamData beam, PoseStack matrixStack, MultiBufferSource buffer, float progress, Vec3 startPos, Vec3 endPos) {
-        int alpha = (int) (Mth.sin((Minecraft.getInstance().level.getGameTime() % 20) / 20f * 3.1415927f) * 128 + 32);
+        Level world = Minecraft.getInstance().level;
+        if (world == null) return;
+        int alpha = (int) (Mth.sin((world.getGameTime() % 20) / 20f * 3.1415927f) * 128 + 32);
         int[] colors = beam.getRGB();
         Matrix4f positionMatrix = matrixStack.last().pose();
         double len = startPos.distanceTo(endPos);
+        if (len < 1.0e-6) return;
         float xn = (float) ((endPos.x - startPos.x) / len);
         float yn = (float) ((endPos.y - startPos.y) / len);
         float zn = (float) ((endPos.z - startPos.z) / len);

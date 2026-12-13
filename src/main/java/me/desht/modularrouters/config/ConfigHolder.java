@@ -23,10 +23,20 @@ public class ConfigHolder {
         configCommonSpec = spec2.getRight();
 
         Path configDir = FabricLoader.getInstance().getConfigDir();
-        configCommonSpec.load(configDir.resolve(ModularRouters.MODID + "-common.toml"));
-        configClientSpec.load(configDir.resolve(ModularRouters.MODID + "-client.toml"));
+        configCommonSpec.load(configDir.resolve(ModularRouters.MODID + "-common.json"));
+        configClientSpec.load(configDir.resolve(ModularRouters.MODID + "-client.json"));
         refreshCommon();
         refreshClient();
+    }
+
+    public static void save() {
+        Path configDir = FabricLoader.getInstance().getConfigDir();
+        configCommonSpec.save(configDir.resolve(ModularRouters.MODID + "-common.json"));
+        configClientSpec.save(configDir.resolve(ModularRouters.MODID + "-client.json"));
+    }
+
+    public static void saveClient() {
+        configClientSpec.save(FabricLoader.getInstance().getConfigDir().resolve(ModularRouters.MODID + "-client.json"));
     }
 
     static void refreshClient() {

@@ -118,6 +118,7 @@ public class AbstractModuleScreen extends AbstractMRContainerScreen<ModuleMenu> 
     @Override
     public void init() {
         super.init();
+        getOrCreateTextFieldManager().clear();
 
         addToggleButton(ModuleFlags.BLACKLIST, 7, 75);
         addToggleButton(ModuleFlags.IGNORE_DAMAGE, 7, 93);
@@ -145,7 +146,10 @@ public class AbstractModuleScreen extends AbstractMRContainerScreen<ModuleMenu> 
         regulatorTooltipButton = addRenderableWidget(new RegulatorTooltipButton(regulatorTextField.getX() - 16, regulatorTextField.getY() - 2, module.isFluidModule()));
 
         if (routerPos != null) {
-            addRenderableWidget(new BackButton(leftPos + 2, topPos + 1, p -> PacketHandler.NETWORK.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()))));
+            addRenderableWidget(new BackButton(leftPos + 2, topPos + 1, p -> {
+                flushPendingSettings();
+                PacketHandler.NETWORK.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()));
+            }));
         }
 
         mouseOverHelp.addHelpRegion(leftPos + 7, topPos + 16, leftPos + 60, topPos + 69, "modularrouters.guiText.popup.filter");
@@ -164,7 +168,7 @@ public class AbstractModuleScreen extends AbstractMRContainerScreen<ModuleMenu> 
         return tf;
     }
 
-    protected void postInitGui() {
+    public void postInitGui() {
         getMenu().removeSlotListener(this);
         getMenu().addSlotListener(this);
         setupButtonVisibility();
@@ -211,6 +215,13 @@ public class AbstractModuleScreen extends AbstractMRContainerScreen<ModuleMenu> 
      */
     void sendModuleSettingsDelayed(int delay) {
         sendDelay = delay;
+    }
+
+    private void flushPendingSettings() {
+        if (sendDelay > 0) {
+            sendDelay = 0;
+            sendToServer();
+        }
     }
 
     @Override
@@ -272,6 +283,7 @@ public class AbstractModuleScreen extends AbstractMRContainerScreen<ModuleMenu> 
             // Intercept ESC/E and immediately reopen the router GUI - this avoids an
             // annoying screen flicker between closing the module GUI and reopen the router GUI.
             // Sending the reopen message will also close this gui, triggering onGuiClosed()
+            flushPendingSettings();
             PacketHandler.NETWORK.sendToServer(OpenGuiMessage.openRouter(menu.getLocator()));
             return true;
         } else if (ClientSetup.keybindConfigure.key.getValue() == keyCode) {
@@ -288,6 +300,7 @@ public class AbstractModuleScreen extends AbstractMRContainerScreen<ModuleMenu> 
     }
 
     private boolean handleFilterConfig() {
+        flushPendingSettings();
         Slot slot = hoveredSlot;
         if (slot == null || !(slot.getItem().getItem() instanceof SmartFilterItem filter) || slot.index < 0 || slot.index >= Filter.FILTER_SIZE) {
             return false;
@@ -316,11 +329,15 @@ public class AbstractModuleScreen extends AbstractMRContainerScreen<ModuleMenu> 
     }
 
     @Override
+    public void onClose() {
+        flushPendingSettings();
+        super.onClose();
+    }
+
+    @Override
     public void removed() {
+        flushPendingSettings();
         super.removed();
-        if (sendDelay > 0) {
-            sendToServer();  // ensure no delayed updates get lost
-        }
     }
 
     Optional<ModularRouterBlockEntity> getItemRouter() {

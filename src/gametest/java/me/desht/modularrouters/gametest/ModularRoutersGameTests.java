@@ -2,21 +2,27 @@ package me.desht.modularrouters.gametest;
 
 import com.mojang.authlib.GameProfile;
 import me.desht.modularrouters.ModularRouters;
+import me.desht.modularrouters.block.CamouflageableBlock;
 import me.desht.modularrouters.block.ModularRouterBlock;
+import me.desht.modularrouters.container.BulkItemFilterMenu;
 import me.desht.modularrouters.container.ModuleMenu;
+import me.desht.modularrouters.container.RouterMenu;
 import me.desht.modularrouters.container.handler.AugmentHandler;
 import me.desht.modularrouters.core.ModMenuTypes;
 import me.desht.modularrouters.event.MiscEventHandler;
 import me.desht.modularrouters.item.IPlayerOwned;
 import me.desht.modularrouters.item.module.PlayerModule;
 import me.desht.modularrouters.network.ModuleSettingsMessage;
+import me.desht.modularrouters.network.FilterSettingsMessage;
 import me.desht.modularrouters.network.OpenGuiMessage;
+import me.desht.modularrouters.network.RouterSettingsMessage;
 import me.desht.modularrouters.porting.energy.EnergyAdapters;
 import me.desht.modularrouters.porting.energy.IEnergyStorage;
 import me.desht.modularrouters.porting.fluids.capability.IFluidHandler.FluidAction;
 import me.desht.modularrouters.porting.fluids.capability.templates.FluidTank;
 import me.desht.modularrouters.porting.items.wrapper.InvWrapper;
 import me.desht.modularrouters.porting.network.NetworkEvent;
+import me.desht.modularrouters.porting.network.PacketDistributor;
 import me.desht.modularrouters.util.MFLocator;
 import me.desht.modularrouters.util.Scheduler;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
@@ -39,15 +45,21 @@ import me.desht.modularrouters.porting.fluids.capability.IFluidHandler;
 import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.util.ModuleHelper;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
@@ -67,7 +79,9 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import team.reborn.energy.api.EnergyStorage;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Set;
@@ -559,8 +573,15 @@ public class ModularRoutersGameTests implements FabricGameTest {
     public void test25_playerModuleCompilesSafely(GameTestHelper helper) {
         ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
         ItemStack mod = new ItemStack(ModItems.PLAYER_MODULE.get());
-        CompiledPlayerModule compiled = new CompiledPlayerModule(router, mod);
-        helper.assertTrue(!compiled.hasTarget(), "Unbound player module should have no target");
+        CompiledPlayerModule unbound = new CompiledPlayerModule(router, mod);
+        helper.assertTrue(!unbound.hasTarget(), "Unbound player module should have no target");
+
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ((PlayerModule) mod.getItem()).setOwner(mod, owner);
+        helper.assertTrue(owner.getUUID().equals(((PlayerModule) mod.getItem()).getOwnerID(mod)),
+                "Player module should store the real owner UUID");
+        CompiledPlayerModule bound = new CompiledPlayerModule(router, mod);
+        helper.assertTrue(bound.hasTarget(), "Bound online owner should be a live player-module target");
         installModule(router, 0, mod);
         helper.runAfterDelay(25, helper::succeed);
     }
@@ -591,7 +612,12 @@ public class ModularRoutersGameTests implements FabricGameTest {
         router.setBufferItemStack(new ItemStack(Items.ROTTEN_FLESH, 1));
         helper.runAfterDelay(25, () -> {
             helper.assertTrue(router.getBufferItemStack().isEmpty(), "Void module should destroy rotten flesh");
-            helper.succeed();
+            router.setBufferItemStack(new ItemStack(Items.EMERALD, 2));
+            helper.runAfterDelay(25, () -> {
+                helper.assertTrue(router.getBufferItemStack().is(Items.EMERALD) && router.getBufferItemStack().getCount() == 2,
+                        "Void module must retain non-matching items");
+                helper.succeed();
+            });
         });
     }
 
@@ -604,18 +630,22 @@ public class ModularRoutersGameTests implements FabricGameTest {
             chest.setItem(i, new ItemStack(Items.STONE, 64));
         }
         ItemStack sec = new ItemStack(ModItems.SECURITY_UPGRADE.get());
-        UUID ownerId = UUID.randomUUID();
-        UUID strangerId = UUID.randomUUID();
-        ((SecurityUpgrade) sec.getItem()).setOwner(sec, helper.makeMockPlayer());
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ((SecurityUpgrade) sec.getItem()).setOwner(sec, owner);
         installUpgrade(router, 0, sec);
         installModule(router, 0, setDirection(new ItemStack(ModItems.SENDER_MODULE_1.get()), ModuleItem.RelativeDirection.FRONT));
-        router.setBufferItemStack(new ItemStack(Items.DIAMOND, 3));
-        helper.runAfterDelay(25, () -> {
-            helper.assertTrue(router.getBufferItemStack().is(Items.DIAMOND) && router.getBufferItemStack().getCount() == 3,
-                    "Full chest must not duplicate or lose diamonds");
-            helper.setBlock(new BlockPos(1, 2, 1), Blocks.AIR);
-            helper.assertTrue(router.isRemoved(), "Router should be cleanly removed");
-            helper.succeed();
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(router.isPermitted(owner), "Security upgrade owner must be permitted");
+            helper.assertTrue(!router.isPermitted(stranger), "Unrelated player must not be permitted");
+            router.setBufferItemStack(new ItemStack(Items.DIAMOND, 3));
+            helper.runAfterDelay(25, () -> {
+                helper.assertTrue(router.getBufferItemStack().is(Items.DIAMOND) && router.getBufferItemStack().getCount() == 3,
+                        "Full chest must not duplicate or lose diamonds");
+                helper.setBlock(new BlockPos(1, 2, 1), Blocks.AIR);
+                helper.assertTrue(router.isRemoved(), "Router should be cleanly removed");
+                helper.succeed();
+            });
         });
     }
 
@@ -1073,6 +1103,517 @@ public class ModularRoutersGameTests implements FabricGameTest {
         helper.assertTrue(book.is(Items.PAPER), "Without Patchouli the guide book should fall back to paper");
         helper.assertTrue(!book.isEmpty(), "Guide book fallback must never be an empty item stack");
         helper.succeed();
+    }
+
+
+    // 42. Network multicast buffers are released even when there are no recipients
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test42_networkBuffersReleaseWithoutRecipients(GameTestHelper helper) {
+        ResourceLocation channel = new ResourceLocation(ModularRouters.MODID, "test_channel");
+
+        FriendlyByteBuf playerBuf = PacketByteBufs.create();
+        helper.assertTrue(playerBuf.refCnt() == 1, "New player packet buffer should start with one reference");
+        PacketDistributor.PLAYER.with(() -> null).send(channel, playerBuf);
+        helper.assertTrue(playerBuf.refCnt() == 0, "Null-player send path must release the original buffer");
+
+        net.minecraft.world.level.chunk.LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(new BlockPos(1, 2, 1)));
+        FriendlyByteBuf chunkBuf = PacketByteBufs.create();
+        PacketDistributor.TRACKING_CHUNK.with(() -> chunk).send(channel, chunkBuf);
+        helper.assertTrue(chunkBuf.refCnt() == 0, "Chunk multicast must release the original buffer after copying");
+
+        PacketDistributor.TargetPoint targetPoint = new PacketDistributor.TargetPoint(
+                helper.absolutePos(new BlockPos(1, 2, 1)).getX() + 10000.0, 80.0,
+                helper.absolutePos(new BlockPos(1, 2, 1)).getZ() + 10000.0, 64.0, helper.getLevel().dimension());
+        FriendlyByteBuf nearBuf = PacketByteBufs.create();
+        PacketDistributor.NEAR.with(() -> targetPoint).send(channel, nearBuf);
+        helper.assertTrue(nearBuf.refCnt() == 0, "Near multicast must release the original buffer even with no recipients");
+        helper.succeed();
+    }
+
+    // 43. Router fluid storage is cached once but dynamically follows the buffer item
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test43_routerFluidStorageCachedAndDynamic(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        Storage<FluidVariant> storage = router.getFabricFluidStorage(null);
+        helper.assertTrue(storage != null, "Router must expose a fluid storage even while the buffer is blank");
+        helper.assertTrue(storage == router.getFabricFluidStorage(null), "Router fluid storage wrapper should be cached");
+
+        router.setBufferItemStack(new ItemStack(Items.BUCKET));
+        try (Transaction tx = Transaction.openOuter()) {
+            long inserted = storage.insert(FluidVariant.of(Fluids.WATER), FluidConstants.BUCKET, tx);
+            helper.assertTrue(inserted == FluidConstants.BUCKET, "Empty bucket should accept exactly one bucket of water");
+            tx.commit();
+        }
+        helper.assertTrue(router.getBufferItemStack().is(Items.WATER_BUCKET), "Inserting water should transform the buffer bucket");
+
+        try (Transaction tx = Transaction.openOuter()) {
+            long extracted = storage.extract(FluidVariant.of(Fluids.WATER), FluidConstants.BUCKET, tx);
+            helper.assertTrue(extracted == FluidConstants.BUCKET, "Water bucket should provide exactly one bucket of water");
+            tx.commit();
+        }
+        helper.assertTrue(router.getBufferItemStack().is(Items.BUCKET), "Extracting water should transform the buffer back to an empty bucket");
+        helper.succeed();
+    }
+
+    // 44. Router energy capability honours redstone mode and reports insertion/extraction support accurately
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test44_energyStorageHonoursRedstoneMode(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        installUpgrade(router, 0, new ItemStack(ModItems.ENERGY_UPGRADE.get()));
+        helper.runAfterDelay(5, () -> {
+            team.reborn.energy.api.EnergyStorage energy = router.getFabricEnergyStorage(null);
+            helper.assertTrue(energy != null, "Energy upgrade should expose the router energy storage");
+            helper.assertTrue(energy.supportsInsertion(), "ALWAYS mode should allow insertion");
+            helper.assertTrue(energy.supportsExtraction(), "ALWAYS mode should allow extraction");
+
+            router.setRedstoneBehaviour(RouterRedstoneBehaviour.NEVER);
+            helper.assertTrue(!energy.supportsInsertion(), "NEVER mode must not advertise insertion");
+            helper.assertTrue(!energy.supportsExtraction(), "NEVER mode must not advertise extraction");
+            try (Transaction tx = Transaction.openOuter()) {
+                helper.assertTrue(energy.insert(100, tx) == 0, "NEVER mode must reject inserted energy");
+            }
+
+            router.setRedstoneBehaviour(RouterRedstoneBehaviour.ALWAYS);
+            try (Transaction tx = Transaction.openOuter()) {
+                helper.assertTrue(energy.insert(100, tx) == 100, "ALWAYS mode should accept energy");
+                tx.commit();
+            }
+            try (Transaction tx = Transaction.openOuter()) {
+                helper.assertTrue(energy.extract(100, tx) == 100, "ALWAYS mode should provide stored energy");
+                tx.commit();
+            }
+            helper.succeed();
+        });
+    }
+
+    // 45. Removing a router cleans compiled modules, invalidates energy capability, and clears its fake player
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test45_routerRemovalCleansRuntimeState(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        installModule(router, 0, new ItemStack(ModItems.DETECTOR_MODULE.get()));
+        installUpgrade(router, 0, new ItemStack(ModItems.ENERGY_UPGRADE.get()));
+        router.getFakePlayer();
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(router.getModuleCount() == 1, "Detector module should compile before removal");
+            helper.setBlock(new BlockPos(1, 2, 1), Blocks.AIR);
+            helper.assertTrue(router.isRemoved(), "Router should be marked removed");
+            try {
+                Field modules = ModularRouterBlockEntity.class.getDeclaredField("compiledModules");
+                modules.setAccessible(true);
+                helper.assertTrue(((java.util.List<?>) modules.get(router)).isEmpty(), "Compiled module list must be cleared");
+
+                Field fakePlayer = ModularRouterBlockEntity.class.getDeclaredField("fakePlayer");
+                fakePlayer.setAccessible(true);
+                helper.assertTrue(fakePlayer.get(router) == null, "Fake player reference must be cleared");
+
+                Field energyCap = ModularRouterBlockEntity.class.getDeclaredField("energyCap");
+                energyCap.setAccessible(true);
+                me.desht.modularrouters.porting.capabilities.LazyOptional<?> cap =
+                        (me.desht.modularrouters.porting.capabilities.LazyOptional<?>) energyCap.get(router);
+                helper.assertTrue(!cap.isPresent(), "Energy capability must be invalidated");
+                helper.succeed();
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("router removal reflection failed", e);
+            }
+        });
+    }
+
+    // 46. Camouflage is volatile render data and camouflageable blocks cannot recursively camouflage each other
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test46_camouflageRenderDataAndRecursionGuard(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        net.minecraft.world.level.block.state.BlockState stone = Blocks.STONE.defaultBlockState();
+        router.setCamouflage(stone);
+        helper.assertTrue(router.getRenderData() == stone, "Router render data should expose the camouflage state");
+        helper.assertTrue(Modifier.isVolatile(getField(ModularRouterBlockEntity.class, "camouflage").getModifiers()),
+                "Router camouflage must be volatile for render-thread visibility");
+
+        helper.setBlock(new BlockPos(2, 2, 1), ModBlocks.TEMPLATE_FRAME.get().defaultBlockState());
+        me.desht.modularrouters.block.tile.TemplateFrameBlockEntity frame =
+                (me.desht.modularrouters.block.tile.TemplateFrameBlockEntity) helper.getBlockEntity(new BlockPos(2, 2, 1));
+        frame.setCamouflage(stone);
+        helper.assertTrue(frame.getRenderData() == stone, "Template frame render data should expose the camouflage state");
+        helper.assertTrue(Modifier.isVolatile(getField(me.desht.modularrouters.block.tile.TemplateFrameBlockEntity.class, "camouflage").getModifiers()),
+                "Template frame camouflage must be volatile for render-thread visibility");
+
+        router.setCamouflage(ModBlocks.TEMPLATE_FRAME.get().defaultBlockState());
+        CamouflageableBlock camouflageable = (CamouflageableBlock) router.getBlockState().getBlock();
+        helper.assertTrue(camouflageable.getCamoState(helper.getLevel(), helper.absolutePos(new BlockPos(1, 2, 1))) == null,
+                "Camouflageable blocks must be rejected as camouflage to prevent recursion");
+        helper.succeed();
+    }
+
+    // 47. Activator drops non-contiguous extra fake-player inventory items instead of stopping at an empty slot
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test47_activatorDropsNonContiguousExtraItems(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.EAST);
+        me.desht.modularrouters.logic.compiled.CompiledActivatorModule compiled =
+                new me.desht.modularrouters.logic.compiled.CompiledActivatorModule(router, new ItemStack(ModItems.ACTIVATOR_MODULE.get()));
+        me.desht.modularrouters.util.fake_player.RouterFakePlayer fakePlayer = router.getFakePlayer();
+        fakePlayer.getInventory().setItem(0, new ItemStack(Items.STICK));
+        fakePlayer.getInventory().setItem(1, ItemStack.EMPTY);
+        fakePlayer.getInventory().setItem(2, new ItemStack(Items.DIAMOND, 3));
+        try {
+            Method method = me.desht.modularrouters.logic.compiled.CompiledActivatorModule.class
+                    .getDeclaredMethod("dropExtraItems", ModularRouterBlockEntity.class, Player.class);
+            method.setAccessible(true);
+            method.invoke(compiled, router, fakePlayer);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("activator dropExtraItems reflection failed", e);
+        }
+
+        helper.assertTrue(fakePlayer.getInventory().getItem(2).isEmpty(), "Item behind an empty slot should be removed from fake player inventory");
+        BlockPos dropAbs = helper.absolutePos(new BlockPos(2, 2, 1));
+        List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new AABB(dropAbs).inflate(1.5), entity -> entity.getItem().is(Items.DIAMOND));
+        helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().getCount() == 3,
+                "Item behind an empty slot should still be dropped into the world");
+        helper.succeed();
+    }
+
+    // 48. Router settings packets validate access, distance, loaded position, and enum ordinals
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test48_routerSettingsValidation(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        BlockPos abs = helper.absolutePos(new BlockPos(1, 2, 1));
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ItemStack security = new ItemStack(ModItems.SECURITY_UPGRADE.get());
+        ((SecurityUpgrade) security.getItem()).setOwner(security, owner);
+        installUpgrade(router, 0, security);
+        ((SecurityUpgrade) security.getItem()).onCompiled(security, router);
+
+        owner.moveTo(abs.getX() + 0.5, abs.getY() + 1.0, abs.getZ() + 0.5);
+        router.setRedstoneBehaviour(RouterRedstoneBehaviour.ALWAYS);
+        router.setEcoMode(false);
+        decodeRouterSettings(abs, RouterRedstoneBehaviour.NEVER.ordinal(), true, ModularRouterBlockEntity.EnergyDirection.NONE.ordinal())
+                .handle(() -> new NetworkEvent.Context(owner, null));
+        helper.assertTrue(router.getRedstoneBehaviour() == RouterRedstoneBehaviour.NEVER && router.getEcoMode(),
+                "Nearby security owner should be able to update valid router settings");
+
+        stranger.moveTo(abs.getX() + 0.5, abs.getY() + 1.0, abs.getZ() + 0.5);
+        decodeRouterSettings(abs, RouterRedstoneBehaviour.ALWAYS.ordinal(), false, ModularRouterBlockEntity.EnergyDirection.FROM_ROUTER.ordinal())
+                .handle(() -> new NetworkEvent.Context(stranger, null));
+        helper.assertTrue(router.getRedstoneBehaviour() == RouterRedstoneBehaviour.NEVER && router.getEcoMode(),
+                "Stranger must not be able to update protected router settings");
+
+        owner.moveTo(abs.getX() + 20.0, abs.getY() + 1.0, abs.getZ() + 0.5);
+        decodeRouterSettings(abs, RouterRedstoneBehaviour.ALWAYS.ordinal(), false, ModularRouterBlockEntity.EnergyDirection.FROM_ROUTER.ordinal())
+                .handle(() -> new NetworkEvent.Context(owner, null));
+        helper.assertTrue(router.getRedstoneBehaviour() == RouterRedstoneBehaviour.NEVER && router.getEcoMode(),
+                "Distant owner must not be able to update router settings");
+
+        owner.moveTo(abs.getX() + 0.5, abs.getY() + 1.0, abs.getZ() + 0.5);
+        decodeRouterSettings(abs, 99, false, 99).handle(() -> new NetworkEvent.Context(owner, null));
+        helper.assertTrue(router.getRedstoneBehaviour() == RouterRedstoneBehaviour.NEVER && router.getEcoMode(),
+                "Invalid enum ordinals must be rejected without applying partial settings");
+
+        decodeRouterSettings(abs.offset(1000, 300, 1000), RouterRedstoneBehaviour.ALWAYS.ordinal(), false,
+                ModularRouterBlockEntity.EnergyDirection.FROM_ROUTER.ordinal()).handle(() -> new NetworkEvent.Context(owner, null));
+        helper.assertTrue(router.getRedstoneBehaviour() == RouterRedstoneBehaviour.NEVER && router.getEcoMode(),
+                "Unloaded router positions must be ignored");
+        helper.succeed();
+    }
+
+    // 49. Filter settings packets validate locator ownership, payload shape, target reach, and enum ordinals
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test49_filterSettingsValidationAndBulkMerge(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        BlockPos routerAbs = helper.absolutePos(new BlockPos(1, 2, 1));
+        ItemStack module = new ItemStack(ModItems.SENDER_MODULE_1.get());
+        ItemStack bulkFilter = new ItemStack(ModItems.BULK_ITEM_FILTER.get());
+        BaseModuleHandler.ModuleFilterHandler moduleFilters = new BaseModuleHandler.ModuleFilterHandler(module, null);
+        moduleFilters.setStackInSlot(0, bulkFilter);
+        moduleFilters.save();
+        installModule(router, 0, module);
+        MFLocator locator = MFLocator.filterInInstalledModule(routerAbs, 0, 0);
+
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.moveTo(routerAbs.getX() + 0.5, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+        ChestBlockEntity chest = placeChest(helper, new BlockPos(1, 2, 2));
+        chest.setItem(0, new ItemStack(Items.STONE, 4));
+        BlockPos chestAbs = helper.absolutePos(new BlockPos(1, 2, 2));
+        CompoundTag targetPayload = new ModuleTarget(GlobalPos.of(helper.getLevel().dimension(), chestAbs), Direction.UP).toNBT();
+
+        FilterSettingsMessage valid = new FilterSettingsMessage(FilterSettingsMessage.Operation.MERGE, locator, targetPayload.copy());
+        helper.assertTrue(callValidateFilter(valid, player), "Nearby valid bulk target should validate");
+
+        player.containerMenu = new BulkItemFilterMenu(1, player.getInventory(), locator);
+        valid.handle(() -> new NetworkEvent.Context(player, null));
+        BaseModuleHandler.ModuleFilterHandler filters = new BaseModuleHandler.ModuleFilterHandler(module, router);
+        ItemStack installedFilter = filters.getStackInSlot(0);
+        helper.assertTrue(installedFilter.is(ModItems.BULK_ITEM_FILTER.get()), "Module filter slot should still contain the bulk filter");
+        BaseModuleHandler.BulkFilterHandler mergedContents = new BaseModuleHandler.BulkFilterHandler(installedFilter, null);
+        helper.assertTrue(mergedContents.getStackInSlot(0).is(Items.STONE), "Valid MERGE packet should copy chest contents into the bulk filter");
+
+        player.moveTo(routerAbs.getX() + 20.0, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+        helper.assertTrue(!callValidateFilter(valid, player), "Distant player must not validate a bulk target");
+
+        player.moveTo(routerAbs.getX() + 0.5, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+        CompoundTag badFace = targetPayload.copy();
+        badFace.putByte("Face", (byte) 99);
+        helper.assertTrue(!callValidateFilter(new FilterSettingsMessage(FilterSettingsMessage.Operation.MERGE, locator, badFace), player),
+                "Invalid target face ordinal must be rejected");
+
+        CompoundTag crossDimension = new ModuleTarget(GlobalPos.of(net.minecraft.world.level.Level.NETHER, chestAbs), Direction.UP).toNBT();
+        helper.assertTrue(!callValidateFilter(new FilterSettingsMessage(FilterSettingsMessage.Operation.MERGE, locator, crossDimension), player),
+                "Cross-dimension bulk inventory access must be rejected");
+
+        helper.assertTrue(!callValidateFilter(new FilterSettingsMessage(FilterSettingsMessage.Operation.CLEAR_ALL, locator, null), player),
+                "Null payloads must be rejected");
+        helper.assertTrue(!callValidateFilter(new FilterSettingsMessage(FilterSettingsMessage.Operation.REMOVE_AT, locator, new CompoundTag()), player),
+                "Missing REMOVE_AT position must be rejected");
+        CompoundTag longString = new CompoundTag();
+        longString.putString("Tag", "x".repeat(257));
+        helper.assertTrue(!callValidateFilter(new FilterSettingsMessage(FilterSettingsMessage.Operation.ADD_STRING, locator, longString), player),
+                "Overlong filter strings must be rejected");
+
+        FriendlyByteBuf invalidEnumBuf = PacketByteBufs.create();
+        invalidEnumBuf.writeVarInt(99);
+        locator.writeBuf(invalidEnumBuf);
+        invalidEnumBuf.writeNbt(new CompoundTag());
+        FilterSettingsMessage invalidEnum = new FilterSettingsMessage(invalidEnumBuf);
+        invalidEnumBuf.release();
+        helper.assertTrue(!callValidateFilter(invalidEnum, player), "Invalid operation enum ordinal must be rejected");
+        helper.succeed();
+    }
+
+    // 50. Filter menus validate live item ownership, protect the host stack, and permit shift-clicking ghost slots
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test50_filterMenuValidityHostProtectionAndQuickMove(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ItemStack hostModule = new ItemStack(ModItems.SENDER_MODULE_1.get());
+        BaseModuleHandler.ModuleFilterHandler hostFilters = new BaseModuleHandler.ModuleFilterHandler(hostModule, null);
+        hostFilters.setStackInSlot(0, new ItemStack(ModItems.BULK_ITEM_FILTER.get()));
+        hostFilters.save();
+        player.getInventory().setItem(0, hostModule);
+        player.getInventory().selected = 0;
+        MFLocator locator = MFLocator.filterInHeldModule(InteractionHand.MAIN_HAND, 0);
+        BulkItemFilterMenu menu = new BulkItemFilterMenu(1, player.getInventory(), locator);
+        player.containerMenu = menu;
+
+        helper.assertTrue(menu.stillValid(player), "Menu should be valid while the original host module remains held");
+        int hostSlot = menu.slots.size() - 9;
+        ItemStack before = player.getInventory().getItem(0);
+        menu.clicked(hostSlot, 0, ClickType.PICKUP, player);
+        menu.clicked(hostSlot, 0, ClickType.THROW, player);
+        menu.clicked(hostSlot, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(0, 0, ClickType.SWAP, player);
+        helper.assertTrue(player.getInventory().getItem(0) == before, "Host module object must not be moved or swapped");
+
+        player.getInventory().setItem(9, new ItemStack(ModItems.SENDER_MODULE_1.get()));
+        menu.clicked(54, 0, ClickType.PICKUP_ALL, player);
+        helper.assertTrue(player.getInventory().getItem(0) == before, "PICKUP_ALL must not sweep the host module");
+
+        menu.slots.get(0).set(new ItemStack(Items.STONE));
+        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+        helper.assertTrue(menu.slots.get(0).getItem().isEmpty(), "QUICK_MOVE in a bulk filter ghost slot should clear that slot");
+
+        player.getInventory().setItem(0, new ItemStack(ModItems.SENDER_MODULE_1.get()));
+        helper.assertTrue(!menu.stillValid(player), "Replacing the held host module must invalidate the menu");
+        helper.succeed();
+    }
+
+    // 51. Router shift-move uses the complete player inventory range, including the final inventory slot
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test51_routerMenuShiftMoveUsesFullPlayerInventory(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        RouterMenu menu = new RouterMenu(1, player.getInventory(), helper.absolutePos(new BlockPos(1, 2, 1)));
+        player.containerMenu = menu;
+
+        for (int i = 0; i < 35; i++) {
+            player.getInventory().setItem(i, new ItemStack(Items.STONE));
+        }
+        player.getInventory().setItem(35, ItemStack.EMPTY);
+        router.setBufferItemStack(new ItemStack(Items.DIAMOND));
+
+        menu.quickMoveStack(player, 36);
+        helper.assertTrue(router.getBufferItemStack().isEmpty(), "Shift-moving the buffer should succeed when only player slot 35 is free");
+        helper.assertTrue(player.getInventory().getItem(35).is(Items.DIAMOND),
+                "Shift-moving router contents must be allowed to use the final player inventory slot");
+        helper.succeed();
+    }
+
+
+    // 52. Numeric text fields retain the overflow-safe and locale-independent implementation (bytecode invariant;
+    // client-only widget classes cannot be classloaded by the dedicated-server GameTest environment)
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test52_textFieldOverflowAndLocaleSafety(GameTestHelper helper) {
+        byte[] integerBytes = readClassBytes("me/desht/modularrouters/client/gui/widgets/textfield/IntegerTextField.class");
+        helper.assertTrue(containsAscii(integerBytes, "parseLong"), "IntegerTextField must parse through long arithmetic");
+        helper.assertTrue(containsAscii(integerBytes, "NumberFormatException"), "IntegerTextField must catch numeric overflow/parse failures");
+        byte[] floatBytes = readClassBytes("me/desht/modularrouters/client/gui/widgets/textfield/FloatTextField.class");
+        helper.assertTrue(containsAscii(floatBytes, "java/util/Locale") && containsAscii(floatBytes, "ROOT"),
+                "FloatTextField must format with Locale.ROOT");
+        helper.succeed();
+    }
+
+    // 53. Highlight-face quads retain the matching position/color vertex format and shader (bytecode invariant;
+    // client render classes cannot be classloaded by the dedicated-server GameTest environment)
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test53_highlightFaceRenderTypeUsesPositionColor(GameTestHelper helper) {
+        byte[] bytes = readClassBytes("me/desht/modularrouters/client/render/ModRenderTypes.class");
+        helper.assertTrue(containsConstantUtf8(bytes, "POSITION_COLOR"), "BLOCK_HILIGHT_FACE must use POSITION_COLOR");
+        helper.assertTrue(containsConstantUtf8(bytes, "POSITION_COLOR_SHADER"), "BLOCK_HILIGHT_FACE must use the position/color shader");
+        helper.succeed();
+    }
+
+    // 54. Pack metadata, Fabric metadata, ModMenu entrypoint, JSON config names, and XP redetection are correct
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test54_packConfigAndLifecycleMetadata(GameTestHelper helper) {
+        try (java.io.InputStream in = ModularRouters.class.getClassLoader().getResourceAsStream("pack.mcmeta")) {
+            helper.assertTrue(in != null, "pack.mcmeta should be present");
+            com.google.gson.JsonObject pack = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            helper.assertTrue(pack.getAsJsonObject("pack").get("pack_format").getAsInt() == 15,
+                    "Minecraft 1.20.1 resources must use pack format 15");
+            helper.assertTrue(!pack.toString().contains("forge:"), "pack.mcmeta must not contain Forge-specific metadata");
+        } catch (java.io.IOException e) {
+            throw new AssertionError("failed to read pack.mcmeta", e);
+        }
+
+        net.fabricmc.loader.api.ModContainer container = net.fabricmc.loader.api.FabricLoader.getInstance()
+                .getModContainer(ModularRouters.MODID).orElseThrow(() -> new AssertionError("modularrouters mod container missing"));
+        try (java.io.InputStream in = java.nio.file.Files.newInputStream(container.getPath("fabric.mod.json"))) {
+            com.google.gson.JsonObject fabric = com.google.gson.JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            helper.assertTrue("1.20.1".equals(fabric.getAsJsonObject("depends").get("minecraft").getAsString()),
+                    "fabric.mod.json must depend on Minecraft 1.20.1");
+            helper.assertTrue(fabric.getAsJsonObject("entrypoints").has("modmenu"),
+                    "fabric.mod.json should expose the ModMenu entrypoint");
+        } catch (java.io.IOException e) {
+            throw new AssertionError("failed to read fabric.mod.json", e);
+        }
+
+        java.nio.file.Path configDir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
+        helper.assertTrue(java.nio.file.Files.exists(configDir.resolve("modularrouters-common.json")),
+                "Common config should use the .json filename");
+        helper.assertTrue(java.nio.file.Files.exists(configDir.resolve("modularrouters-client.json")),
+                "Client config should use the .json filename");
+
+        me.desht.modularrouters.integration.XPCollection.detectXPTypes();
+        helper.assertTrue(me.desht.modularrouters.integration.XPCollection.XPCollectionType.BOTTLE_O_ENCHANTING.isAvailable(),
+                "XP type redetection should rebuild availability and find vanilla experience bottles");
+        helper.succeed();
+    }
+
+
+
+    // 56. Installed filter menus enforce router permission and become invalid when the filter vanishes
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test56_installedFilterMenuPermissionAndLiveFilterValidity(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        BlockPos routerAbs = helper.absolutePos(new BlockPos(1, 2, 1));
+        ItemStack module = new ItemStack(ModItems.SENDER_MODULE_1.get());
+        setFilterItem(module, 0, new ItemStack(ModItems.BULK_ITEM_FILTER.get()));
+        installModule(router, 0, module);
+
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ItemStack security = new ItemStack(ModItems.SECURITY_UPGRADE.get());
+        ((SecurityUpgrade) security.getItem()).setOwner(security, owner);
+        installUpgrade(router, 0, security);
+        ((SecurityUpgrade) security.getItem()).onCompiled(security, router);
+        owner.moveTo(routerAbs.getX() + 0.5, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+        stranger.moveTo(routerAbs.getX() + 0.5, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+
+        MFLocator locator = MFLocator.filterInInstalledModule(routerAbs, 0, 0);
+        BulkItemFilterMenu menu = new BulkItemFilterMenu(1, owner.getInventory(), locator);
+        helper.assertTrue(menu.stillValid(owner), "Nearby security owner should keep an installed filter menu valid");
+        helper.assertTrue(!menu.stillValid(stranger), "Stranger must not keep a protected installed filter menu valid");
+
+        owner.moveTo(routerAbs.getX() + 20.0, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+        helper.assertTrue(!menu.stillValid(owner), "Distant owner must not keep an installed filter menu valid");
+        owner.moveTo(routerAbs.getX() + 0.5, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+
+        BaseModuleHandler.ModuleFilterHandler filters = new BaseModuleHandler.ModuleFilterHandler(module, router);
+        filters.setStackInSlot(0, ItemStack.EMPTY);
+        filters.save();
+        helper.assertTrue(!menu.stillValid(owner), "Removing the filter from the module must invalidate its menu");
+        helper.succeed();
+    }
+
+    // 55. Client initializer retains the screen, mouse-over, target-render, and attack-hook registrations (bytecode invariant)
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test55_clientHooksRemainWired(GameTestHelper helper) {
+        byte[] bytes = readClassBytes("me/desht/modularrouters/client/ModularRoutersClient.class");
+        String[] required = {
+                "ClientEventHandler", "register",
+                "ScreenEvents", "AFTER_INIT", "postInitGui", "afterRender", "drawMouseOver",
+                "WorldRenderEvents", "AFTER_TRANSLUCENT", "onWorldRender",
+                "ModuleTargetRenderer", "onClientTick"
+        };
+        for (String token : required) {
+            helper.assertTrue(containsAscii(bytes, token), "ModularRoutersClient bytecode missing hook token " + token);
+        }
+        helper.succeed();
+    }
+
+    private static byte[] readClassBytes(String resourcePath) {
+        try (java.io.InputStream in = ModularRouters.class.getClassLoader().getResourceAsStream(resourcePath)) {
+            if (in == null) throw new AssertionError("missing class resource " + resourcePath);
+            return in.readAllBytes();
+        } catch (java.io.IOException e) {
+            throw new AssertionError("failed to read class resource " + resourcePath, e);
+        }
+    }
+
+    private static boolean containsConstantUtf8(byte[] bytes, String token) {
+        byte[] needle = token.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        byte[] tagged = new byte[needle.length + 3];
+        tagged[0] = 1;  // CONSTANT_Utf8 tag
+        tagged[1] = (byte) (needle.length >>> 8);
+        tagged[2] = (byte) needle.length;
+        System.arraycopy(needle, 0, tagged, 3, needle.length);
+        return containsAscii(bytes, new String(tagged, java.nio.charset.StandardCharsets.ISO_8859_1));
+    }
+
+    private static boolean containsAscii(byte[] bytes, String token) {
+        byte[] needle = token.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        outer:
+        for (int i = 0; i <= bytes.length - needle.length; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (bytes[i + j] != needle[j]) continue outer;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static Field getField(Class<?> cls, String name) {
+        try {
+            Field field = cls.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (NoSuchFieldException e) {
+            throw new AssertionError("missing field " + name + " on " + cls.getName(), e);
+        }
+    }
+
+    private static RouterSettingsMessage decodeRouterSettings(BlockPos pos, int redstoneOrdinal, boolean ecoMode, int energyOrdinal) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        buf.writeBlockPos(pos);
+        buf.writeByte(redstoneOrdinal);
+        buf.writeBoolean(ecoMode);
+        buf.writeVarInt(energyOrdinal);
+        try {
+            java.lang.reflect.Constructor<RouterSettingsMessage> ctor = RouterSettingsMessage.class.getDeclaredConstructor(FriendlyByteBuf.class);
+            ctor.setAccessible(true);
+            return ctor.newInstance(buf);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("router settings decoder reflection failed", e);
+        } finally {
+            buf.release();
+        }
+    }
+
+    private static boolean callValidateFilter(FilterSettingsMessage message, ServerPlayer player) {
+        try {
+            Method method = FilterSettingsMessage.class.getDeclaredMethod("validate", ServerPlayer.class);
+            method.setAccessible(true);
+            return (boolean) method.invoke(message, player);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("FilterSettingsMessage validation reflection failed", e);
+        }
     }
 
     private static class MismatchingFluidTank extends FluidTank {

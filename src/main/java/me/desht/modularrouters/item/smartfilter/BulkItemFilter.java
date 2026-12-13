@@ -83,12 +83,12 @@ public class BulkItemFilter extends SmartFilterItem {
 
     @Override
     public GuiSyncMessage onReceiveSettingsMessage(Player player, FilterSettingsMessage message, ItemStack filterStack, ItemStack moduleStack) {
-        if (player.containerMenu instanceof BulkItemFilterMenu con) {
+        if (player.containerMenu instanceof BulkItemFilterMenu) {
             Flags flags = moduleStack.isEmpty() ? Flags.DEFAULT_FLAGS : new Flags(moduleStack);
             switch (message.getOp()) {
-                case CLEAR_ALL -> con.clearSlots();
-                case MERGE -> message.getTargetInventory().ifPresent(h -> con.mergeInventory(h, flags, false));
-                case LOAD -> message.getTargetInventory().ifPresent(h -> con.mergeInventory(h, flags, true));
+                case CLEAR_ALL -> clearAll(filterStack);
+                case MERGE -> message.getTargetInventory().ifPresent(h -> mergeInventory(filterStack, h, flags, false));
+                case LOAD -> message.getTargetInventory().ifPresent(h -> mergeInventory(filterStack, h, flags, true));
                 default -> ModularRouters.LOGGER.warn("received unexpected message type " + message.getOp() + " for " + filterStack);
             }
         }
@@ -101,7 +101,20 @@ public class BulkItemFilter extends SmartFilterItem {
     }
 
     private int mergeInventory(ItemStack filterStack, IItemHandler srcInventory) {
-        SetofItemStack stacks = getFilterItems(filterStack, Flags.DEFAULT_FLAGS);
+        return mergeInventory(filterStack, srcInventory, Flags.DEFAULT_FLAGS, false);
+    }
+
+    private static void clearAll(ItemStack filterStack) {
+        BulkFilterHandler handler = new BulkFilterHandler(filterStack, null);
+        for (int i = 0; i < handler.getSlots(); i++) {
+            handler.setStackInSlot(i, ItemStack.EMPTY);
+        }
+        handler.save();
+    }
+
+    private static int mergeInventory(ItemStack filterStack, IItemHandler srcInventory, Flags flags, boolean clearFirst) {
+        BulkFilterHandler handler = new BulkFilterHandler(filterStack, null);
+        SetofItemStack stacks = clearFirst ? new SetofItemStack(flags) : SetofItemStack.fromItemHandler(handler, flags);
         int origSize = stacks.size();
 
         for (int i = 0; i < srcInventory.getSlots() && stacks.size() < FILTER_SIZE; i++) {
@@ -111,11 +124,13 @@ public class BulkItemFilter extends SmartFilterItem {
             }
         }
 
-        BulkFilterHandler handler = new BulkFilterHandler(filterStack, null);
         int slot = 0;
         Comparator<ItemStack> comp = (o1, o2) -> o1.getHoverName().toString().compareTo(o2.getHoverName().getString());
         for (ItemStack stack : stacks.stream().sorted(comp).toList()) {
             handler.setStackInSlot(slot++, stack);
+        }
+        while (slot < handler.getSlots()) {
+            handler.setStackInSlot(slot++, ItemStack.EMPTY);
         }
         handler.save();
 

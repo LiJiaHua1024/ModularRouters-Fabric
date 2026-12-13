@@ -29,41 +29,55 @@ public final class PacketDistributor {
 
     public static final Distributor<ServerPlayer> PLAYER = playerSupplier -> (channelId, buf) -> {
         ServerPlayer player = playerSupplier.get();
-        if (player != null) {
-            ServerPlayNetworking.send(player, channelId, buf);
+        if (player == null) {
+            buf.release();
+            return;
         }
+        ServerPlayNetworking.send(player, channelId, buf);
     };
 
     public static final Distributor<net.minecraft.world.entity.Entity> TRACKING_ENTITY = entitySupplier -> (channelId, buf) -> {
-        net.minecraft.world.entity.Entity entity = entitySupplier.get();
-        if (entity != null && entity.level() instanceof ServerLevel) {
-            for (ServerPlayer player : PlayerLookup.tracking(entity)) {
-                ServerPlayNetworking.send(player, channelId, new FriendlyByteBuf(buf.retainedDuplicate()));
+        try {
+            net.minecraft.world.entity.Entity entity = entitySupplier.get();
+            if (entity != null && entity.level() instanceof ServerLevel) {
+                for (ServerPlayer player : PlayerLookup.tracking(entity)) {
+                    ServerPlayNetworking.send(player, channelId, new FriendlyByteBuf(buf.copy()));
+                }
             }
+        } finally {
+            buf.release();
         }
     };
 
     public static final Distributor<LevelChunk> TRACKING_CHUNK = chunkSupplier -> (channelId, buf) -> {
-        LevelChunk chunk = chunkSupplier.get();
-        if (chunk != null && chunk.getLevel() instanceof ServerLevel serverLevel) {
-            for (ServerPlayer player : PlayerLookup.tracking(serverLevel, chunk.getPos())) {
-                ServerPlayNetworking.send(player, channelId, new FriendlyByteBuf(buf.retainedDuplicate()));
+        try {
+            LevelChunk chunk = chunkSupplier.get();
+            if (chunk != null && chunk.getLevel() instanceof ServerLevel serverLevel) {
+                for (ServerPlayer player : PlayerLookup.tracking(serverLevel, chunk.getPos())) {
+                    ServerPlayNetworking.send(player, channelId, new FriendlyByteBuf(buf.copy()));
+                }
             }
+        } finally {
+            buf.release();
         }
     };
 
     public static final Distributor<TargetPoint> NEAR = pointSupplier -> (channelId, buf) -> {
-        TargetPoint pt = pointSupplier.get();
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (pt != null && server != null) {
-            ServerLevel level = server.getLevel(pt.dim());
-            if (level != null) {
-                for (ServerPlayer player : PlayerLookup.around(level, BlockPos.containing(pt.x(), pt.y(), pt.z()), pt.r2())) {
-                    if (player != pt.excluded()) {
-                        ServerPlayNetworking.send(player, channelId, new FriendlyByteBuf(buf.retainedDuplicate()));
+        try {
+            TargetPoint pt = pointSupplier.get();
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            if (pt != null && server != null) {
+                ServerLevel level = server.getLevel(pt.dim());
+                if (level != null) {
+                    for (ServerPlayer player : PlayerLookup.around(level, BlockPos.containing(pt.x(), pt.y(), pt.z()), pt.r2())) {
+                        if (player != pt.excluded()) {
+                            ServerPlayNetworking.send(player, channelId, new FriendlyByteBuf(buf.copy()));
+                        }
                     }
                 }
             }
+        } finally {
+            buf.release();
         }
     };
 

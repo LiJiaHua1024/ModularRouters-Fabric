@@ -21,6 +21,9 @@
     ],
     "client": [
       "me.desht.modularrouters.client.ModularRoutersClient"
+    ],
+    "modmenu": [
+      "me.desht.modularrouters.integration.modmenu.ModMenuIntegration"
     ]
   },
   "mixins": [

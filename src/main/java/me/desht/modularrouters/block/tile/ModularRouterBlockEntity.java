@@ -69,6 +69,7 @@ import me.desht.modularrouters.porting.items.IItemHandler;
 import me.desht.modularrouters.porting.items.ItemHandlerSlotStorage;
 import me.desht.modularrouters.porting.items.ItemStackHandler;
 import me.desht.modularrouters.porting.network.PacketDistributor;
+import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -78,7 +79,7 @@ import javax.annotation.Nullable;
 import java.util.*;
 import java.util.function.Predicate;
 
-public class ModularRouterBlockEntity extends BlockEntity implements ICamouflageable, MenuProvider {
+public class ModularRouterBlockEntity extends BlockEntity implements ICamouflageable, MenuProvider, RenderDataBlockEntity {
     public static final GameProfile DEFAULT_FAKEPLAYER_PROFILE = new GameProfile(
             UUID.nameUUIDFromBytes(ModularRouters.MODID.getBytes()),
             "[" + ModularRouters.MODNAME + "]"
@@ -149,7 +150,7 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     private int ecoCounter = ConfigHolder.common.router.ecoTimeout.get();
     private boolean hasPulsedModules = false;
     private CompoundTag extData;  // extra (persisted) data which various modules can set & read
-    private BlockState camouflage = null;  // block to masquerade as, set by Camo Upgrade
+    private volatile BlockState camouflage = null;  // block to masquerade as, set by Camo Upgrade
     private int tunedSyncValue = -1; // for synchronisation tuning, set by Sync Upgrade
     private boolean executing;       // are we currently executing modules?
     private boolean careAboutItemAttributes;  // whether to bother transferring item attributes to fake player
@@ -272,10 +273,20 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
     @Override
     public void setRemoved() {
+        for (CompiledIndexedModule cim : compiledModules) {
+            cim.compiledModule().cleanup(this);
+        }
+        compiledModules.clear();
+
         super.setRemoved();
 
         inventoryCap.invalidate();
+        energyCap.invalidate();
         bufferHandler.invalidateCaps();
+        if (fakePlayer != null) {
+            fakePlayer.discard();
+            fakePlayer = null;
+        }
     }
 
     @Override
@@ -517,6 +528,11 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
     @Override
     public BlockState getCamouflage() {
+        return camouflage;
+    }
+
+    @Override
+    public Object getRenderData() {
         return camouflage;
     }
 
@@ -1064,6 +1080,21 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         @Override
         public boolean canReceive() {
             return super.canReceive() && getRedstoneBehaviour().shouldRun(getRedstonePower() > 0, false);
+        }
+
+        @Override
+        public boolean supportsInsertion() {
+            return super.supportsInsertion() && getRedstoneBehaviour().shouldRun(getRedstonePower() > 0, false);
+        }
+
+        @Override
+        public boolean supportsExtraction() {
+            return super.supportsExtraction() && getRedstoneBehaviour().shouldRun(getRedstonePower() > 0, false);
+        }
+
+        @Override
+        protected void onEnergyChanged() {
+            setChanged();
         }
 
         @Override

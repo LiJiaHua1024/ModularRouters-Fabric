@@ -42,7 +42,9 @@ public class OpenGuiMessage {
     }
 
     OpenGuiMessage(FriendlyByteBuf buf) {
-        operation = buf.readEnum(Operation.class);
+        int ordinal = buf.readVarInt();
+        Operation[] operations = Operation.values();
+        operation = ordinal >= 0 && ordinal < operations.length ? operations[ordinal] : null;
         locator = MFLocator.fromBuffer(buf);
     }
 
@@ -74,7 +76,7 @@ public class OpenGuiMessage {
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null) {
+            if (player == null || operation == null) {
                 return;
             }
 

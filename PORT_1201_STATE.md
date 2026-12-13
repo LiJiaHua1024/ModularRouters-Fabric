@@ -8,8 +8,8 @@
 - [x] Baseline `./gradlew compileJava --no-daemon` passes on unmodified `d04e518`
 - [x] Phase 1: 13/13 P0 fixed and covered by regression GameTests
 - [x] Phase 1: `runGametest` green (41/41), committed and pushed to `origin/mc1.20.1`
-- [ ] Phase 2: 13/13 P1 and 6/6 P2 fixed and covered by regression tests
-- [ ] Final: full build, GameTest, dedicated-server smoke, JAR cleanliness, commit and push
+- [x] Phase 2: 13/13 P1 and 6/6 P2 fixed and covered by regression tests
+- [x] Final: full build, GameTest, dedicated-server smoke, JAR cleanliness, commit and push
 
 ## Audit Item Matrix
 
@@ -28,22 +28,22 @@
 | 11 scheduler-size-sync | P0 | fixed | test39_schedulerDoesNotOverwriteTasksAfterCompaction |
 | 12 crafting-owner-augment | P0 | fixed | test40_playerOwnedModuleResetReturnsAugments |
 | 13 guidebook-air-guard | P0 | fixed | test41_guideBookFallsBackToPaper |
-| 14 netty-bytebuf-release | P1 | pending | pending |
-| 15 router-fluid-storage-cache | P1 | in progress | pending |
-| 16 router-energy-redstone-dirty | P1 | pending | pending |
-| 17 router-setremoved-cleanup | P1 | pending | pending |
-| 18 camo-render-data-thread-safety | P1 | pending | pending |
-| 19 activator-blacklist-dropitems | P1 | pending | pending |
-| 20 filter-router-settings-validation | P1 | pending | pending |
-| 21 filter-menu-validation | P1 | pending | pending |
-| 22 client-hooks | P1 | pending | pending |
-| 23 textfield-locale-overflow | P1 | pending | pending |
-| 24 highlight-render-type | P1 | pending | pending |
-| 25 camo-recursion-guard | P1 | pending | pending |
-| 26 lifecycle-config-modmenu | P1 | pending | pending |
-| 27 p2-router-menu-shiftmove | P2 | pending | pending |
-| 28 p2-module-screen-flush-focus | P2 | pending | pending |
-| 29 p2-ber-guards | P2 | pending | pending |
-| 30 p2-strengthen-weak-gametests | P2 | pending | pending |
-| 31 p2-packmcmeta | P2 | pending | pending |
-| 32 p2-maven-order | P2 | pending | pending |
+| 14 netty-bytebuf-release | P1 | fixed | test42_networkBuffersReleaseWithoutRecipients |
+| 15 router-fluid-storage-cache | P1 | fixed | test43_routerFluidStorageCachedAndDynamic |
+| 16 router-energy-redstone-dirty | P1 | fixed | test44_energyStorageHonoursRedstoneMode |
+| 17 router-setremoved-cleanup | P1 | fixed | test45_routerRemovalCleansRuntimeState |
+| 18 camo-render-data-thread-safety | P1 | fixed | test46_camouflageRenderDataAndRecursionGuard |
+| 19 activator-blacklist-dropitems | P1 | fixed | test47_activatorDropsNonContiguousExtraItems |
+| 20 filter-router-settings-validation | P1 | fixed | test48_routerSettingsValidation; test49_filterSettingsValidationAndBulkMerge |
+| 21 filter-menu-validation | P1 | fixed | test50_filterMenuValidityHostProtectionAndQuickMove; test56_installedFilterMenuPermissionAndLiveFilterValidity |
+| 22 client-hooks | P1 | fixed | test55_clientHooksRemainWired (bytecode wiring invariant) |
+| 23 textfield-locale-overflow | P1 | fixed | test52_textFieldOverflowAndLocaleSafety (bytecode invariant) |
+| 24 highlight-render-type | P1 | fixed | test53_highlightFaceRenderTypeUsesPositionColor (bytecode invariant) |
+| 25 camo-recursion-guard | P1 | fixed | test46_camouflageRenderDataAndRecursionGuard |
+| 26 lifecycle-config-modmenu | P1 | fixed | test54_packConfigAndLifecycleMetadata |
+| 27 p2-router-menu-shiftmove | P2 | fixed | test51_routerMenuShiftMoveUsesFullPlayerInventory |
+| 28 p2-module-screen-flush-focus | P2 | fixed | compile-time plus client startup smoke validation; no dedicated-server behavioral GameTest possible |
+| 29 p2-ber-guards | P2 | fixed | compile-time plus client startup smoke validation; no dedicated-server behavioral GameTest possible |
+| 30 p2-strengthen-weak-gametests | P2 | fixed | strengthened test25_playerModuleCompilesSafely; test27_voidModuleVoidsMatching; test28_securityUpgradeAndAntiDupCleanup |
+| 31 p2-packmcmeta | P2 | fixed | test54_packConfigAndLifecycleMetadata |
+| 32 p2-maven-order | P2 | fixed | build.gradle repository-order inspection plus full build |

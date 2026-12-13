@@ -49,6 +49,7 @@ public class VacuumModuleScreen extends AbstractModuleScreen {
     @Override
     protected void setupButtonVisibility() {
         super.setupButtonVisibility();
+        if (xpb == null || ejb == null) return;
 
         xpb.visible = augmentCounter.getAugmentCount(ModItems.XP_VACUUM_AUGMENT.get()) > 0;
         ejb.visible = xpb.visible && !xpb.getState().isSolid();

@@ -103,6 +103,9 @@ public class BulkItemFilterMenu extends AbstractSmartFilterMenu {
 
     @Override
     public ItemStack quickMoveStack(Player playerIn, int index) {
+        if (index < 0 || index >= slots.size()) {
+            return ItemStack.EMPTY;
+        }
         ItemStack stack;
         Slot srcSlot = slots.get(index);
 
@@ -135,26 +138,26 @@ public class BulkItemFilterMenu extends AbstractSmartFilterMenu {
 
     @Override
     public void clicked(int slot, int dragType, ClickType clickTypeIn, Player player) {
-        if (clickTypeIn == ClickType.PICKUP) {// normal left-click
-            if (router == null && slot == currentSlot) {
-                // no messing with the module that triggered this container's creation
-                return;
-            }
-            if (slot < handler.getSlots() && slot >= 0) {
-                Slot s = slots.get(slot);
-                ItemStack stackOnCursor = getCarried();
-                if (!stackOnCursor.isEmpty()) {
-                    ItemStack stack1 = stackOnCursor.copy();
-                    stack1.setCount(1);
-                    s.set(stack1);
-                } else {
-                    s.set(ItemStack.EMPTY);
-                }
-                return;
-            }
+        if ((slot < 0 && slot != -999) || slot >= slots.size() || isHostInteraction(slot, dragType, clickTypeIn)) {
+            return;
         }
-        if (slot < handler.getSlots() && slot >= 0) {
-            // allow nothing else!
+        if (clickTypeIn == ClickType.QUICK_MOVE && slot < handler.getSlots() && slot >= 0) {
+            quickMoveStack(player, slot);
+            return;
+        }
+        if ((clickTypeIn == ClickType.PICKUP || clickTypeIn == ClickType.QUICK_CRAFT) && slot < handler.getSlots() && slot >= 0) {
+            Slot s = slots.get(slot);
+            ItemStack stackOnCursor = getCarried();
+            if (!stackOnCursor.isEmpty()) {
+                ItemStack stack1 = stackOnCursor.copy();
+                stack1.setCount(1);
+                s.set(stack1);
+            } else {
+                s.set(ItemStack.EMPTY);
+            }
+            return;
+        }
+        if (slot < handler.getSlots() && slot >= 0 && clickTypeIn != ClickType.QUICK_MOVE) {
             return;
         }
         super.clicked(slot, dragType, clickTypeIn, player);

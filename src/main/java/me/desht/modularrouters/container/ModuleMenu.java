@@ -185,6 +185,13 @@ public class ModuleMenu extends AbstractMRContainerMenu {
                     return;
                 }
             }
+            if (clickTypeIn == ClickType.PICKUP_ALL && slot >= 0 && slot < slots.size()) {
+                ItemStack clickedStack = slots.get(slot).getItem();
+                ItemStack hostStack = augmentHandler.getHolderStack();
+                if (!clickedStack.isEmpty() && clickedStack.getItem() == hostStack.getItem()) {
+                    return;
+                }
+            }
         }
         if (slot > HOTBAR_END) {
             slotClickExtraSlot(slot, dragType, clickTypeIn, player);

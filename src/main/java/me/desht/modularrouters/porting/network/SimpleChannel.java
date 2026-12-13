@@ -101,16 +101,24 @@ public class SimpleChannel {
     public void sendToTrackingChunk(LevelChunk chunk, Object msg) {
         if (chunk.getLevel() instanceof ServerLevel serverLevel) {
             FriendlyByteBuf buf = encode(msg);
-            for (ServerPlayer player : PlayerLookup.tracking(serverLevel, chunk.getPos())) {
-                ServerPlayNetworking.send(player, channelId, new FriendlyByteBuf(buf.retainedDuplicate()));
+            try {
+                for (ServerPlayer player : PlayerLookup.tracking(serverLevel, chunk.getPos())) {
+                    ServerPlayNetworking.send(player, channelId, new FriendlyByteBuf(buf.copy()));
+                }
+            } finally {
+                buf.release();
             }
         }
     }
 
     public void sendToNear(ServerLevel level, BlockPos pos, double radius, Object msg) {
         FriendlyByteBuf buf = encode(msg);
-        for (ServerPlayer player : PlayerLookup.around(level, pos, radius)) {
-            ServerPlayNetworking.send(player, channelId, new FriendlyByteBuf(buf.retainedDuplicate()));
+        try {
+            for (ServerPlayer player : PlayerLookup.around(level, pos, radius)) {
+                ServerPlayNetworking.send(player, channelId, new FriendlyByteBuf(buf.copy()));
+            }
+        } finally {
+            buf.release();
         }
     }
 

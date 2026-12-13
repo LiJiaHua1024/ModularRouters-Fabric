@@ -44,7 +44,7 @@ public class BulkItemFilterScreen extends AbstractFilterContainerScreen {
         super.init();
 
         addRenderableWidget(new ClearButton(leftPos + 8, topPos + 130,
-                p -> PacketHandler.NETWORK.sendToServer(new FilterSettingsMessage(Operation.CLEAR_ALL, menu.getLocator(), null))
+                p -> PacketHandler.NETWORK.sendToServer(new FilterSettingsMessage(Operation.CLEAR_ALL, menu.getLocator(), new net.minecraft.nbt.CompoundTag()))
         ));
 
         MFLocator locator = menu.getLocator();

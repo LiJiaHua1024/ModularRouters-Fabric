@@ -6,6 +6,7 @@ import me.desht.modularrouters.core.ModBlockEntities;
 import me.desht.modularrouters.logic.RouterRedstoneBehaviour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import me.desht.modularrouters.porting.network.NetworkEvent;
 
@@ -32,9 +33,13 @@ public class RouterSettingsMessage {
 
     RouterSettingsMessage(FriendlyByteBuf buffer) {
         pos = buffer.readBlockPos();
-        redstoneBehaviour = RouterRedstoneBehaviour.values()[buffer.readByte()];
+        int redstoneOrdinal = buffer.readByte();
+        RouterRedstoneBehaviour[] redstoneValues = RouterRedstoneBehaviour.values();
+        redstoneBehaviour = redstoneOrdinal >= 0 && redstoneOrdinal < redstoneValues.length ? redstoneValues[redstoneOrdinal] : null;
         ecoMode = buffer.readBoolean();
-        energyDirection = buffer.readEnum(ModularRouterBlockEntity.EnergyDirection.class);
+        int energyOrdinal = buffer.readVarInt();
+        ModularRouterBlockEntity.EnergyDirection[] energyValues = ModularRouterBlockEntity.EnergyDirection.values();
+        energyDirection = energyOrdinal >= 0 && energyOrdinal < energyValues.length ? energyValues[energyOrdinal] : null;
     }
 
     public void toBytes(FriendlyByteBuf byteBuf) {
@@ -46,13 +51,33 @@ public class RouterSettingsMessage {
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
-            Level w = ctx.get().getSender() == null ? ClientUtil.theClientWorld() : ctx.get().getSender().level();
-            w.getBlockEntity(pos, ModBlockEntities.MODULAR_ROUTER.get()).ifPresent(router -> {
-                router.setRedstoneBehaviour(redstoneBehaviour);
-                router.setEcoMode(ecoMode);
-                router.setEnergyDirection(energyDirection);
-            });
+            if (redstoneBehaviour == null || energyDirection == null) {
+                return;
+            }
+            ServerPlayer sender = ctx.get().getSender();
+            if (sender != null) {
+                Level level = sender.level();
+                if (!level.isLoaded(pos)) {
+                    return;
+                }
+                level.getBlockEntity(pos, ModBlockEntities.MODULAR_ROUTER.get()).ifPresent(router -> {
+                    if (router.canPlayerAccess(sender)) {
+                        apply(router);
+                    }
+                });
+            } else {
+                Level level = ClientUtil.theClientWorld();
+                if (level != null && level.isLoaded(pos)) {
+                    level.getBlockEntity(pos, ModBlockEntities.MODULAR_ROUTER.get()).ifPresent(this::apply);
+                }
+            }
         });
         ctx.get().setPacketHandled(true);
+    }
+
+    private void apply(ModularRouterBlockEntity router) {
+        router.setRedstoneBehaviour(redstoneBehaviour);
+        router.setEcoMode(ecoMode);
+        router.setEnergyDirection(energyDirection);
     }
 }

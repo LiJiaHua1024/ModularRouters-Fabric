@@ -23,7 +23,9 @@ public class ValidateModuleMessage {
     }
 
     public ValidateModuleMessage(FriendlyByteBuf buf) {
-        hand = buf.readEnum(InteractionHand.class);
+        int handOrdinal = buf.readVarInt();
+        InteractionHand[] hands = InteractionHand.values();
+        hand = handOrdinal >= 0 && handOrdinal < hands.length ? hands[handOrdinal] : null;
     }
 
     public void toBytes(FriendlyByteBuf buf) {
@@ -33,7 +35,7 @@ public class ValidateModuleMessage {
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player != null) {
+            if (player != null && hand != null) {
                 ItemStack stack = player.getItemInHand(hand);
                 if (stack.getItem() instanceof ModuleItem moduleItem) {
                     moduleItem.doModuleValidation(stack, player);
