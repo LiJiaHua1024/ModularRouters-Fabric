@@ -5,7 +5,7 @@ plugins {
 }
 
 group = project.mod_group_id
-version = "${mod_version}+mc${minecraft_version}-fabric.1-beta.1"
+version = "${mod_version}+mc${minecraft_version}-fabric.1-beta.2"
 
 base {
     archivesName = archive_base_name
@@ -48,7 +48,6 @@ sourceSets {
             exclude 'me/desht/modularrouters/datagen/**'
             exclude 'me/desht/modularrouters/integration/top/**'
             exclude 'me/desht/modularrouters/integration/ffs/**'
-            exclude 'me/desht/modularrouters/integration/jei/**'
         }
     }
     gametest {
@@ -172,6 +171,9 @@ dependencies {
     compileOnly "com.google.code.findbugs:jsr305:3.0.2"
     modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
     modCompileOnly "maven.modrinth:jade:15.11.1+fabric"
+    modCompileOnly "maven.modrinth:patchouli:${project.patchouli_version}"
+    modCompileOnly "mezz.jei:jei-${project.minecraft_version}-fabric-api:${project.jei_version}"
+    modCompileOnly "maven.modrinth:emi:${project.emi_version}"
 }
 
 processResources {

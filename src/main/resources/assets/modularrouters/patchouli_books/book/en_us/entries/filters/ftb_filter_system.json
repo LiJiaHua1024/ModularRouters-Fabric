@@ -1,7 +1,7 @@
 {
   "name": "FTB Filter System",
   "category": "modularrouters:filters",
-  "icon": "ftbfiltersystem:smart_filter",
+  "icon": "modularrouters:bulk_item_filter",
   "flag": "|mod:ftbfiltersystem",
   "pages": [
     {
