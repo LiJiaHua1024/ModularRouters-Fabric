@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import glob, json, subprocess, sys, zipfile
 
-jars = sorted(glob.glob('build/libs/modular-routers-fabric-13.2.7+mc1.21.1-fabric.1-beta.1.jar'))
+jars = sorted(glob.glob('build/libs/modular-routers-fabric-13.2.7+mc1.21.1-fabric.1-beta.2.jar'))
 if not jars:
     print('release jar missing', file=sys.stderr)
     sys.exit(1)

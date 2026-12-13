@@ -1670,6 +1670,60 @@ public class ModularRoutersGameTests implements FabricGameTest {
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
+    public void heldModuleMenuRejectsSwapFromOtherSlotForMainHandAndOffHand(GameTestHelper helper) {
+        helper.startSequence().thenExecute(() -> {
+            // Case 1: main-hand host module swapped out by hovering another slot and pressing its hotbar key
+            var player = helper.makeMockServerPlayerInLevel();
+            player.getInventory().selected = 2;
+            ItemStack mainHandModule = ModItems.SENDER_MODULE_1.toStack();
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, mainHandModule);
+            ItemStack diamond = new ItemStack(Items.DIAMOND);
+            player.getInventory().setItem(9, diamond);
+            var mainLocator = me.desht.modularrouters.util.MFLocator.heldModule(net.minecraft.world.InteractionHand.MAIN_HAND);
+            var mainMenu = new me.desht.modularrouters.container.ModuleMenu(
+                    me.desht.modularrouters.core.ModMenuTypes.BASE_MODULE_MENU.get(), 1, player.getInventory(), mainLocator);
+            int otherSlotMain = -1;
+            for (int i = 0; i < mainMenu.slots.size(); i++) {
+                if (mainMenu.slots.get(i).getItem() == diamond) {
+                    otherSlotMain = i;
+                    break;
+                }
+            }
+            helper.assertTrue(otherSlotMain >= 0, "other inventory slot not found for main-hand swap test");
+            mainMenu.clicked(otherSlotMain, 2, net.minecraft.world.inventory.ClickType.SWAP, player);
+            helper.assertTrue(player.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND) == mainHandModule,
+                    "main-hand hosting module was swapped out via hotbar key from another slot");
+            helper.assertTrue(mainMenu.slots.get(otherSlotMain).getItem() == diamond,
+                    "other slot item changed despite blocked main-hand SWAP");
+            helper.assertTrue(mainMenu.stillValid(player), "main-hand module menu invalidated after blocked SWAP");
+
+            // Case 2: off-hand host module swapped out by hovering another slot and pressing offhand key (40)
+            var offhandPlayer = helper.makeMockServerPlayerInLevel();
+            ItemStack offHandModule = ModItems.PULLER_MODULE_1.toStack();
+            offhandPlayer.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, offHandModule);
+            ItemStack emerald = new ItemStack(Items.EMERALD);
+            offhandPlayer.getInventory().setItem(9, emerald);
+            var offLocator = me.desht.modularrouters.util.MFLocator.heldModule(net.minecraft.world.InteractionHand.OFF_HAND);
+            var offMenu = new me.desht.modularrouters.container.ModuleMenu(
+                    me.desht.modularrouters.core.ModMenuTypes.BASE_MODULE_MENU.get(), 2, offhandPlayer.getInventory(), offLocator);
+            int otherSlotOff = -1;
+            for (int i = 0; i < offMenu.slots.size(); i++) {
+                if (offMenu.slots.get(i).getItem() == emerald) {
+                    otherSlotOff = i;
+                    break;
+                }
+            }
+            helper.assertTrue(otherSlotOff >= 0, "other inventory slot not found for off-hand swap test");
+            offMenu.clicked(otherSlotOff, 40, net.minecraft.world.inventory.ClickType.SWAP, offhandPlayer);
+            helper.assertTrue(offhandPlayer.getItemInHand(net.minecraft.world.InteractionHand.OFF_HAND) == offHandModule,
+                    "off-hand hosting module was swapped out via offhand key from another slot");
+            helper.assertTrue(offMenu.slots.get(otherSlotOff).getItem() == emerald,
+                    "other slot item changed despite blocked off-hand SWAP");
+            helper.assertTrue(offMenu.stillValid(offhandPlayer), "off-hand module menu invalidated after blocked SWAP");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, timeoutTicks = 1000)
     public void fluidTransferDoesNotCreatePartialBucketFromItemContainer(GameTestHelper helper) {
         helper.startSequence().thenExecute(() -> {
             class BucketOnlyTank extends me.desht.modularrouters.porting.fluids.capability.templates.FluidTank {

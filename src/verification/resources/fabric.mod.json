@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "modularrouters-verification",
-  "version": "13.2.7+mc1.21.1-fabric.1-beta.1",
+  "version": "13.2.7+mc1.21.1-fabric.1-beta.2",
   "name": "Modular Routers Verification Harness",
   "description": "Development-only end-to-end verification harness for the unofficial Fabric port.",
   "environment": "*",
@@ -18,7 +18,7 @@
   },
   "depends": {
     "java": ">=21",
-    "minecraft": "~1.21.1",
+    "minecraft": "1.21.1",
     "fabricloader": ">=0.16.0",
     "fabric-api": "*",
     "modularrouters": "*"

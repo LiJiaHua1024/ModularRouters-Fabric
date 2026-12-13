@@ -10,6 +10,7 @@ import me.desht.modularrouters.item.smartfilter.SmartFilterItem;
 import me.desht.modularrouters.logic.filter.Filter;
 import me.desht.modularrouters.util.MFLocator;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
@@ -160,13 +161,22 @@ public class ModuleMenu extends AbstractMRContainerMenu {
     public void clicked(int slot, int dragType, ClickType clickTypeIn, Player player) {
         boolean forceUpdate = false;
 
-        if (router == null && slot == currentSlot) {
-            // Never allow the module hosting this menu to be moved, thrown, swapped,
-            // quick-moved, or exchanged with the offhand while its augment inventory is open.
-            return;
-        }
-        if (dragType == 40 && router == null && slot == currentSlot) {
-            return;
+        if (router == null) {
+            boolean isMainHandHost = locator.hand() == InteractionHand.MAIN_HAND;
+            boolean isOffHandHost = locator.hand() == InteractionHand.OFF_HAND;
+            if (isMainHandHost && slot == currentSlot) {
+                // Never allow the module hosting this menu to be moved, thrown, swapped,
+                // quick-moved, or exchanged with the offhand while its augment inventory is open.
+                return;
+            }
+            if (clickTypeIn == ClickType.SWAP) {
+                if (isMainHandHost && dragType == currentSlot - HOTBAR_START) {
+                    return;
+                }
+                if (isOffHandHost && dragType == 40) {
+                    return;
+                }
+            }
         }
         if (slot > HOTBAR_END) {
             slotClickExtraSlot(slot, dragType, clickTypeIn, player);
