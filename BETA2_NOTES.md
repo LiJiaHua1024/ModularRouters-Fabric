@@ -24,3 +24,7 @@ Checked via Modrinth API on 2026-12-13:
 - Added `EMIModularRoutersPlugin` (`emi` entrypoint) with `EmiDragDropHandler` for `ModuleScreen` and `BulkItemFilterScreen` (item + fluid bucket ghost drops + green slot target highlight) plus search aliases for modules/upgrades/augments.
 - Fixed `FilterSlot.mayPlace()` to delegate directly to `!stack.isEmpty() && getItemHandler().isItemValid(getSlotIndex(), stack)`; previously `SlotItemHandler.mayPlace()` simulated `insertItem` which rejected ghost drops on `FilterSlot` during EMI/JEI drag-drop.
 - Verified in-world with both EMI (`1.1.24+1.21.1+fabric`) and JEI (`19.76.1.484`, which requires `mezz_config-1.21.1-fabric-0.7.3.jar` at runtime) that ghost drops into `ModuleScreen` and `BulkItemFilterScreen` sync to the server with 0 log errors.
+
+### Task 4 — Mod Menu ClientConfig Screen
+- Audited `ClientConfig.java`: contains 4 user-configurable boolean options under `Misc` (`alwaysShowModuleSettings`, `moduleGuiBackgroundTint`, `renderFlyingItems`, `heldRouterShowsCamoRouters`).
+- Updated `ModularRoutersConfigScreen` to render the localized screen title (`modularrouters.gui.config.mainTitle`), bind all 4 options to their existing `modularrouters.gui.config.*` translation keys with `CommonComponents.optionStatus`, and persist via `ConfigHolder.saveClient()` on toggle and close.
