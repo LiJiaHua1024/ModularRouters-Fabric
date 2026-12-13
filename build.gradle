@@ -162,6 +162,11 @@ sourceSets.main.resources {
 // Upstream NeoForge-framework tests are superseded by Fabric GameTest entrypoints in main sources.
 sourceSets.test.java.srcDirs = []
 
+// The verification harness is still 1.21.1/DataComponent-era and is not part of this 1.20.1 release.
+tasks.named('compileVerificationJava') {
+    enabled = false
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()

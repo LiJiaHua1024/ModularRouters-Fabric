@@ -17,7 +17,7 @@ trap cleanup EXIT
 # fd 3 keeps the FIFO writer open so the server can start before /stop is sent.
 exec 3<>"$fifo"
 : >"$log"
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew runServer --no-daemon <"$fifo" >"$log" 2>&1 &
+JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}" ./gradlew runServer --no-daemon <"$fifo" >"$log" 2>&1 &
 gradlew_pid=$!
 ready=0
 for _ in $(seq 1 90); do
