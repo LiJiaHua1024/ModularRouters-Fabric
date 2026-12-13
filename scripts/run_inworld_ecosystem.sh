@@ -11,6 +11,7 @@ mods = {
     'emi-1.1.24+1.21.1+fabric.jar': 'https://cdn.modrinth.com/data/fRiHVvU7/versions/on5GT1qh/emi-1.1.24%2B1.21.1%2Bfabric.jar',
     'Jade-1.21.1-Fabric-15.11.1.jar': 'https://cdn.modrinth.com/data/nvQzSEkH/versions/UyQM9mfd/Jade-1.21.1-Fabric-15.11.1.jar',
     'modmenu-11.0.5.jar': 'https://cdn.modrinth.com/data/mOgUt4GM/versions/6lgOkclV/modmenu-11.0.5.jar',
+    'Patchouli-1.21.1-93-FABRIC.jar': 'https://cdn.modrinth.com/data/nU0bVIaL/versions/XIjNwQkI/Patchouli-1.21.1-93-FABRIC.jar',
 }
 os.makedirs('verification/ecosystem-mods', exist_ok=True)
 for name, url in mods.items():
@@ -89,9 +90,11 @@ shot_count=$(find verification/review_screenshots -maxdepth 1 -type f -name '*.p
 echo "review screenshots: $shot_count"
 find verification/review_screenshots -maxdepth 1 -type f -name '*.png' -printf '%f\n' | sort
 
-for mod in sodium lithium emi jade modmenu modularrouters; do
+for mod in sodium lithium emi jade modmenu patchouli modularrouters; do
   grep -q -- "- $mod " "$client_log" || { echo "mod $mod not listed as loaded on client" >&2; exit 1; }
 done
+grep -q '\[MR_VERIFY\] patchouliGuideBookRecipeCraft: PASS' "$server_log"
+grep -q '\[MR_VERIFY\] patchouliGuideBookScreenOpen: PASS' "$client_log"
 grep -q '\[MR_VERIFY\] server fixture ready' "$server_log"
 grep -q '\[MR_VERIFY\] server GUI synchronization assertions passed' "$server_log"
 if [[ -z "${MR_FORCE_XVFB:-}" ]]; then

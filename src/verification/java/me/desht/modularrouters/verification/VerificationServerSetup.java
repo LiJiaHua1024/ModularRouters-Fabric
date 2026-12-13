@@ -93,6 +93,19 @@ public final class VerificationServerSetup {
                 router.getModules().setStackInSlot(0, moduleWithRedstone(ModItems.EXTRUDER_MODULE_1, RelativeDirection.FRONT, false));
                 router.insertBuffer(new ItemStack(Items.STONE, 3));
             });
+            if (FabricLoader.getInstance().isModLoaded("patchouli")) {
+                var holder = server.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.parse("modularrouters:guide_book"))
+                        .orElseThrow(() -> new IllegalStateException("modularrouters:guide_book recipe missing with Patchouli loaded"));
+                var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1,
+                        List.of(new ItemStack(Items.BOOK), ModItems.BLANK_MODULE.toStack()));
+                @SuppressWarnings("unchecked")
+                var recipe = (net.minecraft.world.item.crafting.Recipe<net.minecraft.world.item.crafting.CraftingInput>) holder.value();
+                require(recipe.matches(input, level), "modularrouters:guide_book recipe did not match book + blank module");
+                ItemStack crafted = recipe.assemble(input, level.registryAccess());
+                require(!crafted.isEmpty() && "patchouli:guide_book".equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(crafted.getItem()).toString()),
+                        "modularrouters:guide_book assembled unexpected stack: " + crafted);
+                ModularRouters.LOGGER.info("[MR_VERIFY] patchouliGuideBookRecipeCraft: PASS");
+            }
             ModularRouters.LOGGER.info("[MR_VERIFY] server fixture ready at {}", ROUTER_POS);
         });
 
@@ -113,6 +126,9 @@ public final class VerificationServerSetup {
                 handler.player.teleportTo(level, 0.5, 101.0, 4.0, 180.0f, 12.0f);
                 handler.player.getInventory().setItem(0, ModItems.ENERGY_UPGRADE.toStack());
                 handler.player.getInventory().setItem(1, ModItems.BULK_ITEM_FILTER.toStack());
+                if (FabricLoader.getInstance().isModLoaded("patchouli")) {
+                    handler.player.getInventory().setItem(2, me.desht.modularrouters.recipe.GuideBookRecipe.makeGuideBook());
+                }
                 handler.player.getInventory().selected = 0;
                 ModularRouters.LOGGER.info("[MR_VERIFY] joined client positioned and equipped");
             }, 20);

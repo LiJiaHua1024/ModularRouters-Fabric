@@ -172,6 +172,7 @@ dependencies {
     compileOnly "com.google.code.findbugs:jsr305:3.0.2"
     modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
     modCompileOnly "maven.modrinth:jade:15.11.1+fabric"
+    modCompileOnly "maven.modrinth:patchouli:${project.patchouli_version}"
 }
 
 processResources {

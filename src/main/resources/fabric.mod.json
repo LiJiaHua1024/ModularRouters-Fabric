@@ -42,7 +42,9 @@
   "suggests": {
     "modmenu": "*",
     "emi": "*",
-    "jade": "*"
+    "jei": "*",
+    "jade": "*",
+    "patchouli": "*"
   },
   "custom": {
     "modmenu": {

@@ -151,7 +151,14 @@ public final class VerificationClientAutomation {
                     advance(25);
                 }
             }
-            case 25 -> finish(mc, "OK");
+            case 25 -> {
+                if (FabricLoader.getInstance().isModLoaded("patchouli")) {
+                    verifyPatchouli(mc);
+                } else {
+                    advance(26);
+                }
+            }
+            case 26 -> finish(mc, "OK");
         }
         if (phase > 0) timeout(1200, "verification phase timed out: " + phase + " screen=" + (mc.screen == null ? "<none>" : mc.screen.getClass().getName()));
     }
@@ -363,6 +370,26 @@ public final class VerificationClientAutomation {
                 mc.player.closeContainer();
                 advance(25);
             }
+        }
+    }
+
+    private static void verifyPatchouli(Minecraft mc) {
+        if (mc.screen == null) {
+            if (ticks == 1 || ticks % 20 == 0) {
+                mc.player.getInventory().selected = 2;
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            }
+            timeout(240, "Patchouli guide book screen did not open");
+            return;
+        }
+        if (mc.screen.getClass().getName().startsWith("vazkii.patchouli.")) {
+            if (capture(mc, "patchouli_guide_book.png", 8)) {
+                ModularRouters.LOGGER.info("[MR_VERIFY] patchouliGuideBookScreenOpen: PASS ({})", mc.screen.getClass().getName());
+                pressEscape(mc);
+                advance(26);
+            }
+        } else {
+            throw new IllegalStateException("Unexpected screen when opening Patchouli book: " + mc.screen.getClass().getName());
         }
     }
 
