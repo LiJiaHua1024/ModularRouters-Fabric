@@ -126,7 +126,7 @@ public final class VerificationClientAutomation {
             case 3 -> openModule(mc, 0, ModuleScreen.class, 4);
             case 4 -> interactSender(mc);
             case 5 -> openSenderSubFilter(mc, 1, BulkItemFilterScreen.class, 6);
-            case 6 -> captureThenEscape(mc, "filter_bulk.png", 7);
+            case 6 -> interactBulkFilter(mc);
             case 7 -> openSenderSubFilter(mc, 0, RegexFilterScreen.class, 8);
             case 8 -> interactRegex(mc);
             case 9 -> closeModuleToRouter(mc, 10);
@@ -217,7 +217,14 @@ public final class VerificationClientAutomation {
         if (ticks == 10) clickSlot(screen, 41, 0);                      // hotbar bulk filter
         if (ticks == 13) clickSlot(screen, 1, 0);                       // ghost filter slot 1
         if (ticks == 16) clickSlot(screen, 41, 0);                      // restore carried item
-        if (ticks >= 18 && capture(mc, "module_sender_after_edit.png", 8)) advance(5);
+        if (ticks == 18 && FabricLoader.getInstance().isModLoaded("emi")) {
+            testEmiGhostDrop(screen, 2, net.minecraft.world.item.Items.GOLD_INGOT);
+            ModularRouters.LOGGER.info("[MR_VERIFY] emiModuleFilterGhostDrop: PASS");
+        } else if (ticks == 18 && FabricLoader.getInstance().isModLoaded("jei")) {
+            testJeiGhostDrop(screen, 2, net.minecraft.world.item.Items.GOLD_INGOT);
+            ModularRouters.LOGGER.info("[MR_VERIFY] jeiModuleFilterGhostDrop: PASS");
+        }
+        if (ticks >= 22 && capture(mc, "module_sender_after_edit.png", 8)) advance(5);
     }
 
     private static void openSenderSubFilter(Minecraft mc, int filterSlot, Class<?> screenClass, int next) {
@@ -226,6 +233,87 @@ public final class VerificationClientAutomation {
             timeout(240, "filter GUI did not open from sender slot " + filterSlot + "; current=" + mc.screen.getClass().getName());
         } else if (screenClass.isInstance(mc.screen)) {
             advance(next);
+        }
+    }
+
+    private static void interactBulkFilter(Minecraft mc) {
+        if (!(mc.screen instanceof BulkItemFilterScreen screen)) return;
+        if (ticks == 2 && FabricLoader.getInstance().isModLoaded("emi")) {
+            testEmiGhostDrop(screen, 0, net.minecraft.world.item.Items.IRON_INGOT);
+            ModularRouters.LOGGER.info("[MR_VERIFY] emiBulkFilterGhostDrop: PASS");
+        } else if (ticks == 2 && FabricLoader.getInstance().isModLoaded("jei")) {
+            testJeiGhostDrop(screen, 0, net.minecraft.world.item.Items.IRON_INGOT);
+            ModularRouters.LOGGER.info("[MR_VERIFY] jeiBulkFilterGhostDrop: PASS");
+        }
+        if (ticks >= 6 && capture(mc, "filter_bulk.png", 8)) {
+            pressEscape(mc);
+            advance(7);
+        }
+    }
+
+    private static void testEmiGhostDrop(AbstractContainerScreen<?> screen, int filterSlotIndex, net.minecraft.world.item.Item item) {
+        try {
+            Slot slot = screen.getMenu().slots.get(filterSlotIndex);
+            Class<?> emiStackClass = Class.forName("dev.emi.emi.api.stack.EmiStack");
+            Class<?> emiIngredientClass = Class.forName("dev.emi.emi.api.stack.EmiIngredient");
+            Object emiStack = emiStackClass.getMethod("of", net.minecraft.world.item.ItemStack.class)
+                    .invoke(null, new net.minecraft.world.item.ItemStack(item));
+            Class<?> handlersClass = Class.forName("dev.emi.emi.registry.EmiDragDropHandlers");
+            boolean handled = (Boolean) handlersClass
+                    .getMethod("dropStack", net.minecraft.client.gui.screens.Screen.class, emiIngredientClass, int.class, int.class)
+                    .invoke(null, screen, emiStack, left(screen) + slot.x + 8, top(screen) + slot.y + 8);
+            if (!handled) {
+                throw new IllegalStateException("EMI drag-drop handler rejected drop on " + screen.getClass().getSimpleName() + " slot " + filterSlotIndex);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to invoke EMI drag-drop handler", e);
+        }
+    }
+
+    private static void testJeiGhostDrop(AbstractContainerScreen<?> screen, int filterSlotIndex, net.minecraft.world.item.Item item) {
+        try {
+            Class<?> ghostClass = screen instanceof ModuleScreen
+                    ? Class.forName("me.desht.modularrouters.integration.jei.ModuleScreenGhost")
+                    : Class.forName("me.desht.modularrouters.integration.jei.BulkFilterScreenGhost");
+            var ctor = ghostClass.getDeclaredConstructor();
+            ctor.setAccessible(true);
+            Object handler = ctor.newInstance();
+            Class<?> handlerIface = Class.forName("mezz.jei.api.gui.handlers.IGhostIngredientHandler");
+            Class<?> targetIface = Class.forName("mezz.jei.api.gui.handlers.IGhostIngredientHandler$Target");
+            Class<?> vanillaTypes = Class.forName("mezz.jei.api.constants.VanillaTypes");
+            Object itemStackType = vanillaTypes.getField("ITEM_STACK").get(null);
+            Class<?> typedIngredientClass = Class.forName("mezz.jei.api.ingredients.ITypedIngredient");
+            net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item);
+            Object typed = java.lang.reflect.Proxy.newProxyInstance(
+                    typedIngredientClass.getClassLoader(),
+                    new Class<?>[]{typedIngredientClass},
+                    (proxy, method, args) -> switch (method.getName()) {
+                        case "getType" -> itemStackType;
+                        case "getIngredient" -> stack;
+                        case "getItemStack" -> java.util.Optional.of(stack);
+                        default -> null;
+                    });
+            List<?> targets = (List<?>) handlerIface
+                    .getMethod("getTargetsTyped", net.minecraft.client.gui.screens.Screen.class, typedIngredientClass, boolean.class)
+                    .invoke(handler, screen, typed, true);
+            Slot slot = screen.getMenu().slots.get(filterSlotIndex);
+            int expectedX = left(screen) + slot.x;
+            int expectedY = top(screen) + slot.y;
+            Object matched = null;
+            Method getArea = targetIface.getMethod("getArea");
+            for (Object target : targets) {
+                net.minecraft.client.renderer.Rect2i area = (net.minecraft.client.renderer.Rect2i) getArea.invoke(target);
+                if (area.getX() == expectedX && area.getY() == expectedY) {
+                    matched = target;
+                    break;
+                }
+            }
+            if (matched == null) {
+                throw new IllegalStateException("JEI ghost target not found for " + screen.getClass().getSimpleName() + " slot " + filterSlotIndex);
+            }
+            targetIface.getMethod("accept", Object.class).invoke(matched, stack);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to invoke JEI ghost handler: " + e, e);
         }
     }
 

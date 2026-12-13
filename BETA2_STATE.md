@@ -2,12 +2,14 @@
 
 - Branch: `feat/mc1.21.1-beta2-ecosystem`
 - Target version: `13.2.7+mc1.21.1-fabric.1-beta.2`
-- Current step: Task 3 — JEI & EMI ghost filter slot drag-and-drop integration
+- Current step: Task 4 — Mod Menu `ModularRoutersConfigScreen` polish & verification
 
 ## Completed
 - [x] Task 1 (`197100c0`): Version/depends pinned to exact `1.21.1` / `beta.2`; `ModuleMenu` `ClickType.SWAP` fix + GameTest (`86/86` PASS).
-- [x] Task 2: Fixed `PatchouliHelper.makePatchouliBook()` (previous reflection called `getBookStack` on `PatchouliAPI` instead of `IPatchouliAPI`); verified in-world with `Patchouli-1.21.1-93-FABRIC.jar` (`patchouliGuideBookRecipeCraft: PASS`, `patchouliGuideBookScreenOpen: PASS`, `patchouli_guide_book.png` captured); fixed `ftb_filter_system.json` icon warning.
+- [x] Task 2 (`188699d3`): Fixed `PatchouliHelper.makePatchouliBook()` (previous reflection called `getBookStack` on `PatchouliAPI` instead of `IPatchouliAPI`); verified in-world with `Patchouli-1.21.1-93-FABRIC.jar` (`patchouliGuideBookRecipeCraft: PASS`, `patchouliGuideBookScreenOpen: PASS`, `patchouli_guide_book.png` captured); fixed `ftb_filter_system.json` icon warning.
+- [x] Task 3: Registered `jei_mod_plugin` (`JEIModularRoutersPlugin`) and `emi` (`EMIModularRoutersPlugin`) entrypoints in `fabric.mod.json` with `modCompileOnly` optional deps; ported JEI fluid ghost ingredient handling to Fabric JEI API (`FabricTypes.FLUID_STACK` / `IJeiFluidIngredient`); fixed `FilterSlot.mayPlace()` for ghost-slot validation; verified both EMI (`1.1.24+1.21.1+fabric`) and JEI (`19.76.1.484` + `mezz_config 0.7.3`) in-world ghost drops on `ModuleScreen` and `BulkItemFilterScreen` with server-side sync assertions and clean logs.
 
 ## Verification Results
 - Task 1: `./gradlew build runGametest --no-daemon` PASS (`86/86` GameTests), `check_release_compliance.py` PASS, `check_review_regressions.py` PASS.
 - Task 2: `./gradlew build runGametest --no-daemon` PASS (`86/86` without Patchouli), `scripts/run_inworld_ecosystem.sh` with Patchouli `1.21.1-93-FABRIC` crafted and opened guide book (`patchouli_guide_book.png`).
+- Task 3: EMI in-world (`scripts/run_inworld_ecosystem.sh`) PASS (`emiModuleFilterGhostDrop`, `emiBulkFilterGhostDrop`, `emiGhostDropServerSync`, 0 forbidden log markers); JEI in-world (`jei-1.21.1-fabric-19.76.1.484.jar` + `mezz_config-1.21.1-fabric-0.7.3.jar`) PASS (`jeiModuleFilterGhostDrop`, `jeiBulkFilterGhostDrop`, `jeiGhostDropServerSync`, 0 forbidden log markers).

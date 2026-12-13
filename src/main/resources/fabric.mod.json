@@ -27,6 +27,12 @@
     ],
     "jade": [
       "me.desht.modularrouters.integration.jade.JadeIntegration"
+    ],
+    "jei_mod_plugin": [
+      "me.desht.modularrouters.integration.jei.JEIModularRoutersPlugin"
+    ],
+    "emi": [
+      "me.desht.modularrouters.integration.emi.EMIModularRoutersPlugin"
     ]
   },
   "mixins": [

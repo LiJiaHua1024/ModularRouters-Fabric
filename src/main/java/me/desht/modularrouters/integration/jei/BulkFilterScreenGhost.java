@@ -13,6 +13,9 @@ public class BulkFilterScreenGhost implements IGhostIngredientHandler<BulkItemFi
     @Override
     public <I> List<Target<I>> getTargetsTyped(BulkItemFilterScreen gui, ITypedIngredient<I> ingredient, boolean doStart) {
         List<Target<I>> res = new ArrayList<>();
+        if (!JEIModularRoutersPlugin.STACK_CREATORS.containsKey(ingredient.getType())) {
+            return res;
+        }
         for (int i = 0; i < gui.getMenu().slots.size(); i++) {
             Slot s = gui.getMenu().getSlot(i);
             if (s instanceof FilterSlot) {

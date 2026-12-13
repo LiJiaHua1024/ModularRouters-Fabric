@@ -95,6 +95,9 @@ for mod in sodium lithium emi jade modmenu patchouli modularrouters; do
 done
 grep -q '\[MR_VERIFY\] patchouliGuideBookRecipeCraft: PASS' "$server_log"
 grep -q '\[MR_VERIFY\] patchouliGuideBookScreenOpen: PASS' "$client_log"
+grep -q '\[MR_VERIFY\] emiModuleFilterGhostDrop: PASS' "$client_log"
+grep -q '\[MR_VERIFY\] emiBulkFilterGhostDrop: PASS' "$client_log"
+grep -q '\[MR_VERIFY\] emiGhostDropServerSync: PASS' "$server_log"
 grep -q '\[MR_VERIFY\] server fixture ready' "$server_log"
 grep -q '\[MR_VERIFY\] server GUI synchronization assertions passed' "$server_log"
 if [[ -z "${MR_FORCE_XVFB:-}" ]]; then

@@ -48,7 +48,6 @@ sourceSets {
             exclude 'me/desht/modularrouters/datagen/**'
             exclude 'me/desht/modularrouters/integration/top/**'
             exclude 'me/desht/modularrouters/integration/ffs/**'
-            exclude 'me/desht/modularrouters/integration/jei/**'
         }
     }
     gametest {
@@ -173,6 +172,8 @@ dependencies {
     modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
     modCompileOnly "maven.modrinth:jade:15.11.1+fabric"
     modCompileOnly "maven.modrinth:patchouli:${project.patchouli_version}"
+    modCompileOnly "mezz.jei:jei-${project.minecraft_version}-fabric-api:${project.jei_version}"
+    modCompileOnly "maven.modrinth:emi:${project.emi_version}"
 }
 
 processResources {
