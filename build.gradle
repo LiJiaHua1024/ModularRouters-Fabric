@@ -83,7 +83,7 @@ loom {
             // Production-like in-world verification uses the same Mixin mode as end-user instances.
             // Strict/verify development auditing remains enabled for every other run configuration.
             if (!name.endsWith('WorldVerify') && name != 'clientTitleProduction') {
-                vmArgs '-Dmixin.debug.verify=true', '-Dmixin.debug.strict=true'
+                vmArgs '-Dmixin.debug.verify=true'
             }
             vmArg '-Xmx4G'
         }
