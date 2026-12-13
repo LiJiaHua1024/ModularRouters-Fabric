@@ -3,85 +3,80 @@ package me.desht.modularrouters.block.tile;
 import com.google.common.collect.Sets;
 import com.mojang.authlib.GameProfile;
 import me.desht.modularrouters.ModularRouters;
-import me.desht.modularrouters.api.event.RouterCompiledEvent;
 import me.desht.modularrouters.block.CamouflageableBlock;
 import me.desht.modularrouters.block.ModularRouterBlock;
+import me.desht.modularrouters.client.util.IHasTranslationKey;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.container.RouterMenu;
 import me.desht.modularrouters.container.handler.BufferHandler;
 import me.desht.modularrouters.core.ModBlockEntities;
 import me.desht.modularrouters.core.ModBlocks;
-import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.event.TickEventHandler;
 import me.desht.modularrouters.item.module.DetectorModule.SignalType;
+import me.desht.modularrouters.item.module.FluidModule1;
 import me.desht.modularrouters.item.module.ModuleItem;
+import me.desht.modularrouters.item.module.ModuleItem.RelativeDirection;
 import me.desht.modularrouters.item.upgrade.CamouflageUpgrade;
 import me.desht.modularrouters.item.upgrade.SecurityUpgrade;
 import me.desht.modularrouters.item.upgrade.UpgradeItem;
+import me.desht.modularrouters.logic.RouterRedstoneBehaviour;
 import me.desht.modularrouters.logic.compiled.CompiledExtruderModule1;
 import me.desht.modularrouters.logic.compiled.CompiledModule;
-import me.desht.modularrouters.logic.settings.ModuleTermination;
-import me.desht.modularrouters.logic.settings.RedstoneBehaviour;
-import me.desht.modularrouters.logic.settings.RelativeDirection;
-import me.desht.modularrouters.logic.settings.TransferDirection;
-import me.desht.modularrouters.network.messages.ItemBeamMessage;
-import me.desht.modularrouters.network.messages.RouterUpgradesSyncMessage;
+import me.desht.modularrouters.network.ItemBeamMessage;
+import me.desht.modularrouters.network.PacketHandler;
+import me.desht.modularrouters.network.RouterUpgradesSyncMessage;
 import me.desht.modularrouters.util.BeamData;
 import me.desht.modularrouters.util.MiscUtil;
-import me.desht.modularrouters.util.TranslatableEnum;
+import me.desht.modularrouters.util.ModuleHelper;
 import me.desht.modularrouters.util.fake_player.RouterFakePlayer;
-import net.minecraft.Util;
-import net.minecraft.core.*;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.InteractionHand;
-import net.fabricmc.fabric.api.blockview.v2.RenderDataBlockEntity;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import me.desht.modularrouters.porting.capabilities.ItemCapability;
-import me.desht.modularrouters.porting.common.NeoForge;
+import me.desht.modularrouters.porting.capabilities.ForgeCapabilities;
+import me.desht.modularrouters.porting.capabilities.LazyOptional;
+import me.desht.modularrouters.porting.energy.EnergyAdapters;
 import me.desht.modularrouters.porting.energy.EnergyStorage;
 import me.desht.modularrouters.porting.energy.IEnergyStorage;
-import me.desht.modularrouters.porting.fluids.capability.IFluidHandlerItem;
 import me.desht.modularrouters.porting.items.IItemHandler;
-import me.desht.modularrouters.porting.items.IItemHandlerModifiable;
-import me.desht.modularrouters.porting.items.ItemStackHandler;
 import me.desht.modularrouters.porting.items.ItemHandlerSlotStorage;
+import me.desht.modularrouters.porting.items.ItemStackHandler;
 import me.desht.modularrouters.porting.network.PacketDistributor;
+import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.*;
 import java.util.function.Predicate;
 
-public class ModularRouterBlockEntity extends BlockEntity implements ICamouflageable, ExtendedScreenHandlerFactory<BlockPos>, RenderDataBlockEntity {
+public class ModularRouterBlockEntity extends BlockEntity implements ICamouflageable, MenuProvider {
     public static final GameProfile DEFAULT_FAKEPLAYER_PROFILE = new GameProfile(
             UUID.nameUUIDFromBytes(ModularRouters.MODID.getBytes()),
             "[" + ModularRouters.MODNAME + "]"
@@ -90,6 +85,9 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     private static final int N_MODULE_SLOTS = 9;
     private static final int N_UPGRADE_SLOTS = 5;
     private static final int N_BUFFER_SLOTS = 1;
+
+    public static final int COMPILE_MODULES = 0x01;
+    public static final int COMPILE_UPGRADES = 0x02;
 
     private static final String NBT_ACTIVE = "Active";
     private static final String NBT_ACTIVE_TIMER = "ActiveTimer";
@@ -102,29 +100,28 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     private static final String NBT_ENERGY = "EnergyBuffer";
     private static final String NBT_ENERGY_DIR = "EnergyDirection";
     private static final String NBT_ENERGY_UPGRADES = "EnergyUpgrades";
-    private static final String NBT_OWNER_PROFILE = "OwnerProfile";
-    private static final String NBT_CLIENT_SYNC = "ClientSync";
 
     private int counter = 0;
     private int pulseCounter = 0;
 
-    private RedstoneBehaviour redstoneBehaviour = RedstoneBehaviour.ALWAYS;
+    private RouterRedstoneBehaviour redstoneBehaviour = RouterRedstoneBehaviour.ALWAYS;
 
     private final BufferHandler bufferHandler = new BufferHandler(this);
-    private ItemHandlerSlotStorage bufferStorage;
-    private final ModuleHandler modulesHandler = new ModuleHandler();
-    private final UpgradeHandler upgradesHandler = new UpgradeHandler();
+    private final LazyOptional<IItemHandler> inventoryCap = LazyOptional.of(() -> bufferHandler);
+
+    private final ItemStackHandler modulesHandler = new ModuleHandler();
+    private final ItemStackHandler upgradesHandler = new UpgradeHandler();
 
     private final RouterEnergyBuffer energyStorage = new RouterEnergyBuffer(0);
-
+    private final LazyOptional<IEnergyStorage> energyCap = LazyOptional.of(() -> energyStorage);
     public final TrackedEnergy trackedEnergy = new TrackedEnergy();
     private EnergyDirection energyDirection = EnergyDirection.FROM_ROUTER;
 
     private final List<CompiledIndexedModule> compiledModules = new ArrayList<>();
-    private final EnumSet<RecompileFlag> recompileNeeded = EnumSet.allOf(RecompileFlag.class);
+    private byte recompileNeeded = COMPILE_MODULES | COMPILE_UPGRADES;
     private int tickRate = ConfigHolder.common.router.baseTickRate.get();
     private int itemsPerTick = 1;
-    private final Map<UpgradeItem, Integer> upgradeCount = new HashMap<>();
+    private final Map<Item, Integer> upgradeCount = new HashMap<>();
 
     private int fluidTransferRate;  // mB/t
     private int fluidTransferRemainingIn = 0;
@@ -142,22 +139,21 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     private boolean active;          // tracks active state of router
     private int activeTimer = 0;     // used in PULSE mode to time out the active state
     private final Set<UUID> permitted = Sets.newHashSet(); // permitted user ID's from security upgrade
+    private byte sidesOpen;          // bitmask of which of the 6 sides are currently open
     private boolean ecoMode = false;  // track eco-mode
     private int ecoCounter = ConfigHolder.common.router.ecoTimeout.get();
     private boolean hasPulsedModules = false;
     private CompoundTag extData;  // extra (persisted) data which various modules can set & read
-    private volatile BlockState camouflage = null;  // block to masquerade as, set by Camo Upgrade
+    private BlockState camouflage = null;  // block to masquerade as, set by Camo Upgrade
     private int tunedSyncValue = -1; // for synchronisation tuning, set by Sync Upgrade
     private boolean executing;       // are we currently executing modules?
     private boolean careAboutItemAttributes;  // whether to bother transferring item attributes to fake player
-    private boolean blockUpdateNeeded;  // for deferred block update sending
 
     public final List<BeamData> beams = new ArrayList<>(); // client-side: beams being rendered
     public final List<BeamData> pendingBeams = new ArrayList<>(); // server-side: beams to be sent to client
 
     private AABB cachedRenderAABB;
 
-    private GameProfile ownerID;
     private RouterFakePlayer fakePlayer;
 
     public ModularRouterBlockEntity(BlockPos pos, BlockState state) {
@@ -168,14 +164,7 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         return bufferHandler;
     }
 
-    public ItemHandlerSlotStorage getBufferStorage() {
-        if (bufferStorage == null) {
-            bufferStorage = new ItemHandlerSlotStorage(bufferHandler, 0);
-        }
-        return bufferStorage;
-    }
-
-    public IItemHandlerModifiable getModules() {
+    public IItemHandler getModules() {
         return modulesHandler;
     }
 
@@ -189,19 +178,23 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
-        return Util.make(new CompoundTag(), tag -> {
-            tag.putBoolean(NBT_CLIENT_SYNC, true);
-            if (camouflage != null) {
-                tag.put(CamouflageUpgrade.NBT_STATE_NAME, NbtUtils.writeBlockState(camouflage));
-            }
+    public CompoundTag getUpdateTag() {
+        CompoundTag compound = new CompoundTag();
 
-            // energy upgrade count sync'd so clientside TE knows if neighbouring cables should be able to connect
-            int nEnergy = getUpgradeCount(ModItems.ENERGY_UPGRADE.get());
-            if (nEnergy > 0) {
-                tag.putInt(NBT_ENERGY_UPGRADES, nEnergy);
-            }
-        });
+        compound.putInt("x", worldPosition.getX());
+        compound.putInt("y", worldPosition.getY());
+        compound.putInt("z", worldPosition.getZ());
+
+        if (camouflage != null) {
+            compound.put(CamouflageUpgrade.NBT_STATE_NAME, NbtUtils.writeBlockState(camouflage));
+        }
+
+        // energy upgrade count sync'd so clientside TE knows if neighbouring cables should be able to connect
+        int nEnergy = getUpgradeCount(ModItems.ENERGY_UPGRADE.get());
+        if (nEnergy > 0) {
+            compound.putInt(NBT_ENERGY_UPGRADES, nEnergy);
+        }
+        return compound;
     }
 
     @Override
@@ -209,16 +202,10 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    public void setOwner(Player player) {
-        ownerID = player.getGameProfile();
-        setChanged();
-    }
-
-    private void processClientSync(CompoundTag compound, HolderLookup.Provider provider) {
+    private void processClientSync(CompoundTag compound) {
         // called client-side on receipt of NBT
-        HolderGetter<Block> holderGetter = provider.lookup(Registries.BLOCK).orElse(BuiltInRegistries.BLOCK.asLookup());
-        if (compound.contains(CamouflageUpgrade.NBT_STATE_NAME)) {
-            setCamouflage(NbtUtils.readBlockState(holderGetter, compound.getCompound(CamouflageUpgrade.NBT_STATE_NAME)));
+        if (compound.contains(CamouflageUpgrade.NBT_STATE_NAME) && this.level != null) {
+            setCamouflage(NbtUtils.readBlockState(this.level.holderLookup(Registries.BLOCK), compound.getCompound(CamouflageUpgrade.NBT_STATE_NAME)));
         } else {
             setCamouflage(null);
         }
@@ -226,26 +213,64 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         energyStorage.updateForEnergyUpgrades(compound.getInt(NBT_ENERGY_UPGRADES));
     }
 
-    @Override
-    public void loadAdditional(CompoundTag nbt, HolderLookup.Provider provider) {
-        super.loadAdditional(nbt, provider);
-
-        if (nbt.contains(NBT_CLIENT_SYNC)) {
-            processClientSync(nbt, provider);
-            return;
+    @SuppressWarnings("unchecked")
+    public <T> LazyOptional<T> getCapability(me.desht.modularrouters.porting.capabilities.BlockCapability<T, Direction> cap) {
+        if (cap == ForgeCapabilities.ITEM_HANDLER) {
+            return inventoryCap.cast();
+        } else if (cap == ForgeCapabilities.FLUID_HANDLER) {
+            return bufferHandler.getFluidCapability().cast();
+        } else if (cap == ForgeCapabilities.ENERGY) {
+            return energyStorage.getTransferRate() > 0 ? energyCap.cast() : bufferHandler.getEnergyCapability().cast();
         }
+        return LazyOptional.empty();
+    }
 
-        bufferHandler.deserializeNBT(provider, nbt.getCompound(NBT_BUFFER));
-        modulesHandler.deserializeNBT(provider, nbt.getCompound(NBT_MODULES));
-        upgradesHandler.deserializeNBT(provider, nbt.getCompound(NBT_UPGRADES));
-        energyStorage.deserializeNBT(provider, nbt.getCompound(NBT_ENERGY));
+    @SuppressWarnings("unchecked")
+    public <T> LazyOptional<T> getCapability(me.desht.modularrouters.porting.capabilities.ItemCapability<T, Void> cap) {
+        if (cap == ForgeCapabilities.FLUID_HANDLER_ITEM) {
+            return bufferHandler.getFluidItemCapability().cast();
+        }
+        return LazyOptional.empty();
+    }
+
+    public Storage<ItemVariant> getFabricItemStorage(@Nullable Direction side) {
+        return new ItemHandlerSlotStorage(bufferHandler, 0);
+    }
+
+    @Nullable
+    public Storage<FluidVariant> getFabricFluidStorage(@Nullable Direction side) {
+        return null;
+    }
+
+    @Nullable
+    public team.reborn.energy.api.EnergyStorage getFabricEnergyStorage(@Nullable Direction side) {
+        if (energyStorage.getTransferRate() > 0) {
+            return energyStorage;
+        }
+        return bufferHandler.getEnergyCapability().map(EnergyAdapters::toFabric).orElse(null);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+
+        inventoryCap.invalidate();
+        bufferHandler.invalidateCaps();
+    }
+
+    @Override
+    public void load(CompoundTag nbt) {
+        super.load(nbt);
+
+        bufferHandler.deserializeNBT(nbt.getCompound(NBT_BUFFER));
+        modulesHandler.deserializeNBT(nbt.getCompound(NBT_MODULES));
+        upgradesHandler.deserializeNBT(nbt.getCompound(NBT_UPGRADES));
+        energyStorage.deserializeNBT(nbt.getCompound(NBT_ENERGY));
         energyDirection = EnergyDirection.forValue(nbt.getString(NBT_ENERGY_DIR));
-        redstoneBehaviour = RedstoneBehaviour.forValue(nbt.getString(NBT_REDSTONE_MODE));
+        redstoneBehaviour = RouterRedstoneBehaviour.forValue(nbt.getString(NBT_REDSTONE_MODE));
         active = nbt.getBoolean(NBT_ACTIVE);
         activeTimer = nbt.getInt(NBT_ACTIVE_TIMER);
         ecoMode = nbt.getBoolean(NBT_ECO_MODE);
-        ownerID = ExtraCodecs.GAME_PROFILE.parse(NbtOps.INSTANCE, nbt.get(NBT_OWNER_PROFILE)).result()
-                .orElse(DEFAULT_FAKEPLAYER_PROFILE);
 
         CompoundTag ext = nbt.getCompound(NBT_EXTRA);
         CompoundTag ext1 = getExtensionData();
@@ -262,41 +287,26 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     }
 
     @Override
-    public void saveAdditional(CompoundTag nbt, HolderLookup.Provider provider) {
-        super.saveAdditional(nbt, provider);
+    public void saveAdditional(CompoundTag nbt) {
+        super.saveAdditional(nbt);
 
-        nbt.put(NBT_BUFFER, bufferHandler.serializeNBT(provider));
-        if (hasItems(modulesHandler)) nbt.put(NBT_MODULES, modulesHandler.serializeNBT(provider));
-        if (hasItems(upgradesHandler)) nbt.put(NBT_UPGRADES, upgradesHandler.serializeNBT(provider));
-        if (redstoneBehaviour != RedstoneBehaviour.ALWAYS) nbt.putString(NBT_REDSTONE_MODE, redstoneBehaviour.name());
-        if (energyStorage.getCapacity() > 0) nbt.put(NBT_ENERGY, energyStorage.serializeNBT(provider));
+        nbt.put(NBT_BUFFER, bufferHandler.serializeNBT());
+        if (hasItems(modulesHandler)) nbt.put(NBT_MODULES, modulesHandler.serializeNBT());
+        if (hasItems(upgradesHandler)) nbt.put(NBT_UPGRADES, upgradesHandler.serializeNBT());
+        if (redstoneBehaviour != RouterRedstoneBehaviour.ALWAYS) nbt.putString(NBT_REDSTONE_MODE, redstoneBehaviour.name());
+        if (energyStorage.getCapacity() > 0) nbt.put(NBT_ENERGY, energyStorage.serializeNBT());
         if (energyDirection != EnergyDirection.FROM_ROUTER) nbt.putString(NBT_ENERGY_DIR, energyDirection.name());
         if (active) nbt.putBoolean(NBT_ACTIVE, true);
         if (activeTimer != 0) nbt.putInt(NBT_ACTIVE_TIMER, activeTimer);
         if (ecoMode) nbt.putBoolean(NBT_ECO_MODE, true);
-        if (ownerID != null) {
-            ExtraCodecs.GAME_PROFILE.encodeStart(NbtOps.INSTANCE, ownerID).result()
-                    .ifPresent(tag -> nbt.put(NBT_OWNER_PROFILE, tag));
+
+        CompoundTag ext = new CompoundTag();
+        CompoundTag ext1 = getExtensionData();
+        for (String key : ext1.getAllKeys()) {
+            //noinspection ConstantConditions
+            ext.put(key, ext1.get(key));
         }
-        if (!getExtensionData().isEmpty()) nbt.put(NBT_EXTRA, getExtensionData());
-    }
-
-    @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
-        super.applyImplicitComponents(input);
-
-        redstoneBehaviour = input.getOrDefault(ModDataComponents.REDSTONE_BEHAVIOUR.get(), RedstoneBehaviour.ALWAYS);
-        modulesHandler.fillFrom(input.getOrDefault(ModDataComponents.SAVED_MODULES.get(), ItemContainerContents.EMPTY));
-        upgradesHandler.fillFrom(input.getOrDefault(ModDataComponents.SAVED_UPGRADES.get(), ItemContainerContents.EMPTY));
-    }
-
-    @Override
-    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
-        super.collectImplicitComponents(builder);
-
-        builder.set(ModDataComponents.REDSTONE_BEHAVIOUR.get(), redstoneBehaviour);
-        builder.set(ModDataComponents.SAVED_MODULES.get(), modulesHandler.asContainerContents());
-        builder.set(ModDataComponents.SAVED_UPGRADES.get(), upgradesHandler.asContainerContents());
+        if (!ext.isEmpty()) nbt.put(NBT_EXTRA, ext);
     }
 
     private boolean hasItems(IItemHandler handler) {
@@ -304,15 +314,6 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
             if (!handler.getStackInSlot(i).isEmpty()) return true;
         }
         return false;
-    }
-
-    @Override
-    public void setRemoved() {
-        for (CompiledIndexedModule cim : compiledModules) {
-            cim.compiledModule().cleanup(this);
-        }
-        compiledModules.clear();
-        super.setRemoved();
     }
 
     public void clientTick() {
@@ -327,7 +328,7 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     }
 
     public void serverTick() {
-        if (!recompileNeeded.isEmpty()) {
+        if (recompileNeeded != 0) {
             compile();
         }
         counter++;
@@ -338,7 +339,7 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
             fakePlayer.getCooldowns().tick();
         }
 
-        if (getRedstoneBehaviour() == RedstoneBehaviour.PULSE) {
+        if (getRedstoneBehaviour() == RouterRedstoneBehaviour.PULSE) {
             // pulse checking is done by checkRedstonePulse() - called from BlockItemRouter#neighborChanged()
             // however, we do need to turn the state inactive after a short time if we were set active by a pulse
             if (activeTimer > 0 && --activeTimer == 0) {
@@ -365,49 +366,41 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
     private void maybeDoEnergyTransfer() {
         if (getEnergyCapacity() > 0 && !getBufferItemStack().isEmpty() && redstoneBehaviour.shouldRun(getRedstonePower() > 0, false)) {
-            IEnergyStorage energyHandler = bufferHandler.getEnergyStorage();
-            if (energyHandler != null) {
-                switch (energyDirection) {
-                    case FROM_ROUTER -> {
-                        int toExtract = getEnergyStorage().extractEnergy(getEnergyXferRate(), true);
-                        int received = energyHandler.receiveEnergy(toExtract, false);
-                        getEnergyStorage().extractEnergy(received, false);
-                    }
-                    case TO_ROUTER -> {
-                        int toExtract = energyHandler.extractEnergy(getEnergyXferRate(), true);
-                        int received = energyStorage.receiveEnergy(toExtract, false);
-                        energyHandler.extractEnergy(received, false);
-                    }
-                }
+            switch (energyDirection) {
+                case FROM_ROUTER -> bufferHandler.getEnergyCapability().ifPresent(energyHandler -> {
+                    int toExtract = getEnergyStorage().extractEnergy(getEnergyXferRate(), true);
+                    int received = energyHandler.receiveEnergy(toExtract, false);
+                    getEnergyStorage().extractEnergy(received, false);
+                });
+                case TO_ROUTER -> bufferHandler.getEnergyCapability().ifPresent(energyHandler -> {
+                    int toExtract = energyHandler.extractEnergy(getEnergyXferRate(), true);
+                    int received = energyStorage.receiveEnergy(toExtract, false);
+                    energyHandler.extractEnergy(received, false);
+                });
             }
         }
     }
 
     public RouterFakePlayer getFakePlayer() {
-        if (getLevel() instanceof ServerLevel serverLevel) {
-            if (fakePlayer == null) {
-                fakePlayer = new RouterFakePlayer(this, serverLevel, getOwnerProfile());
-                fakePlayer.getInventory().selected = 0;  // held item always in slot 0
-                fakePlayer.setPosRaw(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
-            }
-            return fakePlayer;
-        }
+        if (!(getLevel() instanceof ServerLevel serverLevel)) return null;
 
-        return null;
+        if (fakePlayer == null) {
+            fakePlayer = new RouterFakePlayer(this, serverLevel, getOwner());
+            fakePlayer.getInventory().selected = 0;  // held item always in slot 0
+            fakePlayer.setPosRaw(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
+        }
+        return fakePlayer;
     }
 
-    private GameProfile getOwnerProfile() {
-        if (ownerID != null) {
-            return ownerID;
-        }
-
-        // legacy compat - continue to allow security upgrades to set the owner for now
-        // TODO remove in 1.21.3
+    private GameProfile getOwner() {
         for (int i = 0; i < getUpgrades().getSlots(); i++) {
             ItemStack stack = getUpgrades().getStackInSlot(i);
             if (stack.getItem() instanceof SecurityUpgrade securityUpgrade) {
-                Optional<GameProfile> opt = securityUpgrade.getOwnerProfile(stack);
-                if (opt.isPresent()) return opt.get();
+                String name = securityUpgrade.getOwnerName(stack);
+                UUID id = securityUpgrade.getOwnerID(stack);
+                if (id != null || name != null) {
+                    return new GameProfile(id, name);
+                }
             }
         }
         return DEFAULT_FAKEPLAYER_PROFILE;
@@ -425,11 +418,26 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
                 Arrays.fill(newRedstoneLevels, 0);
                 Arrays.fill(newSignalType, SignalType.NONE);
             }
-
-            newActive = runAllModules(powered, pulsed);
-
-            if (!pendingBeams.isEmpty() && level instanceof ServerLevel serverLevel) {
-                PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(getBlockPos()), ItemBeamMessage.create(getBlockPos(), pendingBeams));
+            for (CompiledIndexedModule cim : compiledModules) {
+                CompiledModule cm = cim.compiledModule;
+                if (cm != null && cm.hasTarget() && cm.getEnergyCost() <= getEnergyStorage().getEnergyStored() && cm.shouldRun(powered, pulsed))
+                    if (cm.execute(this)) {
+                        cm.getFilter().cycleRoundRobin().ifPresent(counter -> {
+                            ItemStack moduleStack = modulesHandler.getStackInSlot(cim.index);
+                            ModuleHelper.setRoundRobinCounter(moduleStack, counter);
+                        });
+                        getEnergyStorage().extractEnergy(cm.getEnergyCost(), false);
+                        newActive = true;
+                        if (cm.termination() == ModuleItem.Termination.RAN) {
+                            break;
+                        }
+                    } else if (cm.termination() == ModuleItem.Termination.NOT_RAN) {
+                        break;
+                    }
+            }
+            if (!pendingBeams.isEmpty()) {
+                PacketHandler.NETWORK.send(PacketDistributor.TRACKING_CHUNK.with(() -> nonNullLevel().getChunkAt(getBlockPos())),
+                        new ItemBeamMessage(this, pendingBeams));
                 pendingBeams.clear();
             }
             if (prevCanEmit || canEmit) {
@@ -441,58 +449,17 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         executing = false;
     }
 
-    private boolean runAllModules(boolean powered, boolean pulsed) {
-        boolean newActive = false;
-
-        for (CompiledIndexedModule cim : compiledModules) {
-            CompiledModule cm = cim.compiledModule;
-            if (cm != null && cm.shouldExecute() && cm.getEnergyCost() <= getEnergyStorage().getEnergyStored() && cm.checkRedstone(powered, pulsed)) {
-                var event = cm.getEvent();
-                if (event != null) {
-                    event.setExecuted(false);
-                    event.setCanceled(false);
-                    NeoForge.EVENT_BUS.post(event);
-                    if (event.isExecuted()) {
-                        newActive = true;
-                    }
-
-                    if (event.isCanceled()) {
-                        if ((newActive && cm.termination() == ModuleTermination.RAN) || cm.termination() == ModuleTermination.NOT_RAN) {
-                            break;
-                        }
-                        continue;
-                    }
-                }
-
-                if (cm.execute(this)) {
-                    cm.getFilter().cycleRoundRobin().ifPresent(counter -> {
-                        ItemStack moduleStack = modulesHandler.getStackInSlot(cim.index);
-                        ModuleItem.setRoundRobinCounter(moduleStack, counter);
-                    });
-                    getEnergyStorage().extractEnergy(cm.getEnergyCost(), false);
-                    newActive = true;
-                    if (cm.termination() == ModuleTermination.RAN) {
-                        break;
-                    }
-                } else if (cm.termination() == ModuleTermination.NOT_RAN) {
-                    break;
-                }
-            }
-        }
-        return newActive;
-    }
-
     public int getTickRate() {
         return ecoMode && ecoCounter == 0 ? ConfigHolder.common.router.lowPowerTickRate.get() : tickRate;
     }
 
-    public RedstoneBehaviour getRedstoneBehaviour() {
+    public RouterRedstoneBehaviour getRedstoneBehaviour() {
         return redstoneBehaviour;
     }
 
-    public void setRedstoneBehaviour(RedstoneBehaviour redstoneBehaviour) {
+    public void setRedstoneBehaviour(RouterRedstoneBehaviour redstoneBehaviour) {
         this.redstoneBehaviour = redstoneBehaviour;
-        if (redstoneBehaviour == RedstoneBehaviour.PULSE) {
+        if (redstoneBehaviour == RouterRedstoneBehaviour.PULSE) {
             lastPower = getRedstonePower();
         }
         setChanged();
@@ -508,6 +475,13 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         }
     }
 
+    private void setSidesOpen(byte sidesOpen) {
+        if (this.sidesOpen != sidesOpen) {
+            this.sidesOpen = sidesOpen;
+            handleSync(true);
+        }
+    }
+
     public void setEcoMode(boolean newEco) {
         if (newEco != ecoMode) {
             ecoMode = newEco;
@@ -518,11 +492,6 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
     @Override
     public BlockState getCamouflage() {
-        return camouflage;
-    }
-
-    @Override
-    public Object getRenderData() {
         return camouflage;
     }
 
@@ -562,18 +531,19 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         } else if (counter < 0) {
             // we've just restored from NBT - start off with a random counter value
             // to avoid lots of routers all ticking at the same time
-            counter = nonNullLevel().random.nextInt(tickRate);
+            counter = new Random().nextInt(tickRate);
         }
 
         BlockState state = getBlockState();
         nonNullLevel().updateNeighborsAt(worldPosition, state.getBlock());
         setChanged();
-        recompileNeeded.clear();
+        recompileNeeded = 0;
     }
 
     private void compileModules() {
-        if (recompileNeeded.contains(RecompileFlag.MODULES)) {
+        if ((recompileNeeded & COMPILE_MODULES) != 0) {
             setHasPulsedModules(false);
+            byte newSidesOpen = 0;
             for (CompiledIndexedModule cim : compiledModules) {
                 cim.compiledModule.cleanup(this);
             }
@@ -585,17 +555,18 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
                     CompiledModule cms = moduleItem.compile(this, stack);
                     compiledModules.add(new CompiledIndexedModule(cms, i));
                     cms.onCompiled(this);
+                    newSidesOpen |= cms.getDirection().getMask();
                     if (cms.careAboutItemAttributes()) careAboutItemAttributes = true;
                 }
             }
-            NeoForge.EVENT_BUS.post(new RouterCompiledEvent.Modules(this));
+            setSidesOpen(newSidesOpen);
         }
     }
 
     private void compileUpgrades() {
         // if called client-side, always recompile (it's due to an upgrade sync)
         Level level = nonNullLevel();
-        if (level.isClientSide || recompileNeeded.contains(RecompileFlag.UPGRADES)) {
+        if (level.isClientSide || (recompileNeeded & COMPILE_UPGRADES) != 0) {
             int prevMufflers = getUpgradeCount(ModItems.MUFFLER_UPGRADE.get());
             upgradeCount.clear();
             permitted.clear();
@@ -604,7 +575,7 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
             for (int i = 0; i < N_UPGRADE_SLOTS; i++) {
                 ItemStack stack = upgradesHandler.getStackInSlot(i);
                 if (stack.getItem() instanceof UpgradeItem upgradeItem) {
-                    upgradeCount.put(upgradeItem, getUpgradeCount(upgradeItem) + stack.getCount());
+                    upgradeCount.put(stack.getItem(), getUpgradeCount(stack.getItem()) + stack.getCount());
                     upgradeItem.onCompiled(stack, this);
                 }
             }
@@ -613,35 +584,30 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
             tickRate = Math.max(ConfigHolder.common.router.hardMinTickRate.get(),
                     ConfigHolder.common.router.baseTickRate.get() - ConfigHolder.common.router.ticksPerUpgrade.get() * getUpgradeCount(ModItems.SPEED_UPGRADE.get()));
             fluidTransferRate = Math.min(ConfigHolder.common.router.fluidMaxTransferRate.get(),
-                    ConfigHolder.common.router.fluidBaseTransferRate.get() + getUpgradeCount(ModItems.FLUID_UPGRADE.get()) * ConfigHolder.common.router.mBperFluidUpgrade.get());
+                    ConfigHolder.common.router.fluidBaseTransferRate.get() + getUpgradeCount(ModItems.FLUID_UPGRADE.get()) * ConfigHolder.common.router.mBperFluidUpgade.get());
 
             energyStorage.updateForEnergyUpgrades(getUpgradeCount(ModItems.ENERGY_UPGRADE.get()));
             if (!level.isClientSide) {
+                fakePlayer = null; // in case security upgrades change
                 int mufflers = getUpgradeCount(ModItems.MUFFLER_UPGRADE.get());
                 if (prevMufflers != mufflers) {
                     level.setBlock(worldPosition, getBlockState().setValue(ModularRouterBlock.ACTIVE, active && mufflers < 3), Block.UPDATE_CLIENTS);
                 }
                 notifyWatchingPlayers();
             }
-
-            NeoForge.EVENT_BUS.post(new RouterCompiledEvent.Upgrades(this));
         }
     }
 
     private void notifyWatchingPlayers() {
         for (Player player : nonNullLevel().players()) {
-            if (player instanceof ServerPlayer sp && player.containerMenu instanceof RouterMenu c && c.getRouter() == this) {
-                PacketDistributor.sendToPlayer(sp, RouterUpgradesSyncMessage.forRouter(this));
+            if (player.containerMenu instanceof RouterMenu c && c.getRouter() == this) {
+                PacketHandler.NETWORK.send(PacketDistributor.PLAYER.with(() -> (ServerPlayer) player), new RouterUpgradesSyncMessage(this));
             }
         }
     }
 
     public void setTunedSyncValue(int newValue) {
         tunedSyncValue = newValue;
-    }
-
-    public int getTunedSyncValue() {
-        return tunedSyncValue;
     }
 
     private int calculateSyncCounter() {
@@ -651,7 +617,7 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         int tuning = tunedSyncValue % tickRate;
         int delta = tuning - compileTime;
         if (delta <= 0) delta += tickRate;
-//        ModularRouters.LOGGER.info("sync counter for {}: tc={} ct={} tuning={} delta={} counter={}", getBlockPos(), TickEventHandler.TickCounter, compileTime,tuning, delta, tickRate - delta);
+
         return tickRate - delta;
     }
 
@@ -660,16 +626,12 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         nonNullLevel().setBlockAndUpdate(worldPosition, getBlockState().setValue(ModularRouterBlock.CAN_EMIT, canEmit));
     }
 
-    public int getUpgradeCount(UpgradeItem type) {
+    public int getUpgradeCount(Item type) {
         return upgradeCount.getOrDefault(type, 0);
     }
 
-    public Map<UpgradeItem, Integer> getAllUpgrades() {
-        return Collections.unmodifiableMap(upgradeCount);
-    }
-
-    public void recompileNeeded(RecompileFlag what) {
-        recompileNeeded.add(what);
+    public void recompileNeeded(int what) {
+        recompileNeeded |= what;
     }
 
     public int getItemsPerTick() {
@@ -688,20 +650,20 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         return fluidTransferRate;
     }
 
-    public int getCurrentFluidTransferAllowance(TransferDirection dir) {
-        return dir == TransferDirection.TO_ROUTER ? fluidTransferRemainingIn : fluidTransferRemainingOut;
+    public int getCurrentFluidTransferAllowance(FluidModule1.FluidDirection dir) {
+        return dir == FluidModule1.FluidDirection.IN ? fluidTransferRemainingIn : fluidTransferRemainingOut;
     }
 
-    public void transferredFluid(int amount, TransferDirection dir) {
+    public void transferredFluid(int amount, FluidModule1.FluidDirection dir) {
         switch (dir) {
-            case TO_ROUTER -> {
+            case IN -> {
                 if (fluidTransferRemainingIn < amount)
-                    ModularRouters.LOGGER.warn("fluid transfer to router: {} < {}", fluidTransferRemainingIn, amount);
+                    ModularRouters.LOGGER.warn("fluid transfer: " + fluidTransferRemainingIn + " < " + amount);
                 fluidTransferRemainingIn = Math.max(0, fluidTransferRemainingIn - amount);
             }
-            case FROM_ROUTER -> {
+            case OUT -> {
                 if (fluidTransferRemainingOut < amount)
-                    ModularRouters.LOGGER.warn("fluid transfer from router: {} < {}", fluidTransferRemainingOut, amount);
+                    ModularRouters.LOGGER.warn("fluid transfer: " + fluidTransferRemainingOut + " < " + amount);
                 fluidTransferRemainingOut = Math.max(0, fluidTransferRemainingOut - amount);
             }
             default -> {
@@ -719,20 +681,20 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
     public void checkForRedstonePulse() {
         redstonePower = calculateIncomingRedstonePower(worldPosition);
-        if (!executing) {
-            // avoid dangerous recursion from an executing module triggering more block updates during execution
-            if (redstoneBehaviour == RedstoneBehaviour.PULSE
-                    || hasPulsedModules && redstoneBehaviour == RedstoneBehaviour.ALWAYS) {
-                if (redstonePower > lastPower && pulseCounter >= tickRate) {
-                    allocateFluidTransfer(Math.min(pulseCounter, ConfigHolder.common.router.baseTickRate.get()));
-                    executeModules(true);
-                    pulseCounter = 0;
-                    if (active) {
-                        activeTimer = tickRate;
-                    }
+        if (executing) {
+            return;  // avoid recursion from executing module triggering more block updates
+        }
+        if (redstoneBehaviour == RouterRedstoneBehaviour.PULSE
+                || hasPulsedModules && redstoneBehaviour == RouterRedstoneBehaviour.ALWAYS) {
+            if (redstonePower > lastPower && pulseCounter >= tickRate) {
+                allocateFluidTransfer(Math.min(pulseCounter, ConfigHolder.common.router.baseTickRate.get()));
+                executeModules(true);
+                pulseCounter = 0;
+                if (active) {
+                    activeTimer = tickRate;
                 }
-                lastPower = redstonePower;
             }
+            lastPower = redstonePower;
         }
     }
 
@@ -815,11 +777,6 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         }
         return Arrays.stream(InteractionHand.values())
                 .anyMatch(hand -> player.getItemInHand(hand).getItem() == ModItems.OVERRIDE_CARD.get());
-    }
-
-    public boolean canPlayerAccess(Player player) {
-        return !isRemoved() && isPermitted(player)
-                && player.distanceToSqr(Vec3.atCenterOf(getBlockPos())) < 64.0;
     }
 
     public boolean isBufferFull() {
@@ -918,11 +875,6 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
     @Nullable
     @Override
-    public BlockPos getScreenOpeningData(net.minecraft.server.level.ServerPlayer player) {
-        return getBlockPos();
-    }
-
-    @Override
     public AbstractContainerMenu createMenu(int windowId, Inventory playerInventory, Player playerEntity) {
         return new RouterMenu(windowId, playerInventory, this.getBlockPos());
     }
@@ -934,12 +886,12 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
     /**
      * Set the upgrades to the given set.  Used client-side for upgrade sync'ing.
      *
-     * @param upgradeCount item handler containing new set of upgrades
+     * @param handler item handler containing new set of upgrades
      */
-    public void setUpgradesFrom(IItemHandler upgradeCount) {
-        if (upgradeCount.getSlots() == upgradesHandler.getSlots()) {
-            for (int i = 0; i < upgradeCount.getSlots(); i++) {
-                upgradesHandler.setStackInSlot(i, upgradeCount.getStackInSlot(i).copy());
+    public void setUpgradesFrom(IItemHandler handler) {
+        if (handler.getSlots() == upgradesHandler.getSlots()) {
+            for (int i = 0; i < handler.getSlots(); i++) {
+                upgradesHandler.setStackInSlot(i, handler.getStackInSlot(i));
             }
         }
         compileUpgrades();
@@ -987,21 +939,7 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         return compiledModules.size();
     }
 
-    public IFluidHandlerItem getFluidHandler() {
-        return bufferHandler.getFluidHandler();
-    }
-
-    /**
-     * Returns the capability of the item in the router's buffer of the given type.
-     * @param cap the capability
-     * @param <T> the capability type
-     */
-    @Nullable
-    public <T> T getBufferCapability(ItemCapability<T, Void> cap) {
-        return bufferHandler.getCapability(cap);
-    }
-
-    public enum EnergyDirection implements TranslatableEnum {
+    public enum EnergyDirection implements IHasTranslationKey {
         FROM_ROUTER("from_router"),
         TO_ROUTER("to_router"),
         NONE("none");
@@ -1028,9 +966,9 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
     abstract class RouterItemHandler extends ItemStackHandler {
         private final Predicate<ItemStack> validator;
-        private final RecompileFlag flag;
+        private final int flag;
 
-        private RouterItemHandler(RecompileFlag flag, int size, Predicate<ItemStack> validator) {
+        private RouterItemHandler(int flag, int size, Predicate<ItemStack> validator) {
             super(size);
             this.validator = validator;
             this.flag = flag;
@@ -1048,46 +986,32 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
             setChanged();
             recompileNeeded(flag);
         }
-
-        public ItemContainerContents asContainerContents() {
-            return ItemContainerContents.fromItems(stacks);
-        }
-
-        public void fillFrom(ItemContainerContents contents) {
-            contents.copyInto(stacks);
-        }
     }
 
     class ModuleHandler extends RouterItemHandler {
         ModuleHandler() {
-            super(RecompileFlag.MODULES, getModuleSlotCount(), s -> s.getItem() instanceof ModuleItem);
+            super(ModularRouterBlockEntity.COMPILE_MODULES, getModuleSlotCount(), s -> s.getItem() instanceof ModuleItem);
         }
     }
 
     class UpgradeHandler extends RouterItemHandler {
         UpgradeHandler() {
-            super(RecompileFlag.UPGRADES, getUpgradeSlotCount(), s -> s.getItem() instanceof UpgradeItem);
+            super(ModularRouterBlockEntity.COMPILE_UPGRADES, getUpgradeSlotCount(), s -> s.getItem() instanceof UpgradeItem);
         }
 
         @Override
         public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
-            if (!super.isItemValid(slot, stack)) return false;
-            UpgradeItem item = (UpgradeItem) stack.getItem();
+            // can't have the same upgrade in more than one slot
             for (int i = 0; i < getSlots(); i++) {
-                ItemStack inSlot = getStackInSlot(i);
-                if (inSlot.isEmpty() || slot == i) continue;
-                // can't have the same upgrade in more than one slot
-                // incompatible upgrades can't coexist
-                if (stack.getItem() == inSlot.getItem() || !((UpgradeItem) inSlot.getItem()).isCompatibleWith(item) || !item.isCompatibleWith((UpgradeItem) inSlot.getItem())) {
-                    return false;
-                }
+                if (slot != i && stack.getItem() == getStackInSlot(i).getItem()) return false;
             }
-            return true;
+            return super.isItemValid(slot, stack);
         }
 
         @Override
         protected int getStackLimit(int slot, @Nonnull ItemStack stack) {
-            return stack.getItem() instanceof UpgradeItem u ? u.getInstalledStackLimit() : 0;
+            if (!(stack.getItem() instanceof UpgradeItem)) return 0;
+            return ((UpgradeItem) stack.getItem()).getStackLimit(slot);
         }
     }
 
@@ -1103,10 +1027,17 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         }
 
         @Override
+        public boolean canExtract() {
+            return super.canExtract() && getRedstoneBehaviour().shouldRun(getRedstonePower() > 0, false);
+        }
+
+        @Override
+        public boolean canReceive() {
+            return super.canReceive() && getRedstoneBehaviour().shouldRun(getRedstonePower() > 0, false);
+        }
+
+        @Override
         public int receiveEnergy(int maxReceive, boolean simulate) {
-            if (!getRedstoneBehaviour().shouldRun(getRedstonePower() > 0, false)) {
-                return 0;
-            }
             int n = super.receiveEnergy(maxReceive, simulate);
             if (n != 0 && !simulate) setChanged();
             return n;
@@ -1114,27 +1045,9 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
 
         @Override
         public int extractEnergy(int maxExtract, boolean simulate) {
-            if (!getRedstoneBehaviour().shouldRun(getRedstonePower() > 0, false)) {
-                return 0;
-            }
             int n = super.extractEnergy(maxExtract, simulate);
             if (n != 0 && !simulate) setChanged();
             return n;
-        }
-
-        @Override
-        public long insert(long maxAmount, net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) {
-            return getRedstoneBehaviour().shouldRun(getRedstonePower() > 0, false) ? super.insert(maxAmount, transaction) : 0;
-        }
-
-        @Override
-        public long extract(long maxAmount, net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext transaction) {
-            return getRedstoneBehaviour().shouldRun(getRedstonePower() > 0, false) ? super.extract(maxAmount, transaction) : 0;
-        }
-
-        @Override
-        protected void onEnergyChanged() {
-            setChanged();
         }
 
         void updateForEnergyUpgrades(int nEnergyUpgrades) {
@@ -1163,21 +1076,30 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         }
 
         @Override
-        public CompoundTag serializeNBT(HolderLookup.Provider provider) {
-            return Util.make(new CompoundTag(), tag -> {
-                if (energy > 0) tag.putInt("Energy", energy);
-                if (capacity > 0) tag.putInt("Capacity", capacity);
-                if (excess > 0) tag.putInt("Excess", excess);
-            });
+        public Tag serializeNBT() {
+            CompoundTag tag = new CompoundTag();
+            if (energy > 0) tag.putInt("Energy", energy);
+            if (capacity > 0) tag.putInt("Capacity", capacity);
+            if (excess > 0) tag.putInt("Excess", excess);
+            return tag;
         }
 
         @Override
-        public void deserializeNBT(HolderLookup.Provider provider, CompoundTag compound) {
+        public void deserializeNBT(Tag nbt) {
+            if (!(nbt instanceof CompoundTag compound)) {
+                throw new IllegalArgumentException("Can not deserialize to an instance that isn't the default implementation");
+            }
             energy = compound.getInt("Energy");
             capacity = compound.getInt("Capacity");
             excess = compound.getInt("Excess");
         }
 
+        @Override
+        public long getCapacity() {
+            return capacity;
+        }
+
+        @Override
         public void setEnergyStored(int energyStored) {
             // only called client side for gui sync purposes
             this.energy = Math.min(energyStored, capacity);
@@ -1210,10 +1132,5 @@ public class ModularRouterBlockEntity extends BlockEntity implements ICamouflage
         public int getCount() {
             return 2;
         }
-    }
-
-    public enum RecompileFlag {
-        MODULES,
-        UPGRADES
     }
 }

@@ -1,50 +1,31 @@
 package me.desht.modularrouters.item.module;
 
-import me.desht.modularrouters.logic.IPositionProvider;
-import me.desht.modularrouters.util.MiscUtil;
-import me.desht.modularrouters.util.TintColor;
+import com.google.common.collect.ImmutableList;
+import me.desht.modularrouters.client.render.area.IPositionProvider;
+import me.desht.modularrouters.client.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
-import me.desht.modularrouters.container.ModuleMenu;
-import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.core.ModItems;
-import me.desht.modularrouters.core.ModMenuTypes;
+import me.desht.modularrouters.logic.ModuleTarget;
 import me.desht.modularrouters.logic.compiled.CompiledEnergyDistributorModule;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
-import me.desht.modularrouters.porting.capabilities.Capabilities;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import me.desht.modularrouters.porting.capabilities.ForgeCapabilities;
+import me.desht.modularrouters.porting.energy.IEnergyStorage;
 
+import javax.annotation.Nonnull;
 import java.util.List;
 
-import static me.desht.modularrouters.logic.compiled.CompiledDistributorModule.DistributorSettings;
-
-public class EnergyDistributorModule extends ModuleItem implements IRangedModule, IPositionProvider, ITargetedModule {
-    private static final TintColor TINT_COLOR = new TintColor(79, 9, 90);
+public class EnergyDistributorModule extends TargetedModule implements IRangedModule, IPositionProvider {
+    private static final TintColor TINT_COLOR = new TintColor(54, 1, 61);
 
     public EnergyDistributorModule() {
-        super(ModItems.moduleProps()
-                .component(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), DistributorSettings.DEFAULT),
-                CompiledEnergyDistributorModule::new);
-    }
-
-    @Override
-    protected void addSettingsInformation(ItemStack stack, List<Component> list) {
-        super.addSettingsInformation(stack, list);
-
-        DistributorSettings settings = stack.getOrDefault(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), DistributorSettings.DEFAULT);
-        list.add(MiscUtil.xlate(settings.direction().getTranslationKey()).withStyle(ChatFormatting.YELLOW));
+        super(ModItems.defaultProps(), CompiledEnergyDistributorModule::new);
     }
 
     @Override
     public TintColor getItemTint() {
-        return TINT_COLOR;
-    }
-
-    @Override
-    public MenuType<? extends ModuleMenu> getMenuType() {
-        return ModMenuTypes.ENERGY_DISTRIBUTOR_MENU.get();
+        return new TintColor(79, 9, 90);
     }
 
     @Override
@@ -63,12 +44,19 @@ public class EnergyDistributorModule extends ModuleItem implements IRangedModule
     }
 
     @Override
-    public boolean isValidTarget(UseOnContext ctx) {
-        return Capabilities.findBlock(ctx.getLevel(), Capabilities.EnergyStorage.BLOCK, ctx.getClickedPos(), ctx.getClickedFace()) != null;
+    public List<ModuleTarget> getStoredPositions(@Nonnull ItemStack stack) {
+        return ImmutableList.copyOf(TargetedModule.getTargets(stack, false));
     }
 
     @Override
-    public int getMaxTargets() {
+    protected boolean isValidTarget(UseOnContext ctx) {
+        BlockEntity te = ctx.getLevel().getBlockEntity(ctx.getClickedPos());
+        IEnergyStorage storage = me.desht.modularrouters.porting.capabilities.Capabilities.EnergyStorage.BLOCK.find(ctx.getLevel(), ctx.getClickedPos(), ctx.getClickedFace());
+        return te != null && storage != null && storage.canReceive();
+    }
+
+    @Override
+    protected int getMaxTargets() {
         return 8;
     }
 

@@ -2,11 +2,7 @@ package me.desht.modularrouters.datagen;
 
 import me.desht.modularrouters.core.ModBlocks;
 import me.desht.modularrouters.core.ModItems;
-import me.desht.modularrouters.recipe.GuideBookRecipe;
-import me.desht.modularrouters.recipe.PickaxeModuleRecipe;
-import me.desht.modularrouters.recipe.ResetModuleRecipe;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.BuiltInRegistries;
+import me.desht.modularrouters.core.ModRecipes;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.recipes.*;
 import net.minecraft.resources.ResourceLocation;
@@ -16,21 +12,23 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
-import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
-import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.common.crafting.ConditionalRecipe;
+import net.minecraftforge.common.crafting.conditions.ModLoadedCondition;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Arrays;
-import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import static me.desht.modularrouters.util.MiscUtil.RL;
 
 public class ModRecipeProvider extends RecipeProvider {
-    public ModRecipeProvider(DataGenerator generator, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(generator.getPackOutput(), lookupProvider);
+    public ModRecipeProvider(DataGenerator generator) {
+        super(generator.getPackOutput());
     }
 
     @Override
-    protected void buildRecipes(RecipeOutput consumer) {
+    protected void buildRecipes(Consumer<FinishedRecipe> consumer) {
         shaped(ModBlocks.MODULAR_ROUTER.get(), 4, Items.IRON_INGOT,
                 "IBI/BMB/IBI",
                 'I', Tags.Items.INGOTS_IRON,
@@ -65,7 +63,7 @@ public class ModRecipeProvider extends RecipeProvider {
         ).save(consumer);
 
         shapeless(ModItems.MIMIC_AUGMENT.get(), ModItems.AUGMENT_CORE.get(),
-                ModItems.AUGMENT_CORE.get(), Tags.Items.OBSIDIANS, Tags.Items.DUSTS_REDSTONE, Tags.Items.DUSTS_GLOWSTONE
+                ModItems.AUGMENT_CORE.get(), Tags.Items.OBSIDIAN, Tags.Items.DUSTS_REDSTONE, Tags.Items.DUSTS_GLOWSTONE
         ).save(consumer);
 
         shaped(ModItems.REDSTONE_AUGMENT.get(), ModItems.AUGMENT_CORE.get(),
@@ -108,7 +106,7 @@ public class ModRecipeProvider extends RecipeProvider {
         ).save(consumer);
 
         shapeless(ModItems.PICKUP_DELAY_AUGMENT.get(), ModItems.AUGMENT_CORE.get(),
-                ModItems.AUGMENT_CORE.get(), ConventionalItemTags.SLIME_BALLS
+                ModItems.AUGMENT_CORE.get(), Tags.Items.SLIMEBALLS
         ).save(consumer);
 
         shapeless(ModItems.FAST_PICKUP_AUGMENT.get(), ModItems.AUGMENT_CORE.get(),
@@ -124,12 +122,12 @@ public class ModRecipeProvider extends RecipeProvider {
         ).save(consumer);
 
         // modules
-        SpecialRecipeBuilder.special(PickaxeModuleRecipe.ExtruderModule1Recipe::new)
+        SpecialRecipeBuilder.special(ModRecipes.EXTRUDER_MODULE_1.get())
                 .save(consumer, RL("extruder_module_1").toString());
 
         shaped(ModItems.FLUID_MODULE.get(), ModItems.BLANK_MODULE.get(),
                 " C /GMG",
-                'G', Tags.Items.GLASS_BLOCKS,
+                'G', Tags.Items.GLASS,
                 'C', Items.CAULDRON,
                 'M', ModItems.BLANK_MODULE.get()
         ).save(consumer);
@@ -159,10 +157,10 @@ public class ModRecipeProvider extends RecipeProvider {
         ).save(consumer);
 
         shapeless(ModItems.SENDER_MODULE_2.get(), ModItems.BLANK_MODULE.get(),
-                ModItems.SENDER_MODULE_1.get(), Tags.Items.ENDER_PEARLS
+                ModItems.SENDER_MODULE_1.get(), Items.ENDER_PEARL
         ).save(consumer);
 
-        SpecialRecipeBuilder.special(PickaxeModuleRecipe.BreakerModuleRecipe::new)
+        SpecialRecipeBuilder.special(ModRecipes.BREAKER_MODULE.get())
                 .save(consumer, RL("breaker_module").toString());
 
         shapeless(ModItems.DROPPER_MODULE.get(), ModItems.BLANK_MODULE.get(),
@@ -203,13 +201,11 @@ public class ModRecipeProvider extends RecipeProvider {
                 ModItems.SENDER_MODULE_1.get(),
                 ModItems.SENDER_MODULE_1.get(),
                 ModItems.SENDER_MODULE_1.get(),
-                Tags.Items.ENDER_PEARLS
+                Items.ENDER_PEARL
         ).save(consumer, RL("sender_module_2_x4"));
 
         shapeless(ModItems.PULLER_MODULE_2.get(), 4, ModItems.BLANK_MODULE.get(),
-                ModItems.PULLER_MODULE_1.get(), ModItems.PULLER_MODULE_1.get(),
-                ModItems.PULLER_MODULE_1.get(), ModItems.PULLER_MODULE_1.get(),
-                Tags.Items.ENDER_PEARLS
+                ModItems.PULLER_MODULE_1.get(), ModItems.PULLER_MODULE_1.get(), ModItems.PULLER_MODULE_1.get(), ModItems.PULLER_MODULE_1.get(), Items.ENDER_PEARL
         ).save(consumer, RL("puller_module_2_x4"));
 
         shapeless(ModItems.VACUUM_MODULE.get(), ModItems.BLANK_MODULE.get(),
@@ -226,7 +222,7 @@ public class ModRecipeProvider extends RecipeProvider {
         ).save(consumer);
 
         shapeless(ModItems.PULLER_MODULE_2.get(), ModItems.BLANK_MODULE.get(),
-                ModItems.PULLER_MODULE_1.get(), Tags.Items.ENDER_PEARLS
+                ModItems.PULLER_MODULE_1.get(), Items.ENDER_PEARL
         ).save(consumer);
 
         shapeless(ModItems.VOID_MODULE.get(), ModItems.BLANK_MODULE.get(),
@@ -255,7 +251,7 @@ public class ModRecipeProvider extends RecipeProvider {
         shaped(ModItems.SPEED_UPGRADE.get(), 3, ModItems.BLANK_UPGRADE.get(),
                 "RIR/NBN/GZG",
                 'I', Tags.Items.INGOTS_GOLD,
-                'G', Tags.Items.GUNPOWDERS,
+                'G', Tags.Items.GUNPOWDER,
                 'R', Tags.Items.DUSTS_REDSTONE,
                 'B', ModItems.BLANK_UPGRADE.get(),
                 'N', Tags.Items.NUGGETS_GOLD,
@@ -264,7 +260,7 @@ public class ModRecipeProvider extends RecipeProvider {
 
         shaped(ModItems.BLAST_UPGRADE.get(), ModItems.BLANK_UPGRADE.get(),
                 "IOI/OBO/IOI",
-                'O', Tags.Items.OBSIDIANS,
+                'O', Tags.Items.OBSIDIAN,
                 'I', Items.IRON_BARS,
                 'B', ModItems.BLANK_UPGRADE.get()
         ).save(consumer);
@@ -275,21 +271,21 @@ public class ModRecipeProvider extends RecipeProvider {
 
         shaped(ModItems.FLUID_UPGRADE.get(), 3, ModItems.BLANK_UPGRADE.get(),
                 " U /GBG",
-                'G', Tags.Items.GLASS_BLOCKS,
+                'G', Tags.Items.GLASS,
                 'U', Items.BUCKET,
                 'B', ModItems.BLANK_UPGRADE.get()
         ).save(consumer);
 
         shaped(ModItems.SYNC_UPGRADE.get(), 16, ModItems.BLANK_UPGRADE.get(),
                 "RST/RBR",
-                'S', Tags.Items.STONES,
+                'S', Tags.Items.STONE,
                 'T', Items.REDSTONE_TORCH,
                 'B', ModItems.BLANK_UPGRADE.get(),
                 'R', Tags.Items.DUSTS_REDSTONE
         ).save(consumer);
 
         shapeless(ModItems.STACK_UPGRADE.get(), ModItems.BLANK_UPGRADE.get(),
-                ModItems.BLANK_UPGRADE.get(), ItemTags.STONE_BRICKS, Tags.Items.BRICKS
+                ModItems.BLANK_UPGRADE.get(), ItemTags.STONE_BRICKS, Tags.Items.INGOTS_BRICK
         ).save(consumer);
 
         shaped(ModItems.ENERGY_OUTPUT_MODULE.get(), ModItems.BLANK_MODULE.get(),
@@ -315,7 +311,7 @@ public class ModRecipeProvider extends RecipeProvider {
         // filters
         shaped(ModItems.BULK_ITEM_FILTER.get(), ModItems.BLANK_MODULE.get(),
                 "IGI/MDM/IGI",
-                'G', Tags.Items.GLASS_BLOCKS,
+                'G', Tags.Items.GLASS,
                 'D', Tags.Items.GEMS_DIAMOND,
                 'I', Tags.Items.INGOTS_IRON,
                 'M', ModItems.BLANK_MODULE.get()
@@ -340,11 +336,11 @@ public class ModRecipeProvider extends RecipeProvider {
                 ModItems.BULK_ITEM_FILTER.get(), Items.COMPARATOR
         ).save(consumer);
 
-        SpecialRecipeBuilder.special(ResetModuleRecipe::new)
-                .save(consumer, RL("reset_module"));
-
-        SpecialRecipeBuilder.special(GuideBookRecipe::new)
-                .save(consumer.withConditions(new ModLoadedCondition("patchouli")), RL("guide_book"));
+        SpecialRecipeBuilder.special(ModRecipes.MODULE_RESET.get()).save(consumer, RL("reset_module").toString());
+        ConditionalRecipe.builder()
+                .addCondition(new ModLoadedCondition("patchouli"))
+                .addRecipe(c -> SpecialRecipeBuilder.special(ModRecipes.GUIDE_BOOK.get()).save(c, RL("guide_book").toString()))
+                .build(consumer, RL("guide_book"));
     }
 
     private <T extends ItemLike> ShapedRecipeBuilder shaped(T result, T required, String pattern, Object... keys) {
@@ -378,13 +374,15 @@ public class ModRecipeProvider extends RecipeProvider {
     private <T extends ItemLike> ShapelessRecipeBuilder shapeless(T result, int count, T required, Object... ingredients) {
         ShapelessRecipeBuilder b = ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, result, count);
         for (Object v : ingredients) {
-            switch (v) {
-                case TagKey<?> tagKey ->
-                    //noinspection unchecked
-                        b.requires((TagKey<Item>) v);
-                case ItemLike itemLike -> b.requires(itemLike);
-                case Ingredient ingredient -> b.requires(ingredient);
-                case null, default -> throw new IllegalArgumentException("bad type for recipe ingredient " + v);
+            if (v instanceof TagKey<?>) {
+                //noinspection unchecked
+                b.requires((TagKey<Item>) v);
+            } else if (v instanceof ItemLike) {
+                b.requires((ItemLike) v);
+            } else if (v instanceof Ingredient) {
+                b.requires((Ingredient) v);
+            } else {
+                throw new IllegalArgumentException("bad type for recipe ingredient " + v);
             }
         }
         b.unlockedBy("has_" + safeName(required), has(required));
@@ -392,7 +390,7 @@ public class ModRecipeProvider extends RecipeProvider {
     }
 
     private <T extends ItemLike> String safeName(T required) {
-        ResourceLocation key = BuiltInRegistries.ITEM.getKey(required.asItem());
-        return key.getPath().replace('/', '_');
+        ResourceLocation key = ForgeRegistries.ITEMS.getKey(required.asItem());
+        return key == null ? "" : key.getPath().replace('/', '_');
     }
 }

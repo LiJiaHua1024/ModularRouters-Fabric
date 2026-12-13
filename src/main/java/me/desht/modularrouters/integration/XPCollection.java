@@ -1,15 +1,13 @@
 package me.desht.modularrouters.integration;
 
-import me.desht.modularrouters.util.TranslatableEnum;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import me.desht.modularrouters.porting.fluids.FluidStack;
 import me.desht.modularrouters.porting.fluids.FluidUtil;
+import me.desht.modularrouters.porting.registries.ForgeRegistries;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -22,7 +20,6 @@ public class XPCollection {
     private static final Map<XPCollectionType, ItemStack> ICONS = new EnumMap<>(XPCollectionType.class);
 
     public static void detectXPTypes() {
-        AVAILABLE.clear();
         ICONS.clear();
 
         for (XPCollectionType type : XPCollectionType.values()) {
@@ -33,10 +30,10 @@ public class XPCollection {
     private static ItemStack getIconForResource(XPCollectionType type) {
         if (!ICONS.containsKey(type)) {
             if (type.isSolid()) {
-                ICONS.put(type, new ItemStack(BuiltInRegistries.ITEM.get(type.getRegistryName())));
+                ICONS.put(type, new ItemStack(ForgeRegistries.ITEMS.get(type.getRegistryName())));
             } else {
-                Fluid fluid = BuiltInRegistries.FLUID.get(type.getRegistryName());
-                ICONS.put(type, fluid == Fluids.EMPTY ?
+                Fluid fluid = ForgeRegistries.FLUIDS.get(type.getRegistryName());
+                ICONS.put(type, fluid == null || fluid == Fluids.EMPTY ?
                         ItemStack.EMPTY :
                         FluidUtil.getFilledBucket(new FluidStack(fluid, 1000)));
             }
@@ -52,7 +49,7 @@ public class XPCollection {
         return xpType;
     }
 
-    public enum XPCollectionType implements TranslatableEnum, StringRepresentable {
+    public enum XPCollectionType {
         // note: bottles o' enchanting are randomly worth 3-11 experience, so let's use an average of 7
         SOLIDIFIED_EXPERIENCE(true, 8, "actuallyadditions:item_solidified_experience"),
         BOTTLE_O_ENCHANTING(true, 7, "minecraft:experience_bottle"),
@@ -73,7 +70,7 @@ public class XPCollection {
         XPCollectionType(boolean solid, int xpRatio, String registryName) {
             this.solid = solid;
             this.xpRatio = xpRatio;
-            this.registryName = ResourceLocation.parse(registryName);
+            this.registryName = new ResourceLocation(registryName);
         }
 
         public int getXpRatio() {
@@ -89,7 +86,7 @@ public class XPCollection {
         }
 
         public Fluid getFluid() {
-            return BuiltInRegistries.FLUID.get(registryName);
+            return ForgeRegistries.FLUIDS.get(registryName);
         }
 
         public String getModId() {
@@ -106,16 +103,6 @@ public class XPCollection {
 
         public Component getDisplayName() {
             return getIconForResource(this).getHoverName();
-        }
-
-        @Override
-        public String getTranslationKey() {
-            return null;
-        }
-
-        @Override
-        public String getSerializedName() {
-            return registryName.toString();
         }
     }
 }

@@ -22,7 +22,7 @@ public abstract class AbstractSmartFilterMenu extends AbstractMRContainerMenu {
 
     @Override
     public boolean stillValid(Player playerIn) {
-        return router == null || router.canPlayerAccess(playerIn);
+        return router == null || !router.isRemoved();
     }
 
     public MFLocator getLocator() {

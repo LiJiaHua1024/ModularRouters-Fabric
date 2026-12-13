@@ -1,17 +1,21 @@
 package me.desht.modularrouters.client.gui.filter;
 
 import com.google.common.collect.Lists;
+import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.client.gui.filter.Buttons.DeleteButton;
 import me.desht.modularrouters.client.gui.widgets.button.BackButton;
 import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.container.AbstractSmartFilterMenu;
 import me.desht.modularrouters.item.smartfilter.ModFilter;
 import me.desht.modularrouters.item.smartfilter.TagFilter;
-import me.desht.modularrouters.network.messages.FilterUpdateMessage;
+import me.desht.modularrouters.network.FilterSettingsMessage;
+import me.desht.modularrouters.network.FilterSettingsMessage.Operation;
+import me.desht.modularrouters.network.PacketHandler;
 import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -19,15 +23,13 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import me.desht.modularrouters.porting.client.ExtendedButton;
-import me.desht.modularrouters.porting.network.PacketDistributor;
 
-import java.util.*;
-
-import static me.desht.modularrouters.util.MiscUtil.xlate;
-import me.desht.modularrouters.client.ClientPacketDistributor;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 public class TagFilterScreen extends AbstractFilterContainerScreen {
-    private static final ResourceLocation TEXTURE_LOCATION = MiscUtil.RL("textures/gui/tagfilter.png");
+    private static final ResourceLocation TEXTURE_LOCATION = new ResourceLocation(ModularRouters.MODID, "textures/gui/tagfilter.png");
 
     private static final int GUI_WIDTH = 256;
     private static final int GUI_HEIGHT = 252;
@@ -56,20 +58,22 @@ public class TagFilterScreen extends AbstractFilterContainerScreen {
     public void init() {
         super.init();
 
-        if (menu.getLocator().filterSlot() >= 0) {
+        if (menu.getLocator().filterSlot >= 0) {
             addRenderableWidget(new BackButton(leftPos - 12, topPos, p -> closeGUI()));
         }
         addRenderableWidget(new Buttons.AddButton(leftPos + 234, topPos + 19, p -> {
             if (selectedTag != null) {
-                Set<TagKey<Item>> updatedTags = new LinkedHashSet<>(addedTags);
-                updatedTags.add(selectedTag);
-                sendTagsToServer(updatedTags);
+                CompoundTag ext = new CompoundTag();
+                ext.putString("Tag", selectedTag.location().toString());
+                PacketHandler.NETWORK.sendToServer(new FilterSettingsMessage(Operation.ADD_STRING, menu.getLocator(), ext));
             }
         }));
         deleteButtons.clear();
         for (int i = 0; i < ModFilter.MAX_SIZE; i++) {
             DeleteButton b = new DeleteButton(leftPos + 8, topPos + 44 + i * 19, i, button -> {
-                sendTagsToServer(button.removeFromList(new ArrayList<>(addedTags)));
+                CompoundTag ext = new CompoundTag();
+                ext.putInt("Pos", ((DeleteButton) button).getId());
+                PacketHandler.NETWORK.sendToServer(new FilterSettingsMessage(Operation.REMOVE_AT, menu.getLocator(), ext));
             });
             addRenderableWidget(b);
             deleteButtons.add(b);
@@ -83,11 +87,6 @@ public class TagFilterScreen extends AbstractFilterContainerScreen {
         selectButton.visible = false;
 
         updateButtonVisibility();
-    }
-
-    private void sendTagsToServer(Collection<TagKey<Item>> newTags) {
-        ItemStack newStack = Util.make(filterStack.copy(), s -> TagFilter.setTagList(s, List.copyOf(newTags)));
-        ClientPacketDistributor.sendToServer(new FilterUpdateMessage(menu.getLocator(), newStack));
     }
 
     private void updateButtonVisibility() {
@@ -113,18 +112,16 @@ public class TagFilterScreen extends AbstractFilterContainerScreen {
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        Component txt = filterStack.getHoverName().copy().append(" ").append(
-                menu.getRouter() != null ? xlate("modularrouters.guiText.label.installed") : Component.empty()
-        );
-        graphics.drawString(font, txt, this.imageWidth / 2 - font.width(txt) / 2, 8, 0x404040, false);
+        String title = filterStack.getHoverName().getString() + (menu.getRouter() != null ? I18n.get("modularrouters.guiText.label.installed") : "");
+        graphics.drawString(font, title, this.imageWidth / 2 - font.width(title) / 2, 8, 0x404040, false);
 
         if (selectedTag != null) {
             int maxW = selectButton.visible ? 190 : 205;
             graphics.drawString(font, ClientUtil.ellipsize(font, selectedTag.location().toString(), maxW), 29, 23, 0x404040, false);
         } else if (candidateTags.size() > 1) {
-            graphics.drawString(font, MiscUtil.xlate("modularrouters.guiText.label.selectTag").withStyle(ChatFormatting.ITALIC), 29, 23, 0x808080, false);
+            graphics.drawString(font, ClientUtil.xlate("modularrouters.guiText.label.selectTag").withStyle(ChatFormatting.ITALIC), 29, 23, 0x808080, false);
         } else if (candidateTags.isEmpty()) {
-            graphics.drawString(font, MiscUtil.xlate("modularrouters.guiText.label.noTags").withStyle(ChatFormatting.ITALIC), 29, 23, 0x808080, false);
+            graphics.drawString(font, ClientUtil.xlate("modularrouters.guiText.label.noTags").withStyle(ChatFormatting.ITALIC), 29, 23, 0x808080, false);
         }
 
         if (!tagSelectorShowing) {

@@ -18,12 +18,12 @@ public final class FluidTransfer {
     }
 
     public static FluidVariant toVariant(FluidStack stack) {
-        return stack == null || stack.isEmpty() ? FluidVariant.blank() : FluidVariant.of(stack.getFluid(), stack.getComponents());
+        return stack == null || stack.isEmpty() ? FluidVariant.blank() : FluidVariant.of(stack.getFluid(), stack.getTag());
     }
 
     public static FluidStack fromVariant(FluidVariant variant, long droplets) {
         return variant == null || variant.isBlank() || droplets <= 0 ?
                 FluidStack.EMPTY.copy() :
-                new FluidStack(variant.getFluid(), dropletsToMb(droplets), variant.getComponents());
+                new FluidStack(variant.getFluid(), dropletsToMb(droplets), variant.getNbt());
     }
 }

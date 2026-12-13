@@ -1,6 +1,7 @@
 package me.desht.modularrouters.container.handler;
 
 import net.minecraft.world.item.ItemStack;
+import me.desht.modularrouters.porting.items.ItemHandlerHelper;
 import me.desht.modularrouters.porting.items.ItemStackHandler;
 
 public class GhostItemHandler extends ItemStackHandler {
@@ -11,7 +12,7 @@ public class GhostItemHandler extends ItemStackHandler {
     @Override
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
         if (!simulate) {
-            setStackInSlot(slot, stack.copyWithCount(1));
+            setStackInSlot(slot, ItemHandlerHelper.copyStackWithSize(stack, 1));
         }
         return stack;
     }

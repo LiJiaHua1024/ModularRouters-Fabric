@@ -24,7 +24,7 @@ public class PlayerOffhandInvWrapper implements IItemHandlerModifiable {
     @Override
     public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
         ItemStack existing = getStackInSlot(slot);
-        if (!existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, stack)) return stack;
+        if (!existing.isEmpty() && !ItemStack.isSameItemSameTags(existing, stack)) return stack;
         int space = Math.min(stack.getMaxStackSize(), 64) - existing.getCount();
         int inserted = Math.min(space, stack.getCount());
         if (inserted <= 0) return stack;

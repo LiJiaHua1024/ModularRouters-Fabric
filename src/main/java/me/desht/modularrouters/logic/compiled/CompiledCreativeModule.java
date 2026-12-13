@@ -2,6 +2,7 @@ package me.desht.modularrouters.logic.compiled;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import net.minecraft.world.item.ItemStack;
+import me.desht.modularrouters.porting.items.ItemHandlerHelper;
 
 import javax.annotation.Nonnull;
 import java.util.List;
@@ -23,7 +24,7 @@ public class CompiledCreativeModule extends CompiledModule {
             if (pos >= stacks.size()) {
                 pos = 0;
             }
-            ItemStack stack = stacks.get(pos).copyWithCount(getItemsPerTick(router));
+            ItemStack stack = ItemHandlerHelper.copyStackWithSize(stacks.get(pos), getItemsPerTick(router));
             pos++;
             ItemStack inserted = router.insertBuffer(stack);
             if (inserted.getCount() < stack.getCount()) {

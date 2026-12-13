@@ -1,17 +1,16 @@
 package me.desht.modularrouters.client.gui.module;
 
 import me.desht.modularrouters.client.gui.widgets.button.ItemStackButton;
-import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.gui.widgets.textfield.IntegerTextField;
+import me.desht.modularrouters.client.gui.widgets.textfield.TextFieldManager;
 import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.container.ModuleMenu;
-import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.logic.compiled.CompiledDetectorModule;
+import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -19,9 +18,7 @@ import net.minecraft.world.item.Items;
 import me.desht.modularrouters.porting.client.ExtendedButton;
 import org.apache.commons.lang3.Range;
 
-import static me.desht.modularrouters.util.MiscUtil.xlate;
-
-public class DetectorModuleScreen extends ModuleScreen {
+public class DetectorModuleScreen extends AbstractModuleScreen {
     private static final ItemStack redstoneStack = new ItemStack(Items.REDSTONE);
 
     private boolean isStrong;
@@ -37,18 +34,21 @@ public class DetectorModuleScreen extends ModuleScreen {
 
         CompiledDetectorModule cdm = new CompiledDetectorModule(null, moduleItemStack);
 
-        intField = new IntegerTextField(font, leftPos + 152, topPos + 19, 20, 12, Range.of(0, 15));
+        TextFieldManager manager = getOrCreateTextFieldManager();
+
+        intField = new IntegerTextField(manager, font, leftPos + 152, topPos + 19, 20, 12, Range.between(0, 15));
         intField.setValue(cdm.getSignalLevel());
         intField.setResponder((str) -> sendModuleSettingsDelayed(5));
         intField.setIncr(1, 4);
         intField.useGuiTextBackground();
-        addRenderableWidget(intField);
 
-        Component label = xlate("modularrouters.itemText.misc.strongSignal." + cdm.isStrongSignal());
+        manager.focus(0);
+
+        Component label = ClientUtil.xlate("modularrouters.itemText.misc.strongSignal." + cdm.isStrongSignal());
         isStrong = cdm.isStrongSignal();
         addRenderableWidget(new ExtendedButton(leftPos + 138, topPos + 33, 40, 20, label, button -> {
             isStrong = !isStrong;
-            button.setMessage(xlate("modularrouters.itemText.misc.strongSignal." + isStrong));
+            button.setMessage(ClientUtil.xlate("modularrouters.itemText.misc.strongSignal." + isStrong));
             DetectorModuleScreen.this.sendToServer();
         }));
 
@@ -66,22 +66,18 @@ public class DetectorModuleScreen extends ModuleScreen {
     }
 
     @Override
-    protected void buildComponentPatch(DataComponentPatch.Builder builder) {
-        super.buildComponentPatch(builder);
-        builder.set(ModDataComponents.DETECTOR_SETTINGS.get(), new CompiledDetectorModule.DetectorSettings(
-                    intField.getIntValue(),
-                    isStrong
-            )
-        );
+    protected CompoundTag buildMessageData() {
+        CompoundTag compound = super.buildMessageData();
+        compound.putByte(CompiledDetectorModule.NBT_SIGNAL_LEVEL, (byte) intField.getIntValue());
+        compound.putBoolean(CompiledDetectorModule.NBT_STRONG_SIGNAL, isStrong);
+        return compound;
     }
 
     private static class TooltipButton extends ItemStackButton {
         TooltipButton(int x, int y, int width, int height, ItemStack renderStack) {
             super(x, y, width, height, renderStack, true, p -> {});
-            ClientUtil.setMultilineTooltip(this,
-                    xlate("modularrouters.guiText.tooltip.detectorTooltip").withStyle(ChatFormatting.AQUA),
-                    xlate("modularrouters.guiText.tooltip.numberFieldTooltip")
-            );
+            MiscUtil.appendMultilineText(tooltip1, ChatFormatting.WHITE, "modularrouters.guiText.tooltip.detectorTooltip");
+            MiscUtil.appendMultilineText(tooltip1, ChatFormatting.WHITE, "modularrouters.guiText.tooltip.numberFieldTooltip");
         }
 
         @Override

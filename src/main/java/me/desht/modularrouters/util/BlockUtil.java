@@ -7,23 +7,78 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import me.desht.modularrouters.porting.items.IItemHandler;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 public class BlockUtil {
+    private static final Direction[] HORIZONTALS = new Direction[] {
+            Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
+    };
+
+    private static BlockState getPlaceableState(BlockPlaceContext ctx) {
+        try {
+            BlockState res = null;
+            Level world = ctx.getLevel();
+            BlockPos pos = ctx.getClickedPos();
+            Item item = ctx.getItemInHand().getItem();
+            if (item instanceof BlockItem) {
+                Block block = ((BlockItem) item).getBlock();
+                res = block.getStateForPlacement(ctx);
+            } else if (item == Items.COCOA_BEANS) {
+                // special handling for cocoa bean planting
+                res = getCocoaBeanState(ctx);
+            }
+            if (res != null && !res.canSurvive(world, pos)) {
+                res = null;
+            }
+            return res;
+        } catch (IllegalArgumentException e) {
+            // See https://github.com/desht/ModularRouters/issues/25
+            // Thanks Actually Additions for generating unplaceable random blocks, like double slabs :)
+            return null;
+        }
+    }
+
+    private static BlockState getCocoaBeanState(BlockPlaceContext ctx) {
+        if (ctx.getPlayer() == null) return null;
+        // try to find a jungle log in any horizontal direction
+        for (Direction f : HORIZONTALS) {
+            BlockState state = ctx.getLevel().getBlockState(ctx.getClickedPos().relative(f));
+            if (state.getBlock() == Blocks.JUNGLE_LOG) {
+                ctx.getPlayer().setYRot(getYawFromFacing(f));  // fake player must face the jungle log
+                return Blocks.COCOA.getStateForPlacement(ctx);
+            }
+        }
+        return null;
+    }
+
+    private static float getYawFromFacing(Direction facing) {
+        return switch (facing) {
+            case WEST -> 90f;
+            case NORTH -> 180f;
+            case EAST -> 270f;
+            default -> 0f; // including SOUTH
+        };
+    }
+
     /**
      * Try to place the given item as a block in the world.  This will fail if the block currently at the
      * placement position isn't replaceable, or world physics disallows the new block from being placed.
@@ -35,39 +90,46 @@ public class BlockUtil {
      * @return the new block state if successful, null otherwise
      */
     public static BlockState tryPlaceAsBlock(ModularRouterBlockEntity router, ItemStack toPlace, Level world, BlockPos pos, Direction facing) {
-        if (!(toPlace.getItem() instanceof BlockItem)) {
-            return null;
-        }
-
-        if (!world.isLoaded(pos)) {
-            return null;
-        }
         BlockState currentState = world.getBlockState(pos);
 
         FakePlayer fakePlayer = router.getFakePlayer();
         fakePlayer.setYRot(getYawFromFacing(facing));
         fakePlayer.setItemInHand(InteractionHand.MAIN_HAND, toPlace);
 
-        BlockHitResult hitResult = new BlockHitResult(Vec3.atCenterOf(pos), facing, pos, false);
-        UseOnContext useCtx = new UseOnContext(fakePlayer, InteractionHand.MAIN_HAND, hitResult);
-
-        if (!currentState.canBeReplaced(new BlockPlaceContext(useCtx))) {
+        float hitX = (float) (fakePlayer.getX() - pos.getX());
+        float hitY = (float) (fakePlayer.getY() - pos.getY());
+        float hitZ = (float) (fakePlayer.getZ() - pos.getZ());
+        BlockHitResult brtr = new BlockHitResult(new Vec3(hitX, hitY, hitZ), facing, pos, false);
+        BlockPlaceContext ctx = new BlockPlaceContext(new UseOnContext(fakePlayer, InteractionHand.MAIN_HAND, brtr));
+        if (!currentState.canBeReplaced(ctx)) {
             return null;
         }
 
-        try {
-            InteractionResult res = toPlace.useOn(useCtx);
-            return res.indicateItemUse() ? world.getBlockState(pos) : null;
-        } catch (Exception ignored) {
-            // just in case some modded item has flawed placement logic...
-            return null;
+        BlockState newState = getPlaceableState(ctx);
+        if (newState != null) {
+            fakePlayer.setItemInHand(InteractionHand.MAIN_HAND, toPlace);
+            if (world.setBlockAndUpdate(pos, newState)) {
+                fakePlayer.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                BlockItem.updateCustomBlockEntityTag(world, fakePlayer, pos, toPlace);
+                newState.getBlock().setPlacedBy(world, pos, newState, fakePlayer, toPlace);
+                return newState;
+            }
         }
+
+        return null;
     }
 
     public static boolean tryPlaceBlock(ModularRouterBlockEntity router, BlockState newState, Level world, BlockPos pos) {
-        if (!(world instanceof ServerLevel) || !world.isLoaded(pos) || !world.getBlockState(pos).canBeReplaced()) return false;
-
+        if (!(world instanceof ServerLevel) || !world.getBlockState(pos).canBeReplaced()) return false;
         return world.setBlockAndUpdate(pos, newState);
+    }
+
+    private static boolean isCorrectTierForDrops(Tier tier, BlockState state) {
+        int level = tier.getLevel();
+        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL) && level < 3) return false;
+        if (state.is(BlockTags.NEEDS_IRON_TOOL) && level < 2) return false;
+        if (state.is(BlockTags.NEEDS_STONE_TOOL) && level < 1) return false;
+        return true;
     }
 
     /**
@@ -75,59 +137,90 @@ public class BlockUtil {
      * block will not be broken. Liquid, air & unbreakable blocks (bedrock etc.) will never be broken.  Drops will be
      * available via the BreakResult object, organised by whether they passed the filter.
      *
-     * @param router    the router whose fake player will be doing the block breaking
      * @param world     the world
      * @param pos       the block position
      * @param filter    filter for the block's drops
-     * @param pickaxe   the pickaxe being used by the fake player to break block
-     * @return true if the block was broken, false otherwise
+     * @param pickaxe   the pickaxe to use to break block
+     * @return a drop result object
      */
-    public static boolean tryBreakBlock(ModularRouterBlockEntity router, Level world, BlockPos pos, Filter filter, ItemStack pickaxe, boolean matchByBlock) {
-        if (!(world instanceof ServerLevel serverWorld) || !world.isLoaded(pos)) return false;
+    public static BreakResult tryBreakBlock(ModularRouterBlockEntity router, Level world, BlockPos pos, Filter filter, ItemStack pickaxe, boolean matchByBlock) {
+        if (!(world instanceof ServerLevel serverWorld)) return BreakResult.NOT_BROKEN;
 
         BlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
 
         if (state.isAir() || state.getDestroySpeed(world, pos) < 0 || block instanceof LiquidBlock
                 || matchByBlock && !filter.test(new ItemStack(block))) {
-            return false;
+            return BreakResult.NOT_BROKEN;
         }
 
         FakePlayer fakePlayer = router.getFakePlayer();
         fakePlayer.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
         Tier tier = pickaxe.getItem() instanceof TieredItem t ? t.getTier() : Tiers.STONE;
-        if (ConfigHolder.common.module.breakerHarvestLevelLimit.get() && state.is(tier.getIncorrectBlocksForDrops())) {
-            return false;
+        if (ConfigHolder.common.module.breakerHarvestLevelLimit.get() && !isCorrectTierForDrops(tier, state)) {
+            return BreakResult.NOT_BROKEN;
         }
 
         List<ItemStack> allDrops = Block.getDrops(world.getBlockState(pos), serverWorld, pos, world.getBlockEntity(pos), fakePlayer, pickaxe);
         Map<Boolean, List<ItemStack>> groups = allDrops.stream().collect(Collectors.partitioningBy(matchByBlock ? s -> true : filter));
 
-        if (!matchByBlock && allDrops.isEmpty() && !filter.isEmpty() && filter.isWhiteList()) {
-            return false;
+        if (!matchByBlock && allDrops.isEmpty() && !filter.isEmpty() && !filter.isBlacklist()) {
+            return BreakResult.NOT_BROKEN;
         }
 
         if (allDrops.isEmpty() || !groups.get(true).isEmpty()) {
-            RouterDropCapture.start((me.desht.modularrouters.util.fake_player.RouterFakePlayer) fakePlayer);
-            try {
-                return fakePlayer.gameMode.destroyBlock(pos);
-            } finally {
-                RouterDropCapture.stop();
+            if (PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(world, fakePlayer, pos, state, world.getBlockEntity(pos))) {
+                world.removeBlock(pos, false);
+                if (ConfigHolder.common.router.blockBreakXPDrops.get()) {
+                    state.spawnAfterBreak(serverWorld, pos, pickaxe, true);
+                }
+                return new BreakResult(true, groups);
             }
         }
-        return false;
+        return BreakResult.NOT_BROKEN;
     }
 
     public static String getBlockName(Level w, BlockPos pos) {
-        return w == null || !w.isLoaded(pos) ? "" : w.getBlockState(pos).getBlock().getDescriptionId();
+        return w == null ? "" : w.getBlockState(pos).getBlock().getDescriptionId();
     }
 
-    private static float getYawFromFacing(Direction facing) {
-        return switch (facing) {
-            case WEST -> 90f;
-            case NORTH -> 180f;
-            case EAST -> 270f;
-            default -> 0f; // including SOUTH
-        };
+    public static class BreakResult {
+        static final BreakResult NOT_BROKEN = new BreakResult(false, Collections.emptyMap());
+
+        private final boolean blockBroken;
+        private final Map<Boolean,List<ItemStack>> drops;
+
+        BreakResult(boolean blockBroken, Map<Boolean, List<ItemStack>> drops) {
+            this.blockBroken = blockBroken;
+            this.drops = drops;
+        }
+
+        public boolean isBlockBroken() {
+            return blockBroken;
+        }
+
+        List<ItemStack> getFilteredDrops(boolean passed) {
+            return drops.getOrDefault(passed, Collections.emptyList());
+        }
+
+        /**
+         * Process dropped items.  Items which matched the filter are inserted into the given item handler if possible.
+         * Items which didn't match the filter, or which matched but could not be inserted, are dropped on the ground.
+         *
+         * @param world the world
+         * @param pos the position to drop any items at
+         * @param handler item handler to insert into
+         */
+        public void processDrops(Level world, BlockPos pos, IItemHandler handler) {
+            for (ItemStack drop : getFilteredDrops(true)) {
+                ItemStack excess = handler.insertItem(0, drop, false);
+                if (!excess.isEmpty()) {
+                    InventoryUtils.dropItems(world, Vec3.atCenterOf(pos), excess);
+                }
+            }
+            for (ItemStack drop : getFilteredDrops(false)) {
+                InventoryUtils.dropItems(world, Vec3.atCenterOf(pos), drop);
+            }
+        }
     }
 }

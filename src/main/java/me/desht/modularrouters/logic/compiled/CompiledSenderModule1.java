@@ -13,9 +13,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import me.desht.modularrouters.porting.capabilities.Capabilities;
+import me.desht.modularrouters.porting.capabilities.ForgeCapabilities;
 import me.desht.modularrouters.porting.items.IItemHandler;
+import me.desht.modularrouters.porting.items.ItemHandlerHelper;
 
 import javax.annotation.Nonnull;
 
@@ -33,7 +35,7 @@ public class CompiledSenderModule1 extends CompiledModule {
             if (positionedItemHandler.isValid()) {
                 int nToSend = getItemsPerTick(router);
                 if (getRegulationAmount() > 0) {
-                    int existing = InventoryUtils.countItems(bufferStack, positionedItemHandler.handler, getRegulationAmount(), !getFilter().getFlags().matchDamage());
+                    int existing = InventoryUtils.countItems(bufferStack, positionedItemHandler.handler, getRegulationAmount(), !getFilter().getFlags().isIgnoreDamage());
                     nToSend = Math.min(nToSend, getRegulationAmount() - existing);
                     if (nToSend <= 0) {
                         return false;
@@ -42,7 +44,7 @@ public class CompiledSenderModule1 extends CompiledModule {
                 int sent = InventoryUtils.transferItems(buffer, positionedItemHandler.handler, 0, nToSend);
                 if (sent > 0) {
                     if (ConfigHolder.common.module.senderParticles.get()) {
-                        playParticles(router, positionedItemHandler.pos, bufferStack.copyWithCount(sent));
+                        playParticles(router, positionedItemHandler.pos, ItemHandlerHelper.copyStackWithSize(bufferStack, sent));
                     }
                     return true;
                 } else {
@@ -55,7 +57,7 @@ public class CompiledSenderModule1 extends CompiledModule {
 
     void playParticles(ModularRouterBlockEntity router, BlockPos targetPos, ItemStack stack) {
         if (router.getUpgradeCount(ModItems.MUFFLER_UPGRADE.get()) < 2) {
-            router.addItemBeam(new BeamData.Builder(router, targetPos, getBeamColor()).withItemStack(stack).build());
+            router.addItemBeam(new BeamData(router.getTickRate(), targetPos, stack, getBeamColor()));
         }
     }
 
@@ -63,7 +65,7 @@ public class CompiledSenderModule1 extends CompiledModule {
         return 0xFFC000;
     }
 
-    protected PositionedItemHandler findTargetInventory(ModularRouterBlockEntity router) {
+    PositionedItemHandler findTargetInventory(ModularRouterBlockEntity router) {
         ModuleTarget target = getEffectiveTarget(router);
         if (target != null) {
             return target.getItemHandler().map(h -> new PositionedItemHandler(target.gPos.pos(), h)).orElse(PositionedItemHandler.INVALID);
@@ -73,30 +75,29 @@ public class CompiledSenderModule1 extends CompiledModule {
 
     @Override
     public ModuleTarget getEffectiveTarget(ModularRouterBlockEntity router) {
-        if (getAbsoluteFacing() != null) {
-            BlockPos.MutableBlockPos pos = getTarget().gPos.pos().mutable();
-            Direction face = getTarget().face;
-            Level level = router.nonNullLevel();
-            for (int i = 1; i <= getRange(); i++) {
-                if (Capabilities.findBlock(level, Capabilities.ItemHandler.BLOCK, pos, getTarget().face) != null) {
-                    GlobalPos gPos = MiscUtil.makeGlobalPos(level, pos.immutable());
-                    return new ModuleTarget(gPos, face, BlockUtil.getBlockName(level, pos));
-                } else if (!isPassable(level, pos, face)) {
-                    return null;
-                }
-                pos.move(getAbsoluteFacing());
+        BlockPos p0 = getTarget().gPos.pos();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(p0.getX(), p0.getY(), p0.getZ());
+        Direction face = getTarget().face;
+        Level level = router.nonNullLevel();
+        for (int i = 1; i <= getRange(); i++) {
+            BlockEntity te = level.getBlockEntity(pos);
+            if (te != null && me.desht.modularrouters.porting.capabilities.Capabilities.ItemHandler.BLOCK.find(level, pos, getTarget().face) != null) {
+                GlobalPos gPos = MiscUtil.makeGlobalPos(level, pos.immutable());
+                return new ModuleTarget(gPos, face, BlockUtil.getBlockName(level, pos));
+            } else if (!isPassable(level, pos, face)) {
+                return null;
             }
+            pos.move(getFacing());
         }
         return null;
     }
 
     private boolean isPassable(Level w, BlockPos pos, Direction face) {
-        if (!w.isLoaded(pos)) return false;
         BlockState state = w.getBlockState(pos);
         return !MiscUtil.blockHasSolidSide(state, w, pos, face.getOpposite()) || !state.isSolidRender(w, pos);
     }
 
-    public record PositionedItemHandler(BlockPos pos, IItemHandler handler) {
+    record PositionedItemHandler(BlockPos pos, IItemHandler handler) {
         static final PositionedItemHandler INVALID = new PositionedItemHandler(null, null);
 
         boolean isValid() {

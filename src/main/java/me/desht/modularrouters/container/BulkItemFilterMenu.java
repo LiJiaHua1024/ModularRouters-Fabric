@@ -1,10 +1,10 @@
 package me.desht.modularrouters.container;
 
-import me.desht.modularrouters.block.tile.ModularRouterBlockEntity.RecompileFlag;
+import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.container.handler.BaseModuleHandler.BulkFilterHandler;
 import me.desht.modularrouters.core.ModMenuTypes;
 import me.desht.modularrouters.item.smartfilter.BulkItemFilter;
-import me.desht.modularrouters.logic.settings.ModuleFlags;
+import me.desht.modularrouters.logic.filter.Filter;
 import me.desht.modularrouters.util.MFLocator;
 import me.desht.modularrouters.util.SetofItemStack;
 import net.minecraft.network.FriendlyByteBuf;
@@ -14,6 +14,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import me.desht.modularrouters.porting.items.IItemHandler;
+import me.desht.modularrouters.porting.items.ItemHandlerHelper;
 
 import static me.desht.modularrouters.container.Layout.SLOT_X_SPACING;
 import static me.desht.modularrouters.container.Layout.SLOT_Y_SPACING;
@@ -32,13 +33,13 @@ public class BulkItemFilterMenu extends AbstractSmartFilterMenu {
     private final BulkFilterHandler handler;
 
     public BulkItemFilterMenu(int windowId, Inventory invPlayer, FriendlyByteBuf extraData) {
-        this(windowId, invPlayer, MFLocator.fromNetwork(extraData));
+        this(windowId, invPlayer, MFLocator.fromBuffer(extraData));
     }
 
     public BulkItemFilterMenu(int windowId, Inventory invPlayer, MFLocator loc) {
         super(ModMenuTypes.BULK_FILTER_MENU.get(), windowId, invPlayer, loc);
 
-        this.handler = new BulkFilterHandler(filterStack, router, loc.getModuleStack(invPlayer.player), loc.filterSlot(), !invPlayer.player.level().isClientSide);
+        this.handler = new BulkFilterHandler(filterStack, router);
         this.currentSlot = invPlayer.selected + HOTBAR_START;
 
         // slots for the (ghost) filter items
@@ -60,20 +61,19 @@ public class BulkItemFilterMenu extends AbstractSmartFilterMenu {
     }
 
     public void clearSlots() {
-        handler.runBatchOperation(() -> {
-            for (int i = 0; i < handler.getSlots(); i++) {
-                handler.setStackInSlot(i, ItemStack.EMPTY);
-            }
-        });
+        for (int i = 0; i < handler.getSlots(); i++) {
+            handler.setStackInSlot(i, ItemStack.EMPTY);
+        }
+        handler.save();
 
-        if (getRouter() != null && !getRouter().nonNullLevel().isClientSide) {
-            getRouter().recompileNeeded(RecompileFlag.MODULES);
+        if (getRouter() != null && !getRouter().getLevel().isClientSide) {
+            getRouter().recompileNeeded(ModularRouterBlockEntity.COMPILE_MODULES);
         }
     }
 
-    public void mergeInventory(IItemHandler srcInv, ModuleFlags flags, boolean clearFirst) {
+    public int mergeInventory(IItemHandler srcInv, Filter.Flags flags, boolean clearFirst) {
         if (srcInv == null) {
-            return;
+            return 0;
         }
         SetofItemStack stacks = clearFirst ? new SetofItemStack(flags) : SetofItemStack.fromItemHandler(handler, flags);
         int origSize = stacks.size();
@@ -81,32 +81,35 @@ public class BulkItemFilterMenu extends AbstractSmartFilterMenu {
         for (int i = 0; i < srcInv.getSlots() && stacks.size() < handler.getSlots(); i++) {
             ItemStack stack = srcInv.getStackInSlot(i);
             if (!stack.isEmpty()) {
-                stacks.add(stack.copyWithCount(1));
+                stacks.add(ItemHandlerHelper.copyStackWithSize(stack, 1));
             }
         }
 
-        handler.runBatchOperation(() -> {
-            int slot = 0;
-            for (ItemStack stack : stacks.sorted()) {
-                handler.setStackInSlot(slot++, stack);
-            }
-            while (slot < handler.getSlots()) {
-                handler.setStackInSlot(slot++, ItemStack.EMPTY);
-            }
-        });
-
-        if (getRouter() != null && !getRouter().nonNullLevel().isClientSide) {
-            getRouter().recompileNeeded(RecompileFlag.MODULES);
+        int slot = 0;
+        for (ItemStack stack : stacks.sortedList()) {
+            handler.setStackInSlot(slot++, stack);
         }
+        while (slot < handler.getSlots()) {
+            handler.setStackInSlot(slot++, ItemStack.EMPTY);
+        }
+        handler.save();
+
+        if (getRouter() != null && !getRouter().getLevel().isClientSide) {
+            getRouter().recompileNeeded(ModularRouterBlockEntity.COMPILE_MODULES);
+        }
+
+        return stacks.size() - origSize;
     }
 
     @Override
     public ItemStack quickMoveStack(Player playerIn, int index) {
+        ItemStack stack;
         Slot srcSlot = slots.get(index);
 
         if (srcSlot != null && srcSlot.hasItem()) {
             ItemStack stackInSlot = srcSlot.getItem();
-            ItemStack stack = stackInSlot.copyWithCount(1);
+            stack = stackInSlot.copy();
+            stack.setCount(1);
 
             if (index < handler.getSlots()) {
                 // shift-clicking in a filter slot: clear it from the filter
@@ -132,17 +135,25 @@ public class BulkItemFilterMenu extends AbstractSmartFilterMenu {
 
     @Override
     public void clicked(int slot, int dragType, ClickType clickTypeIn, Player player) {
-        if (clickTypeIn == ClickType.PICKUP || clickTypeIn == ClickType.QUICK_CRAFT) { // normal left-click (or with a bit of dragging)
+        if (clickTypeIn == ClickType.PICKUP) {// normal left-click
             if (router == null && slot == currentSlot) {
                 // no messing with the module that triggered this container's creation
                 return;
             }
             if (slot < handler.getSlots() && slot >= 0) {
-                slots.get(slot).set(getCarried().isEmpty() ? ItemStack.EMPTY : getCarried().copyWithCount(1));
+                Slot s = slots.get(slot);
+                ItemStack stackOnCursor = getCarried();
+                if (!stackOnCursor.isEmpty()) {
+                    ItemStack stack1 = stackOnCursor.copy();
+                    stack1.setCount(1);
+                    s.set(stack1);
+                } else {
+                    s.set(ItemStack.EMPTY);
+                }
                 return;
             }
         }
-        if (slot < handler.getSlots() && slot >= 0 && clickTypeIn != ClickType.QUICK_MOVE) {
+        if (slot < handler.getSlots() && slot >= 0) {
             // allow nothing else!
             return;
         }

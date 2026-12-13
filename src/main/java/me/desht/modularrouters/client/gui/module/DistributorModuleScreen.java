@@ -1,31 +1,29 @@
 package me.desht.modularrouters.client.gui.module;
 
-import me.desht.modularrouters.client.gui.ISendToServer;
-import me.desht.modularrouters.util.MiscUtil;
+import com.google.common.collect.Lists;
 import me.desht.modularrouters.client.gui.widgets.button.ItemStackButton;
 import me.desht.modularrouters.client.gui.widgets.button.TexturedCyclerButton;
 import me.desht.modularrouters.client.gui.widgets.button.TexturedToggleButton;
+import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.client.util.XYPoint;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.core.ModBlocks;
-import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.logic.compiled.CompiledDistributorModule;
 import me.desht.modularrouters.logic.compiled.CompiledDistributorModule.DistributionStrategy;
-import me.desht.modularrouters.logic.settings.TransferDirection;
+import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
-import static me.desht.modularrouters.util.MiscUtil.xlate;
+import java.util.Collections;
+import java.util.List;
 
-public class DistributorModuleScreen extends ModuleScreen {
+public class DistributorModuleScreen extends AbstractModuleScreen {
     private static final ItemStack ROUTER_STACK = new ItemStack(ModBlocks.MODULAR_ROUTER.get());
 
     private StrategyButton sb;
@@ -41,24 +39,22 @@ public class DistributorModuleScreen extends ModuleScreen {
 
         CompiledDistributorModule cdm = new CompiledDistributorModule(null, moduleItemStack);
 
-        addRenderableWidget(new TooltipButton(leftPos + 127, topPos + 23, ModItems.DISTRIBUTOR_MODULE.toStack()));
-        addRenderableWidget(sb = new StrategyButton(leftPos + 147, topPos + 23, 16, 16, cdm.getDistributionStrategy(), this));
-        addRenderableWidget(db = new DirectionButton(leftPos + 147, topPos + 43, cdm.isPulling(), this));
+        addRenderableWidget(new TooltipButton(leftPos + 127, topPos + 23));
+        addRenderableWidget(sb = new StrategyButton(leftPos + 147, topPos + 23, 16, 16, cdm.getDistributionStrategy()));
+        addRenderableWidget(db = new DirectionButton(leftPos + 147, topPos + 43, cdm.isPulling()));
 
         getMouseOverHelp().addHelpRegion(leftPos + 125, topPos + 21, leftPos + 165, topPos + 41,
-                xlate("modularrouters.guiText.popup.distributor.strategy").withStyle(ChatFormatting.YELLOW));
+                "modularrouters.guiText.popup.distributor.strategy");
         getMouseOverHelp().addHelpRegion(leftPos + 125, topPos + 41, leftPos + 165, topPos + 61,
-                xlate("modularrouters.guiText.popup.distributor.direction").withStyle(ChatFormatting.YELLOW));
+                "modularrouters.guiText.popup.distributor.direction");
     }
 
     @Override
-    protected void buildComponentPatch(DataComponentPatch.Builder builder) {
-        super.buildComponentPatch(builder);
-        builder.set(ModDataComponents.DISTRIBUTOR_SETTINGS.get(), new CompiledDistributorModule.DistributorSettings(
-                        sb.getState(),
-                        db.isToggled() ? TransferDirection.TO_ROUTER : TransferDirection.FROM_ROUTER
-                )
-        );
+    protected CompoundTag buildMessageData() {
+        CompoundTag tag = super.buildMessageData();
+        tag.putInt(CompiledDistributorModule.NBT_STRATEGY, sb.getState().ordinal());
+        tag.putBoolean(CompiledDistributorModule.NBT_PULLING, db.isToggled());
+        return tag;
     }
 
     @Override
@@ -68,25 +64,36 @@ public class DistributorModuleScreen extends ModuleScreen {
         graphics.renderItem(ROUTER_STACK, leftPos + 127, topPos + 43);
     }
 
-    static class StrategyButton extends TexturedCyclerButton<DistributionStrategy> {
-        StrategyButton(int x, int y, int width, int height, DistributionStrategy initialVal, ISendToServer sendToServer) {
-            super(x, y, width, height, initialVal, sendToServer);
+    private class StrategyButton extends TexturedCyclerButton<DistributionStrategy> {
+        private final List<List<Component>> tooltips = Lists.newArrayList();
+
+        StrategyButton(int x, int y, int width, int height, DistributionStrategy initialVal) {
+            super(x, y, width, height, initialVal, DistributorModuleScreen.this);
+            for (DistributionStrategy strategy : DistributionStrategy.values()) {
+                tooltips.add(Collections.singletonList(ClientUtil.xlate(strategy.getTranslationKey())));
+            }
         }
 
         @Override
         protected XYPoint getTextureXY() {
             return new XYPoint(160 + getState().ordinal() * 16, 32);
         }
+
+        @Override
+        public List<Component> getTooltipLines() {
+            return tooltips.get(getState().ordinal());
+        }
     }
 
-    static class DirectionButton extends TexturedToggleButton {
+    private class DirectionButton extends TexturedToggleButton {
         private static final XYPoint TEXTURE_XY = new XYPoint(176, 16);
         private static final XYPoint TEXTURE_XY_TOGGLED = new XYPoint(160, 16);
 
-        public DirectionButton(int x, int y, boolean initialVal, ISendToServer sender) {
-            super(x, y, 16, 16, initialVal, sender);
+        public DirectionButton(int x, int y, boolean initialVal) {
+            super(x, y, 16, 16, initialVal, DistributorModuleScreen.this);
 
-            setTooltips(xlate("modularrouters.itemText.transfer_direction.from_router"),xlate("modularrouters.itemText.transfer_direction.to_router"));
+            MiscUtil.appendMultilineText(tooltip1, ChatFormatting.WHITE, "modularrouters.itemText.fluid.direction.OUT");
+            MiscUtil.appendMultilineText(tooltip2, ChatFormatting.WHITE, "modularrouters.itemText.fluid.direction.IN");
         }
 
         @Override
@@ -95,12 +102,12 @@ public class DistributorModuleScreen extends ModuleScreen {
         }
     }
 
-    static class TooltipButton extends ItemStackButton {
+    private static class TooltipButton extends ItemStackButton {
         private static final XYPoint TEXTURE_XY = new XYPoint(176, 16);
 
-        TooltipButton(int x, int y, ItemStack stack) {
-            super(x, y, 16, 16, stack, true, p -> {});
-            setTooltip(Tooltip.create(xlate("modularrouters.guiText.tooltip.distributor.strategy")));
+        TooltipButton(int x, int y) {
+            super(x, y, 16, 16, new ItemStack(ModItems.DISTRIBUTOR_MODULE.get()), true, p -> {});
+            tooltip1.add(ClientUtil.xlate("modularrouters.guiText.tooltip.distributor.strategy"));
         }
 
         @Override

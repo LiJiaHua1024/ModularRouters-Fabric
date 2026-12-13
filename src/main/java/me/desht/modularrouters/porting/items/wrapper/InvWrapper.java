@@ -27,7 +27,7 @@ public class InvWrapper implements IItemHandlerModifiable {
         ItemStack existing = inv.getItem(slot);
         int limit = Math.min(inv.getMaxStackSize(), stack.getMaxStackSize());
         if (!existing.isEmpty()) {
-            if (!ItemStack.isSameItemSameComponents(stack, existing)) return stack;
+            if (!ItemStack.isSameItemSameTags(stack, existing)) return stack;
             limit -= existing.getCount();
         }
         if (limit <= 0 || !inv.canPlaceItem(slot, stack)) return stack;

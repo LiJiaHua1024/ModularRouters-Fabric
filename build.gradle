@@ -12,6 +12,7 @@ base {
 }
 
 repositories {
+    maven { url = 'https://maven.aliyun.com/repository/public' }
     mavenCentral()
     maven {
         url = 'https://maven.fabricmc.net/'
@@ -49,6 +50,7 @@ sourceSets {
             exclude 'me/desht/modularrouters/integration/top/**'
             exclude 'me/desht/modularrouters/integration/ffs/**'
             exclude 'me/desht/modularrouters/integration/jei/**'
+            exclude 'me/desht/modularrouters/integration/waila/**'
         }
     }
     gametest {
@@ -163,6 +165,7 @@ sourceSets.test.java.srcDirs = []
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
+    compileOnly 'com.google.errorprone:error_prone_annotations:2.18.0'
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
@@ -171,7 +174,6 @@ dependencies {
 
     compileOnly "com.google.code.findbugs:jsr305:3.0.2"
     modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-    modCompileOnly "maven.modrinth:jade:15.11.1+fabric"
 }
 
 processResources {
@@ -196,11 +198,11 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 21
+    options.release = 17
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
     withSourcesJar()
 }
 

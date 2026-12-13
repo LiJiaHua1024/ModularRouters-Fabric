@@ -1,9 +1,10 @@
 package me.desht.modularrouters.client.render.area;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import me.desht.modularrouters.client.render.ModRenderTypes;
-import me.desht.modularrouters.logic.IPositionProvider;
+import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.logic.ModuleTarget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -12,9 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import org.joml.Matrix4f;
 
 import java.util.BitSet;
@@ -29,41 +28,28 @@ public class ModuleTargetRenderer {
     private static ItemStack lastStack = ItemStack.EMPTY;
     private static CompiledPosition compiledPos = null;
 
-    public static void init() {
-        ClientTickEvents.START_CLIENT_TICK.register(client -> clientTick());
-        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
-            lastStack = ItemStack.EMPTY;
-            compiledPos = null;
-        });
-        WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
-            if (compiledPos != null && context.matrixStack() != null && context.consumers() instanceof MultiBufferSource.BufferSource buffer) {
-                PoseStack matrixStack = context.matrixStack();
-                matrixStack.pushPose();
-                Vec3 projectedView = context.camera().getPosition();
-                matrixStack.translate(-projectedView.x, -projectedView.y, -projectedView.z);
-                render(buffer, matrixStack, compiledPos);
-                matrixStack.popPose();
+    public static void onClientTick(Minecraft client) {
+        if (client.player != null) {
+            ItemStack curItem = client.player.getMainHandItem();
+            if (!ItemStack.matches(curItem, lastStack)) {
+                lastStack = curItem.copy();
+                compiledPos = curItem.getItem() instanceof IPositionProvider pp ? new CompiledPosition(curItem, pp) : null;
             }
-        });
+        }
     }
 
-    private static void clientTick() {
-        if (Minecraft.getInstance().player == null || Minecraft.getInstance().level == null) {
-            lastStack = ItemStack.EMPTY;
-            compiledPos = null;
-            return;
-        }
-        if (Minecraft.getInstance().player != null) {
-            ItemStack curItem = Minecraft.getInstance().player.getMainHandItem();
-            if (curItem.getItem() instanceof IPositionProvider posProvider) {
-                if (!ItemStack.matches(curItem, lastStack)) {
-                    lastStack = curItem.copy();
-                    compiledPos = new CompiledPosition(curItem, posProvider);
-                }
-            } else {
-                lastStack = ItemStack.EMPTY;
-                compiledPos = null;
-            }
+    public static void onWorldRender(WorldRenderContext context) {
+        if (compiledPos != null) {
+            MultiBufferSource.BufferSource buffer = Minecraft.getInstance().renderBuffers().bufferSource();
+            PoseStack matrixStack = context.matrixStack();
+
+            matrixStack.pushPose();
+
+            Vec3 projectedView = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            matrixStack.translate(-projectedView.x, -projectedView.y, -projectedView.z);
+            render(buffer, matrixStack, compiledPos);
+
+            matrixStack.popPose();
         }
     }
 
@@ -81,46 +67,48 @@ public class ModuleTargetRenderer {
             VertexConsumer faceBuilder = buffer.getBuffer(ModRenderTypes.BLOCK_HILIGHT_FACE);
 
             alpha = getFaceAlpha(faceAndColour, Direction.NORTH);
-            faceBuilder.addVertex(posMat,0, 0, 0).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, 0, BOX_SIZE, 0).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, BOX_SIZE, BOX_SIZE, 0).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, BOX_SIZE, 0, 0).setColor(r, g, b, alpha);
+            faceBuilder.vertex(posMat,0, 0, 0).color(r, g, b, alpha).normal(0, 0, -1).endVertex();
+            faceBuilder.vertex(posMat, 0, BOX_SIZE, 0).color(r, g, b, alpha).normal(0, 0, -1).endVertex();
+            faceBuilder.vertex(posMat, BOX_SIZE, BOX_SIZE, 0).color(r, g, b, alpha).normal(0, 0, -1).endVertex();
+            faceBuilder.vertex(posMat, BOX_SIZE, 0, 0).color(r, g, b, alpha).normal(0, 0, -1).endVertex();
 
             alpha = getFaceAlpha(faceAndColour, Direction.SOUTH);
-            faceBuilder.addVertex(posMat, BOX_SIZE, 0, BOX_SIZE).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, BOX_SIZE, BOX_SIZE, BOX_SIZE).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, 0, BOX_SIZE, BOX_SIZE).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, 0, 0, BOX_SIZE).setColor(r, g, b, alpha);
+            faceBuilder.vertex(posMat, BOX_SIZE, 0, BOX_SIZE).color(r, g, b, alpha).normal(0, 0, 1).endVertex();
+            faceBuilder.vertex(posMat, BOX_SIZE, BOX_SIZE, BOX_SIZE).color(r, g, b, alpha).normal(0, 0, 1).endVertex();
+            faceBuilder.vertex(posMat, 0, BOX_SIZE, BOX_SIZE).color(r, g, b, alpha).normal(0, 0, 1).endVertex();
+            faceBuilder.vertex(posMat, 0, 0, BOX_SIZE).color(r, g, b, alpha).normal(0, 0, 1).endVertex();
 
             alpha = getFaceAlpha(faceAndColour, Direction.WEST);
-            faceBuilder.addVertex(posMat, 0, 0, 0).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, 0, 0, BOX_SIZE).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, 0, BOX_SIZE, BOX_SIZE).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, 0, BOX_SIZE, 0).setColor(r, g, b, alpha);
+            faceBuilder.vertex(posMat, 0, 0, 0).color(r, g, b, alpha).normal(-1, 0, 0).endVertex();
+            faceBuilder.vertex(posMat, 0, 0, BOX_SIZE).color(r, g, b, alpha).normal(-1, 0, 0).endVertex();
+            faceBuilder.vertex(posMat, 0, BOX_SIZE, BOX_SIZE).color(r, g, b, alpha).normal(-1, 0, 0).endVertex();
+            faceBuilder.vertex(posMat, 0, BOX_SIZE, 0).color(r, g, b, alpha).normal(-1, 0, 0).endVertex();
 
             alpha = getFaceAlpha(faceAndColour, Direction.EAST);
-            faceBuilder.addVertex(posMat, BOX_SIZE, BOX_SIZE, 0).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, BOX_SIZE, BOX_SIZE, BOX_SIZE).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, BOX_SIZE, 0, BOX_SIZE).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, BOX_SIZE, 0, 0).setColor(r, g, b, alpha);
+            faceBuilder.vertex(posMat, BOX_SIZE, BOX_SIZE, 0).color(r, g, b, alpha).normal(1, 0, 0).endVertex();
+            faceBuilder.vertex(posMat, BOX_SIZE, BOX_SIZE, BOX_SIZE).color(r, g, b, alpha).normal(1, 0, 0).endVertex();
+            faceBuilder.vertex(posMat, BOX_SIZE, 0, BOX_SIZE).color(r, g, b, alpha).normal(1, 0, 0).endVertex();
+            faceBuilder.vertex(posMat, BOX_SIZE, 0, 0).color(r, g, b, alpha).normal(1, 0, 0).endVertex();
 
             alpha = getFaceAlpha(faceAndColour, Direction.DOWN);
-            faceBuilder.addVertex(posMat, 0, 0, 0).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, BOX_SIZE, 0, 0).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, BOX_SIZE, 0, BOX_SIZE).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, 0, 0, BOX_SIZE).setColor(r, g, b, alpha);
+            faceBuilder.vertex(posMat, 0, 0, 0).color(r, g, b, alpha).normal(0, -1, 0).endVertex();
+            faceBuilder.vertex(posMat, BOX_SIZE, 0, 0).color(r, g, b, alpha).normal(0, -1, 0).endVertex();
+            faceBuilder.vertex(posMat, BOX_SIZE, 0, BOX_SIZE).color(r, g, b, alpha).normal(0, -1, 0).endVertex();
+            faceBuilder.vertex(posMat, 0, 0, BOX_SIZE).color(r, g, b, alpha).normal(0, -1, 0).endVertex();
 
             alpha = getFaceAlpha(faceAndColour, Direction.UP);
-            faceBuilder.addVertex(posMat, 0, BOX_SIZE, BOX_SIZE).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, BOX_SIZE, BOX_SIZE, BOX_SIZE).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, BOX_SIZE, BOX_SIZE, 0).setColor(r, g, b, alpha);
-            faceBuilder.addVertex(posMat, 0, BOX_SIZE, 0).setColor(r, g, b, alpha);
+            faceBuilder.vertex(posMat, 0, BOX_SIZE, BOX_SIZE).color(r, g, b, alpha).normal(0, 1, 0).endVertex();
+            faceBuilder.vertex(posMat, BOX_SIZE, BOX_SIZE, BOX_SIZE).color(r, g, b, alpha).normal(0, 1, 0).endVertex();
+            faceBuilder.vertex(posMat, BOX_SIZE, BOX_SIZE, 0).color(r, g, b, alpha).normal(0, 1, 0).endVertex();
+            faceBuilder.vertex(posMat, 0, BOX_SIZE, 0).color(r, g, b, alpha).normal(0, 1, 0).endVertex();
 
+            RenderSystem.disableDepthTest();
             buffer.endBatch(ModRenderTypes.BLOCK_HILIGHT_FACE);
 
             VertexConsumer lineBuilder = buffer.getBuffer(ModRenderTypes.BLOCK_HILIGHT_LINE);
             LevelRenderer.renderLineBox(matrixStack, lineBuilder, 0, 0, 0, BOX_SIZE, BOX_SIZE, BOX_SIZE, 0.25f, 0.25f, 0.25f, 0.3125f);
 
+            RenderSystem.disableDepthTest();
             buffer.endBatch(ModRenderTypes.BLOCK_HILIGHT_LINE);
 
             matrixStack.popPose();

@@ -1,60 +1,50 @@
 package me.desht.modularrouters.item.module;
 
 import me.desht.modularrouters.ModularRouters;
-import me.desht.modularrouters.util.MiscUtil;
-import me.desht.modularrouters.util.TintColor;
+import me.desht.modularrouters.client.util.ClientUtil;
+import me.desht.modularrouters.client.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.container.ModuleMenu;
-import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.core.ModMenuTypes;
 import me.desht.modularrouters.item.IPlayerOwned;
 import me.desht.modularrouters.logic.compiled.CompiledPlayerModule;
-import me.desht.modularrouters.logic.compiled.CompiledPlayerModule.PlayerSettings;
+import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.item.context.UseOnContext;
 
 import java.util.List;
 
-import static me.desht.modularrouters.util.MiscUtil.colorText;
-import static me.desht.modularrouters.util.MiscUtil.xlate;
-
 public class PlayerModule extends ModuleItem implements IPlayerOwned {
+
     private static final TintColor TINT_COLOR = new TintColor(255, 208, 144);
 
     public PlayerModule() {
-        super(ModItems.moduleProps()
-                        .component(ModDataComponents.PLAYER_SETTINGS.get(), PlayerSettings.DEFAULT),
-                CompiledPlayerModule::new);
+        super(ModItems.defaultProps(), CompiledPlayerModule::new);
     }
 
     @Override
-    public void addSettingsInformation(ItemStack stack, List<Component> list) {
-        super.addSettingsInformation(stack, list);
+    public void addSettingsInformation(ItemStack itemstack, List<Component> list) {
+        super.addSettingsInformation(itemstack, list);
 
-        PlayerSettings settings = stack.getOrDefault(ModDataComponents.PLAYER_SETTINGS.get(), PlayerSettings.DEFAULT);
-        ResolvableProfile profile = stack.get(ModDataComponents.OWNER.get());
+        CompiledPlayerModule cpm = new CompiledPlayerModule(null, itemstack);
+        String owner = cpm.getPlayerName() == null ? "-" : cpm.getPlayerName();
+        list.add(MiscUtil.settingsStr(ChatFormatting.YELLOW.toString(),
+                ClientUtil.xlate("modularrouters.itemText.security.owner", owner)));
 
-        String owner = profile == null ? "-" : profile.gameProfile().getName();
-        list.add(xlate("modularrouters.itemText.security.owner", colorText(owner, ChatFormatting.AQUA)).withStyle(ChatFormatting.YELLOW));
-
-        Component c = xlate("modularrouters.itemText.misc.operation").withStyle(ChatFormatting.YELLOW)
-                .append(": ")
-                .append(xlate("block.modularrouters.modular_router")
-                        .append(" ")
-                        .append(settings.direction().getSymbol())
-                        .append(" ")
-                        .append(xlate(settings.section().getTranslationKey()))
-                        .withStyle(ChatFormatting.AQUA)
-                );
-        list.add(c);
+        String s = String.format(ChatFormatting.YELLOW + "%s: " + ChatFormatting.AQUA + "%s %s %s",
+                I18n.get("modularrouters.itemText.misc.operation"),
+                I18n.get("block.modularrouters.modular_router"),
+                cpm.getOperation().getSymbol(),
+                I18n.get("modularrouters.guiText.label.playerSect." + cpm.getSection()));
+        list.add(Component.literal(s));
     }
 
     @Override
@@ -92,9 +82,9 @@ public class PlayerModule extends ModuleItem implements IPlayerOwned {
 
     @Override
     public void doModuleValidation(ItemStack stack, ServerPlayer player) {
-        TargetValidation v = ModularRouters.getDimensionBlacklist().test(player.level().dimension().location()) ?
-                TargetValidation.BAD_DIMENSION :
-                TargetValidation.OK;
+        TargetedModule.TargetValidation v = ModularRouters.getDimensionBlacklist().test(player.level().dimension().location()) ?
+                TargetedModule.TargetValidation.BAD_DIMENSION :
+                TargetedModule.TargetValidation.OK;
         MutableComponent msg = Component.translatable(v.translationKey()).withStyle(v.getColor());
         player.displayClientMessage(msg, false);
     }

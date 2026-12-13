@@ -1,58 +1,81 @@
 package me.desht.modularrouters.logic.compiled;
 
-import com.mojang.authlib.GameProfile;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import me.desht.modularrouters.ModularRouters;
-import me.desht.modularrouters.ModularRoutersTags;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
-import me.desht.modularrouters.core.ModDataComponents;
-import me.desht.modularrouters.item.IPlayerOwned;
-import me.desht.modularrouters.logic.settings.TransferDirection;
+import me.desht.modularrouters.client.util.IHasTranslationKey;
+import me.desht.modularrouters.item.module.PlayerModule;
 import me.desht.modularrouters.util.InventoryUtils;
-import me.desht.modularrouters.util.TranslatableEnum;
 import me.desht.modularrouters.util.WildcardedRLMatcher;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import me.desht.modularrouters.porting.bus.SubscribeEvent;
-import me.desht.modularrouters.porting.common.NeoForge;
 import me.desht.modularrouters.porting.event.PlayerEvent;
+import me.desht.modularrouters.porting.bus.SubscribeEvent;
 import me.desht.modularrouters.porting.items.IItemHandler;
 import me.desht.modularrouters.porting.items.wrapper.*;
-import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
-
+import me.desht.modularrouters.porting.common.ServerLifecycleHooks;
 
 import javax.annotation.Nonnull;
 import java.lang.ref.WeakReference;
 import java.util.UUID;
 
 public class CompiledPlayerModule extends CompiledModule {
-    private final PlayerSettings settings;
-    private final GameProfile playerProfile;
+    public static final String NBT_OPERATION = "Operation";
+    public static final String NBT_SECTION = "Section";
 
+    public enum Operation implements IHasTranslationKey {
+        EXTRACT, INSERT;
+
+        public String getSymbol() { return this == INSERT ? "⟹" : "⟸"; }
+
+        @Override
+        public String getTranslationKey() {
+            return "modularrouters.guiText.label.playerOp." + this;
+        }
+    }
+
+    public enum Section implements IHasTranslationKey {
+        MAIN, MAIN_NO_HOTBAR, ARMOR, OFFHAND, ENDER;
+
+        @Override
+        public String getTranslationKey() {
+            return "modularrouters.guiText.label.playerSect." + this;
+        }
+    }
+
+    private final Operation operation;
+    private final Section section;
+    private final UUID playerId;
+    private final String playerName;
     private WeakReference<Player> playerRef;
 
     public CompiledPlayerModule(ModularRouterBlockEntity router, ItemStack stack) {
         super(router, stack);
 
-        settings = stack.getOrDefault(ModDataComponents.PLAYER_SETTINGS.get(), PlayerSettings.DEFAULT);
-        playerProfile = ((IPlayerOwned) stack.getItem()).getOwnerProfile(stack).orElse(null);
-
-        if (router != null && !router.nonNullLevel().isClientSide) {
-            Player player = playerProfile == null ? null : ModularRouters.getCurrentServer().getPlayerList().getPlayer(playerProfile.getId());
-            playerRef = new WeakReference<>(player);
+        CompoundTag compound = stack.getTagElement(ModularRouters.MODID);
+        if (compound != null) {
+            playerName = ((PlayerModule) stack.getItem()).getOwnerName(stack);
+            playerId = ((PlayerModule) stack.getItem()).getOwnerID(stack);
+            operation = Operation.values()[compound.getInt(NBT_OPERATION)];
+            section = Section.values()[compound.getInt(NBT_SECTION)];
+            if (router != null && !router.nonNullLevel().isClientSide) {
+                Player player = playerId == null ? null : ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayer(playerId);
+                playerRef = new WeakReference<>(player);
+            } else {
+                playerRef = new WeakReference<>(null);
+            }
         } else {
-            playerRef = new WeakReference<>(null);
+            operation = Operation.EXTRACT;
+            section = Section.MAIN;
+            playerId = null;
+            playerName = null;
         }
     }
 
     @Override
-    public boolean shouldExecute() {
+    public boolean hasTarget() {
         return getPlayer() != null;
     }
 
@@ -64,28 +87,27 @@ public class CompiledPlayerModule extends CompiledModule {
             return false;
         }
 
-        ItemStack bufferStack = router.getBufferItemStack();
-        if (isItemBlacklisted(bufferStack)) {
+        IItemHandler itemHandler = getHandler(player);
+        if (itemHandler == null) {
             return false;
         }
 
-        IItemHandler itemHandler = getHandler(player);
-
-        switch (getTransferDirection()) {
-            case TO_ROUTER -> {
+        ItemStack bufferStack = router.getBufferItemStack();
+        switch (operation) {
+            case EXTRACT -> {
                 if (bufferStack.getCount() < bufferStack.getMaxStackSize()) {
                     ItemStack taken = transferToRouter(itemHandler, null, router);
                     return !taken.isEmpty();
                 }
             }
-            case FROM_ROUTER -> {
+            case INSERT -> {
                 if (getFilter().test(bufferStack)) {
                     if (getSection() == Section.ARMOR) {
-                        return insertArmor(router, player, itemHandler, bufferStack);
+                        return insertArmor(router, itemHandler, bufferStack);
                     } else {
                         int nToSend = getItemsPerTick(router);
                         if (getRegulationAmount() > 0) {
-                            int existing = InventoryUtils.countItems(bufferStack, itemHandler, getRegulationAmount(), !getFilter().getFlags().matchDamage());
+                            int existing = InventoryUtils.countItems(bufferStack, itemHandler, getRegulationAmount(), !getFilter().getFlags().isIgnoreDamage());
                             nToSend = Math.min(nToSend, getRegulationAmount() - existing);
                             if (nToSend <= 0) {
                                 return false;
@@ -103,11 +125,6 @@ public class CompiledPlayerModule extends CompiledModule {
         return false;
     }
 
-    @Override
-    protected boolean isItemBlacklisted(ItemStack stack) {
-        return stack.is(ModularRoutersTags.Items.PLAYER_MODULE_BLACKLIST);
-    }
-
     private boolean isDimensionBlacklisted(ModularRouterBlockEntity router, Player player) {
         WildcardedRLMatcher matcher = ModularRouters.getDimensionBlacklist();
         return matcher.test(router.nonNullLevel().dimension().location()) || matcher.test(player.level().dimension().location());
@@ -119,14 +136,14 @@ public class CompiledPlayerModule extends CompiledModule {
 
     @SubscribeEvent
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity().getUUID().equals(getPlayerId())) {
+        if (event.getEntity().getUUID().equals(playerId)) {
             playerRef = new WeakReference<>(event.getEntity());
         }
     }
 
     @SubscribeEvent
     public void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity().getUUID().equals(getPlayerId())) {
+        if (event.getEntity().getUUID().equals(playerId)) {
             playerRef = new WeakReference<>(null);
         }
     }
@@ -134,37 +151,29 @@ public class CompiledPlayerModule extends CompiledModule {
     @Override
     public void onCompiled(ModularRouterBlockEntity router) {
         super.onCompiled(router);
-        if (!router.nonNullLevel().isClientSide) {
-            NeoForge.EVENT_BUS.register(this);
-        }
+        // Player login/logout handled dynamically via ServerLifecycleHooks lookup
     }
 
     @Override
     public void cleanup(ModularRouterBlockEntity router) {
         super.cleanup(router);
-        if (!router.nonNullLevel().isClientSide) {
-            NeoForge.EVENT_BUS.unregister(this);
-        }
-    }
-
-    public UUID getPlayerId() {
-        return playerProfile == null ? null : playerProfile.getId();
+        // No external event bus registration to clean up
     }
 
     public String getPlayerName() {
-        return playerProfile == null ? null : playerProfile.getName();
+        return playerName;
     }
 
-    public TransferDirection getTransferDirection() {
-        return settings.direction;
+    public Operation getOperation() {
+        return operation;
     }
 
     public Section getSection() {
-        return settings.section;
+        return section;
     }
 
-    private boolean insertArmor(ModularRouterBlockEntity router, Player player, IItemHandler itemHandler, ItemStack armorStack) {
-        int slot = getSlotForArmorItem(player, armorStack);
+    private boolean insertArmor(ModularRouterBlockEntity router, IItemHandler itemHandler, ItemStack armorStack) {
+        int slot = getSlotForArmorItem(armorStack);
         if (slot >= 0 && itemHandler.getStackInSlot(slot).isEmpty()) {
             ItemStack extracted = router.getBuffer().extractItem(0, 1, false);
             if (extracted.isEmpty()) {
@@ -177,8 +186,8 @@ public class CompiledPlayerModule extends CompiledModule {
         }
     }
 
-    private int getSlotForArmorItem(LivingEntity entity, ItemStack stack) {
-        return switch (entity.getEquipmentSlotForItem(stack)) {
+    private int getSlotForArmorItem(ItemStack stack) {
+        return switch (Mob.getEquipmentSlotForItem(stack)) {
             case HEAD -> 3;
             case CHEST -> 2;
             case LEGS -> 1;
@@ -188,7 +197,7 @@ public class CompiledPlayerModule extends CompiledModule {
     }
 
     private IItemHandler getHandler(Player player) {
-        return switch (getSection()) {
+        return switch (section) {
             case MAIN -> new PlayerMainInvWrapper(player.getInventory());
             case MAIN_NO_HOTBAR -> new PlayerMainInvNoHotbarWrapper(player.getInventory());
             case ARMOR -> new PlayerArmorInvWrapper(player.getInventory());
@@ -201,48 +210,5 @@ public class CompiledPlayerModule extends CompiledModule {
         PlayerMainInvNoHotbarWrapper(Inventory inv) {
             super(new InvWrapper(inv), Inventory.getSelectionSize(), inv.items.size());
         }
-    }
-
-    public enum Section implements TranslatableEnum, StringRepresentable {
-        MAIN("main"),
-        MAIN_NO_HOTBAR("main_no_hotbar"),
-        ARMOR("armor"),
-        OFFHAND("offhand"),
-        ENDER("ender");
-
-        private final String name;
-
-        Section(String name) {
-            this.name = name;
-        }
-
-        @Override
-        public String getTranslationKey() {
-            return "modularrouters.guiText.label.playerSect." + name;
-        }
-
-        @Override
-        public String getSerializedName() {
-            return name;
-        }
-    }
-
-    public record PlayerSettings(TransferDirection direction, Section section) {
-        public static final PlayerSettings DEFAULT = new PlayerSettings(TransferDirection.TO_ROUTER, Section.MAIN);
-
-        public static final Codec<PlayerSettings> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-                StringRepresentable.fromEnum(TransferDirection::values)
-                        .optionalFieldOf("direction", TransferDirection.TO_ROUTER)
-                        .forGetter(PlayerSettings::direction),
-                StringRepresentable.fromEnum(Section::values)
-                        .optionalFieldOf("section", Section.MAIN)
-                        .forGetter(PlayerSettings::section)
-        ).apply(builder, PlayerSettings::new));
-
-        public static StreamCodec<FriendlyByteBuf, PlayerSettings> STREAM_CODEC = StreamCodec.composite(
-                NeoForgeStreamCodecs.enumCodec(TransferDirection.class), PlayerSettings::direction,
-                NeoForgeStreamCodecs.enumCodec(Section.class), PlayerSettings::section,
-                PlayerSettings::new
-        );
     }
 }

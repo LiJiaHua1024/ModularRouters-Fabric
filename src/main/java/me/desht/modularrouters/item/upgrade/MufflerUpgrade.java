@@ -1,6 +1,6 @@
 package me.desht.modularrouters.item.upgrade;
 
-import me.desht.modularrouters.util.TintColor;
+import me.desht.modularrouters.client.util.TintColor;
 
 public class MufflerUpgrade extends UpgradeItem {
     @Override
@@ -9,7 +9,7 @@ public class MufflerUpgrade extends UpgradeItem {
     }
 
     @Override
-    public int getInstalledStackLimit() {
+    public int getStackLimit(int slot) {
         return 3;
     }
 }

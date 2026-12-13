@@ -12,6 +12,7 @@ import me.desht.modularrouters.util.BeamData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -22,7 +23,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Matrix4f;
@@ -35,11 +35,6 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
 
     @SuppressWarnings("unused")
     public ModularRouterBER(BlockEntityRendererProvider.Context ctx) {
-    }
-
-    @Override
-    public boolean shouldRenderOffScreen(ModularRouterBlockEntity blockEntity) {
-        return true;
     }
 
     @Override
@@ -63,7 +58,7 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
         matrixStack.popPose();
 
         Player player = Minecraft.getInstance().player;
-        if (player != null && ConfigHolder.client.misc.heldRouterShowsCamoRouters.get()
+        if (ConfigHolder.client.misc.heldRouterShowsCamoRouters.get()
                 && te.getCamouflage() != null
                 && playerHoldingRouter(player)
                 && Vec3.atCenterOf(te.getBlockPos()).distanceToSqr(player.position()) < 256) {
@@ -76,44 +71,43 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
         double start = (1 - CAMO_HIGHLIGHT_SIZE) / 2.0;
         poseStack.translate(start, start, start);
         addVertices(buffer.getBuffer(ModRenderTypes.BLOCK_HILIGHT_FACE), poseStack.last().pose());
-        LevelRenderer.renderLineBox(poseStack, buffer.getBuffer(ModRenderTypes.BLOCK_HILIGHT_LINE), 0, 0, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0.5F, 0.5F, 1.0F, 1.0F);
+        LevelRenderer.renderLineBox(poseStack, buffer.getBuffer(ModRenderTypes.BLOCK_HILIGHT_LINE), 0, 0, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0.5F, 0.5F, 1.0F, 1.0F);//, 0.5F, 0.5F, 1.0F);
         poseStack.popPose();
     }
 
     private void addVertices(VertexConsumer wr, Matrix4f posMat) {
-        wr.addVertex(posMat, 0, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.vertex(posMat, 0, 0, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 0, -1).endVertex();
+        wr.vertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 0, -1).endVertex();
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 0, -1).endVertex();
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 0, -1).endVertex();
 
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 0, 1).endVertex();
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 0, 1).endVertex();
+        wr.vertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 0, 1).endVertex();
+        wr.vertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 0, 1).endVertex();
 
-        wr.addVertex(posMat, 0, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.vertex(posMat, 0, 0, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(-1, 0, 0).endVertex();
+        wr.vertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(-1, 0, 0).endVertex();
+        wr.vertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(-1, 0, 0).endVertex();
+        wr.vertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(-1, 0, 0).endVertex();
 
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(1, 0, 0).endVertex();
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(1, 0, 0).endVertex();
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(1, 0, 0).endVertex();
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(1, 0, 0).endVertex();
 
-        wr.addVertex(posMat, 0, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.vertex(posMat, 0, 0, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, -1, 0).endVertex();
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, -1, 0).endVertex();
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, 0, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, -1, 0).endVertex();
+        wr.vertex(posMat, 0, 0, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, -1, 0).endVertex();
 
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
-        wr.addVertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).setColor(COLS[0], COLS[1], COLS[2], COLS[3]);
+        wr.vertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 1, 0).endVertex();
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 1, 0).endVertex();
+        wr.vertex(posMat, CAMO_HIGHLIGHT_SIZE, CAMO_HIGHLIGHT_SIZE, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 1, 0).endVertex();
+        wr.vertex(posMat, 0, CAMO_HIGHLIGHT_SIZE, 0).color(COLS[0], COLS[1], COLS[2], COLS[3]).normal(0, 1, 0).endVertex();
     }
 
     private static boolean playerHoldingRouter(Player player) {
-        if (player == null) return false;
         Item router = ModBlocks.MODULAR_ROUTER.get().asItem();
         return player.getMainHandItem().getItem() == router || player.getOffhandItem().getItem() == router;
     }
@@ -124,13 +118,12 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
         double iz = Mth.lerp(progress, startPos.z(), endPos.z());
         BlockPos pos = BlockPos.containing(ix, iy, iz);
         Level world = Minecraft.getInstance().level;
-        if (world == null) return;
         VoxelShape shape = world.getBlockState(pos).getCollisionShape(world, pos);
         if (shape.isEmpty() || !shape.bounds().move(pos).contains(ix, iy, iz)) {
             matrixStack.pushPose();
             matrixStack.translate(ix, iy - 0.15, iz);
             matrixStack.mulPose(Axis.of(ROTATION).rotationDegrees(progress * 360));
-            if (beam.fade()) {
+            if (beam.isItemFade()) {
                 matrixStack.translate(0, 0.15, 0);
                 matrixStack.scale(1.15f - progress, 1.15f - progress, 1.15f - progress);
                 if (progress > 0.95 && world.random.nextInt(3) == 0) {
@@ -138,38 +131,39 @@ public class ModularRouterBER implements BlockEntityRenderer<ModularRouterBlockE
                 }
             }
             Minecraft.getInstance().getItemRenderer()
-                    .renderStatic(beam.stack(), ItemDisplayContext.GROUND, 0x00F000F0, OverlayTexture.NO_OVERLAY, matrixStack, buffer, world, 0);
+                    .renderStatic(beam.getStack(), ItemDisplayContext.GROUND, 0x00F000F0, OverlayTexture.NO_OVERLAY, matrixStack, buffer, world, 0);
             matrixStack.popPose();
         }
     }
 
     private void renderBeamLine(BeamData beam, PoseStack matrixStack, MultiBufferSource buffer, float progress, Vec3 startPos, Vec3 endPos) {
-        Level world = Minecraft.getInstance().level;
-        if (world == null) return;
-        int alpha = (int) (Mth.sin((world.getGameTime() % 20) / 20f * 3.1415927f) * 128 + 32);
+        int alpha = (int) (Mth.sin((Minecraft.getInstance().level.getGameTime() % 20) / 20f * 3.1415927f) * 128 + 32);
         int[] colors = beam.getRGB();
         Matrix4f positionMatrix = matrixStack.last().pose();
         double len = startPos.distanceTo(endPos);
-        if (len < 1.0e-6) return;
         float xn = (float) ((endPos.x - startPos.x) / len);
         float yn = (float) ((endPos.y - startPos.y) / len);
         float zn = (float) ((endPos.z - startPos.z) / len);
 
         VertexConsumer builder = buffer.getBuffer(ModRenderTypes.BEAM_LINE_THICK);
         ClientUtil.posF(builder, positionMatrix, startPos)
-                .setColor(colors[0], colors[1], colors[2], alpha)
-                .setNormal(matrixStack.last(), xn, yn, zn);
+                .color(colors[0], colors[1], colors[2], alpha)
+                .normal(matrixStack.last().normal(), xn, yn, zn)
+                .endVertex();
         ClientUtil.posF(builder, positionMatrix, endPos)
-                .setColor(colors[0], colors[1], colors[2], alpha)
-                .setNormal(matrixStack.last(), xn, yn, zn);
+                .color(colors[0], colors[1], colors[2], alpha)
+                .normal(matrixStack.last().normal(), xn, yn, zn)
+                .endVertex();
 
         VertexConsumer builder2 = buffer.getBuffer(ModRenderTypes.BEAM_LINE_THIN);
         ClientUtil.posF(builder2, positionMatrix, startPos)
-                .setColor(colors[0], colors[1], colors[2], 192)
-                .setNormal(matrixStack.last(), xn, yn, zn);
+                .color(colors[0], colors[1], colors[2], 192)
+                .normal(matrixStack.last().normal(), xn, yn, zn)
+                .endVertex();
         ClientUtil.posF(builder2, positionMatrix, endPos)
-                .setColor(colors[0], colors[1], colors[2], 192)
-                .setNormal(matrixStack.last(), xn, yn, zn);
+                .color(colors[0], colors[1], colors[2], 192)
+                .normal(matrixStack.last().normal(), xn, yn, zn)
+                .endVertex();
     }
 
 }

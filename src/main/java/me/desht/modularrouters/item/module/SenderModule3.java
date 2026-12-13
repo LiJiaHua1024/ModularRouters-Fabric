@@ -1,30 +1,46 @@
 package me.desht.modularrouters.item.module;
 
 import me.desht.modularrouters.ModularRouters;
-import me.desht.modularrouters.logic.IPositionProvider;
-import me.desht.modularrouters.util.TintColor;
+import me.desht.modularrouters.client.render.area.IPositionProvider;
+import me.desht.modularrouters.client.util.TintColor;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.core.ModItems;
+import me.desht.modularrouters.logic.ModuleTarget;
 import me.desht.modularrouters.logic.compiled.CompiledSenderModule3;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 
-public class SenderModule3 extends ModuleItem implements IPositionProvider, ITargetedModule {
+import javax.annotation.Nonnull;
+import java.util.Collections;
+import java.util.List;
+
+public class SenderModule3 extends TargetedModule implements IPositionProvider {
+
     private static final TintColor TINT_COLOR = new TintColor(25, 255, 11);
 
     public SenderModule3() {
-        super(ModItems.moduleProps(), CompiledSenderModule3::new);
+        super(ModItems.defaultProps(), CompiledSenderModule3::new);
     }
 
     @Override
-    public boolean isRangeLimited() {
+    public boolean isDirectional() {
+        return false;
+    }
+
+    @Override
+    protected boolean isRangeLimited() {
         return false;
     }
 
     @Override
     public TintColor getItemTint() {
         return TINT_COLOR;
+    }
+
+    @Override
+    public List<ModuleTarget> getStoredPositions(@Nonnull ItemStack stack) {
+        ModuleTarget target = TargetedModule.getTarget(stack);
+        return target == null ? Collections.emptyList() : Collections.singletonList(target);
     }
 
     @Override
@@ -38,7 +54,7 @@ public class SenderModule3 extends ModuleItem implements IPositionProvider, ITar
     }
 
     @Override
-    public boolean canOperateInDimension(ResourceKey<Level> dimension) {
-        return !ModularRouters.getDimensionBlacklist().test(dimension.location());
+    protected boolean badDimension(ResourceLocation dimId) {
+        return ModularRouters.getDimensionBlacklist().test(dimId);
     }
 }

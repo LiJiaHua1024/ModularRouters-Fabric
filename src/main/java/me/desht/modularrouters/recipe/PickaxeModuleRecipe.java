@@ -1,32 +1,43 @@
 package me.desht.modularrouters.recipe;
 
+import com.google.common.collect.ImmutableList;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.core.ModRecipes;
 import me.desht.modularrouters.item.module.IPickaxeUser;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.tags.ItemTags;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.Level;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.PickaxeItem;
 import org.apache.commons.lang3.Validate;
+
+import javax.annotation.Nullable;
+import java.util.stream.Stream;
 
 /**
  * For modules which need a pickaxe in their recipe to set their harvest level.
  */
 public abstract class PickaxeModuleRecipe extends ShapelessRecipe {
-    PickaxeModuleRecipe(String name, ItemStack result, NonNullList<Ingredient> ingredients, CraftingBookCategory category) {
-        super(name, category, result, ingredients);
+    PickaxeModuleRecipe(ResourceLocation resourceLocation, ItemStack result, NonNullList<Ingredient> ingredients, CraftingBookCategory category) {
+        super(resourceLocation, "", category, result, ingredients);
 
         Validate.isTrue(result.getItem() instanceof IPickaxeUser,
-                "recipe " + name + ": result is not a IPickaxeUser!");
+                "recipe " + resourceLocation + ": result is not a IPickaxeUser!");
     }
 
     @Override
-    public boolean matches(CraftingInput inv, Level worldIn) {
+    public boolean matches(CraftingContainer inv, Level worldIn) {
         if (!super.matches(inv, worldIn)) return false;
 
-        for (int i = 0; i < inv.size(); i++) {
+        for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
             if (isValidPickaxe(stack) || stack.getItem() instanceof IPickaxeUser) {
                 return true;
@@ -36,9 +47,9 @@ public abstract class PickaxeModuleRecipe extends ShapelessRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput inv, HolderLookup.Provider registryAccess) {
+    public ItemStack assemble(CraftingContainer inv, RegistryAccess registryAccess) {
         ItemStack pick = ItemStack.EMPTY;
-        for (int i = 0; i < inv.size(); i++) {
+        for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
             if (isValidPickaxe(stack)) {
                 pick = stack;
@@ -57,14 +68,14 @@ public abstract class PickaxeModuleRecipe extends ShapelessRecipe {
     }
 
     public static class BreakerModuleRecipe extends PickaxeModuleRecipe {
-        public BreakerModuleRecipe(CraftingBookCategory category) {
-            super("modularrouters:breaker", new ItemStack(ModItems.BREAKER_MODULE.get()), ingredients(), category);
+        public BreakerModuleRecipe(ResourceLocation resourceLocation, CraftingBookCategory category) {
+            super(resourceLocation, new ItemStack(ModItems.BREAKER_MODULE.get()), ingredients(), category);
         }
 
         private static NonNullList<Ingredient> ingredients() {
             return NonNullList.of(Ingredient.EMPTY,
                     Ingredient.of(ModItems.BLANK_MODULE.get()),
-                    Ingredient.of(ItemTags.PICKAXES)
+                    pickaxeIngredient()
             );
         }
 
@@ -75,8 +86,8 @@ public abstract class PickaxeModuleRecipe extends ShapelessRecipe {
     }
 
     public static class ExtruderModule1Recipe extends PickaxeModuleRecipe {
-        public ExtruderModule1Recipe(CraftingBookCategory category) {
-            super("modularrouters:extruder1", new ItemStack(ModItems.EXTRUDER_MODULE_1.get()), ingredients(), category);
+        public ExtruderModule1Recipe(ResourceLocation resourceLocation, CraftingBookCategory category) {
+            super(resourceLocation, new ItemStack(ModItems.EXTRUDER_MODULE_1.get()), ingredients(), category);
         }
 
         private static NonNullList<Ingredient> ingredients() {
@@ -93,7 +104,11 @@ public abstract class PickaxeModuleRecipe extends ShapelessRecipe {
         }
     }
 
+    private static Ingredient pickaxeIngredient() {
+        return Ingredient.of(ItemTags.PICKAXES);
+    }
+
     private static boolean isValidPickaxe(ItemStack stack) {
-        return stack != null && stack.is(ItemTags.PICKAXES) && stack.getDamageValue() == 0;
+        return stack != null && (stack.getItem() instanceof PickaxeItem || stack.is(ItemTags.PICKAXES)) && stack.getDamageValue() == 0;
     }
 }

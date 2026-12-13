@@ -1,15 +1,16 @@
 package me.desht.modularrouters.integration.jei;
 
-import me.desht.modularrouters.network.messages.ModuleFilterMessage;
+import me.desht.modularrouters.network.ModuleFilterMessage;
+import me.desht.modularrouters.network.PacketHandler;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
-import mezz.jei.api.ingredients.IIngredientType;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.inventory.Slot;
-import me.desht.modularrouters.porting.network.PacketDistributor;
-import me.desht.modularrouters.client.ClientPacketDistributor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 
-record GhostTarget<I>(IIngredientType<I> type, AbstractContainerScreen<?> gui, Slot slot) implements IGhostIngredientHandler.Target<I> {
+record GhostTarget<I>(AbstractContainerScreen<?> gui, Slot slot) implements IGhostIngredientHandler.Target<I> {
     @Override
     public Rect2i getArea() {
         return new Rect2i(slot.x + gui.getGuiLeft(), slot.y + gui.getGuiTop(), 16, 16);
@@ -17,11 +18,12 @@ record GhostTarget<I>(IIngredientType<I> type, AbstractContainerScreen<?> gui, S
 
     @Override
     public void accept(I ingredient) {
-        var creator = JEIModularRoutersPlugin.STACK_CREATORS.get(type);
-        if (creator != null) {
-            var stack = creator.apply(ingredient);
-            if (!stack.isEmpty()) {
-                ClientPacketDistributor.sendToServer(new ModuleFilterMessage(slot.index, stack));
+        if (ingredient instanceof ItemStack stack) {
+            PacketHandler.NETWORK.sendToServer(new ModuleFilterMessage(slot.index, stack));
+        } else if (ingredient instanceof FluidStack fluidStack) {
+            ItemStack bucket = FluidUtil.getFilledBucket(fluidStack);
+            if (!bucket.isEmpty()) {
+                PacketHandler.NETWORK.sendToServer(new ModuleFilterMessage(slot.index, bucket));
             }
         }
     }

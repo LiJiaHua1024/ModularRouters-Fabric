@@ -14,27 +14,19 @@ public class ConfigHolder {
     private static ModConfigSpec configClientSpec;
 
     public static void init() {
-        Pair<ClientConfig, ModConfigSpec> clientPair = new ModConfigSpec.Builder().configure(ClientConfig::new);
-        client = clientPair.getLeft();
-        configClientSpec = clientPair.getRight();
+        final Pair<ClientConfig, ModConfigSpec> spec1 = new ModConfigSpec.Builder().configure(ClientConfig::new);
+        client = spec1.getLeft();
+        configClientSpec = spec1.getRight();
 
-        Pair<CommonConfig, ModConfigSpec> commonPair = new ModConfigSpec.Builder().configure(CommonConfig::new);
-        common = commonPair.getLeft();
-        configCommonSpec = commonPair.getRight();
+        final Pair<CommonConfig, ModConfigSpec> spec2 = new ModConfigSpec.Builder().configure(CommonConfig::new);
+        common = spec2.getLeft();
+        configCommonSpec = spec2.getRight();
 
         Path configDir = FabricLoader.getInstance().getConfigDir();
-        configCommonSpec.load(configDir.resolve("modularrouters-common.json"));
-        configClientSpec.load(configDir.resolve("modularrouters-client.json"));
-    }
-
-    public static void save() {
-        Path configDir = FabricLoader.getInstance().getConfigDir();
-        configCommonSpec.save(configDir.resolve("modularrouters-common.json"));
-        configClientSpec.save(configDir.resolve("modularrouters-client.json"));
-    }
-
-    public static void saveClient() {
-        configClientSpec.save(FabricLoader.getInstance().getConfigDir().resolve("modularrouters-client.json"));
+        configCommonSpec.load(configDir.resolve(ModularRouters.MODID + "-common.toml"));
+        configClientSpec.load(configDir.resolve(ModularRouters.MODID + "-client.toml"));
+        refreshCommon();
+        refreshClient();
     }
 
     static void refreshClient() {

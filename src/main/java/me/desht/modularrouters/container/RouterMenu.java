@@ -1,6 +1,5 @@
 package me.desht.modularrouters.container;
 
-import me.desht.modularrouters.api.event.RegisterRouterContainerData;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.core.ModBlockEntities;
 import me.desht.modularrouters.core.ModMenuTypes;
@@ -12,11 +11,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import me.desht.modularrouters.porting.common.NeoForge;
+import net.minecraft.world.phys.Vec3;
 import me.desht.modularrouters.porting.items.IItemHandler;
 import me.desht.modularrouters.porting.items.SlotItemHandler;
-
-import java.util.Map;
 
 import static me.desht.modularrouters.container.Layout.SLOT_X_SPACING;
 import static me.desht.modularrouters.container.Layout.SLOT_Y_SPACING;
@@ -78,21 +75,15 @@ public class RouterMenu extends AbstractMRContainerMenu {
         }
         // item router upgrades
         for (int slot = 0; slot < router.getUpgradeSlotCount(); slot++) {
-            addSlot(new InstalledUpgradeSlot(router.getUpgrades(), slot, UPGRADE_XPOS + slot * SLOT_X_SPACING, UPGRADE_YPOS));
+            addSlot(new SlotItemHandler(router.getUpgrades(), slot, UPGRADE_XPOS + slot * SLOT_X_SPACING, UPGRADE_YPOS));
         }
 
         addDataSlots(data);
-
-        final var event = new RegisterRouterContainerData(router);
-        NeoForge.EVENT_BUS.post(event);
-        event.getData().entrySet()
-                .stream().sorted(Map.Entry.comparingByKey())
-                .forEach(entry -> addDataSlot(entry.getValue()));
     }
 
     @Override
     public boolean stillValid(Player player) {
-        return router.canPlayerAccess(player);
+        return !router.isRemoved() && Vec3.atCenterOf(router.getBlockPos()).distanceToSqr(player.position()) <= 64;
     }
 
     @Override
@@ -125,7 +116,7 @@ public class RouterMenu extends AbstractMRContainerMenu {
             }
         } else if (sourceSlotIndex < TE_FIRST_SLOT + TE_LAST_SLOT) {
             // This is a router slot, so merge the stack into the players inventory
-            if (!moveItemStackTo(sourceStack, 0, TE_FIRST_SLOT, false)) {
+            if (!moveItemStackTo(sourceStack, 0, TE_FIRST_SLOT - 1, false)) {
                 return ItemStack.EMPTY;
             }
         } else {
@@ -152,17 +143,6 @@ public class RouterMenu extends AbstractMRContainerMenu {
         // this is just so the slot can be easily identified for item tooltip purposes
         InstalledModuleSlot(IItemHandler itemHandler, int index, int xPosition, int yPosition) {
             super(itemHandler, index, xPosition, yPosition);
-        }
-    }
-
-    public static class InstalledUpgradeSlot extends SlotItemHandler {
-        public InstalledUpgradeSlot(IItemHandler itemHandler, int index, int xPosition, int yPosition) {
-            super(itemHandler, index, xPosition, yPosition);
-        }
-
-        @Override
-        public int getMaxStackSize(ItemStack stack) {
-            return stack.getItem() instanceof UpgradeItem u ? u.getInstalledStackLimit() : super.getMaxStackSize(stack);
         }
     }
 }

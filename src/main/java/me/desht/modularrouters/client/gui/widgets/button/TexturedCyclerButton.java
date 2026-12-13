@@ -1,14 +1,9 @@
 package me.desht.modularrouters.client.gui.widgets.button;
 
 import me.desht.modularrouters.client.gui.ISendToServer;
-import me.desht.modularrouters.util.MiscUtil;
-import me.desht.modularrouters.util.TranslatableEnum;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 
-import static me.desht.modularrouters.util.MiscUtil.xlate;
-
-public abstract class TexturedCyclerButton<T extends Enum<T> & TranslatableEnum> extends TexturedButton {
+public abstract class TexturedCyclerButton<T extends Enum<T>> extends TexturedButton {
     private T state;
     private final int len;
 
@@ -17,7 +12,7 @@ public abstract class TexturedCyclerButton<T extends Enum<T> & TranslatableEnum>
             ((TexturedCyclerButton<?>) button).cycle(!Screen.hasShiftDown());
             dataSyncer.sendToServer();
         });
-        setState(initialVal);
+        state = initialVal;
         len = initialVal.getClass().getEnumConstants().length;
     }
 
@@ -25,14 +20,7 @@ public abstract class TexturedCyclerButton<T extends Enum<T> & TranslatableEnum>
         return state;
     }
 
-    public void setState(T newState) {
-        state = newState;
-        setTooltip(state.getTranslationKey() == null ? null : makeTooltip(state));
-    }
-
-    protected Tooltip makeTooltip(T object) {
-        return Tooltip.create(xlate(object.getTranslationKey()));
-    }
+    public void setState(T newState) { state = newState; }
 
     public void cycle(boolean forward) {
         int b = state.ordinal();
@@ -45,6 +33,6 @@ public abstract class TexturedCyclerButton<T extends Enum<T> & TranslatableEnum>
         }
 
         //noinspection unchecked
-        setState((T) state.getClass().getEnumConstants()[b]);  // should be a safe cast here; state is of class T
+        state = (T) state.getClass().getEnumConstants()[b];  // should be a safe cast here; state is of class T
     }
 }

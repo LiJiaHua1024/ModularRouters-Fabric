@@ -11,40 +11,35 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.fabricmc.loader.api.FabricLoader;
+import me.desht.modularrouters.porting.common.ModList;
 import me.desht.modularrouters.porting.registries.DeferredRegister;
-import org.jetbrains.annotations.NotNull;
+import me.desht.modularrouters.porting.registries.RegistryObject;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class ModCreativeModeTabs {
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ModularRouters.MODID);
 
-    public static final Supplier<CreativeModeTab> DEFAULT = TABS.register("default", ModCreativeModeTabs::buildDefaultTab);
+    public static final RegistryObject<CreativeModeTab> DEFAULT = TABS.register("default", ModCreativeModeTabs::buildDefaultTab);
 
     private static CreativeModeTab buildDefaultTab() {
-        return CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
-                .title(Component.literal(ModularRouters.MODNAME))
-                .icon(() -> new ItemStack(ModBlocks.MODULAR_ROUTER.get()))
-                .displayItems((params, output) -> output.acceptAll(collectItems()))
-                .build();
-    }
-
-    private static @NotNull List<ItemStack> collectItems() {
         List<ItemStack> items = ModItems.ITEMS.getEntries().stream()
                 .map(ro -> new ItemStack(ro.get()))
                 .sorted(new ItemSorter())
                 .collect(Collectors.toCollection(ArrayList::new));
 
-        if (FabricLoader.getInstance().isModLoaded("patchouli")) {
+        if (ModList.get().isLoaded("patchouli")) {
             items.add(GuideBookRecipe.makeGuideBook());
         }
 
-        return items;
+        return net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
+                .title(Component.literal(ModularRouters.MODNAME))
+                .icon(() -> new ItemStack(ModBlocks.MODULAR_ROUTER.get()))
+                .displayItems((params, output) -> output.acceptAll(items))
+                .build();
     }
 
     private static class ItemSorter implements Comparator<ItemStack> {

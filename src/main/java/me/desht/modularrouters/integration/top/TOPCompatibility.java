@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.fml.InterModComms;
+import net.minecraftforge.fml.InterModComms;
 
 import java.util.function.Function;
 
@@ -19,28 +19,28 @@ public class TOPCompatibility {
     static final ResourceLocation ELEMENT_MODULE_ITEM = RL("module");
 
     public static void register() {
-        if (!registered) {
-            registered = true;
-            InterModComms.sendTo("theoneprobe", "getTheOneProbe", () -> (Function<ITheOneProbe, Void>) iTheOneProbe -> {
-                ModularRouters.LOGGER.info("Enabled support for The One Probe");
+        if (registered)
+            return;
+        registered = true;
+        InterModComms.sendTo("theoneprobe", "getTheOneProbe", () -> (Function<ITheOneProbe, Void>) iTheOneProbe -> {
+            ModularRouters.LOGGER.info("Enabled support for The One Probe");
 
-                iTheOneProbe.registerElementFactory(new ElementModule.Factory());
+            iTheOneProbe.registerElementFactory(new ElementModule.Factory());
 
-                iTheOneProbe.registerProvider(new IProbeInfoProvider() {
-                    @Override
-                    public ResourceLocation getID() {
-                        return RL("default");
+            iTheOneProbe.registerProvider(new IProbeInfoProvider() {
+                @Override
+                public ResourceLocation getID() {
+                    return RL("default");
+                }
+
+                @Override
+                public void addProbeInfo(ProbeMode probeMode, IProbeInfo probeInfo, Player player, Level world, BlockState blockState, IProbeHitData iProbeHitData) {
+                    if (blockState.getBlock() instanceof ModularRouterBlock) {
+                        TOPInfoProvider.addProbeInfo(probeMode, probeInfo, player, world, blockState, iProbeHitData);
                     }
-
-                    @Override
-                    public void addProbeInfo(ProbeMode probeMode, IProbeInfo probeInfo, Player player, Level world, BlockState blockState, IProbeHitData iProbeHitData) {
-                        if (blockState.getBlock() instanceof ModularRouterBlock) {
-                            TOPInfoProvider.addProbeInfo(probeMode, probeInfo, player, world, blockState, iProbeHitData);
-                        }
-                    }
-                });
-                return null;
+                }
             });
-        }
+            return null;
+        });
     }
 }

@@ -4,8 +4,6 @@ import com.mojang.authlib.GameProfile;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.entity.FakePlayer;
@@ -17,10 +15,6 @@ public class RouterFakePlayer extends FakePlayer {
     public RouterFakePlayer(ModularRouterBlockEntity router, ServerLevel level, GameProfile profile) {
         super(level, profile);
         this.router = router;
-    }
-
-    public ItemStack tryInsertIntoRouter(ItemStack stack) {
-        return router.insertBuffer(stack);
     }
 
     @Override
@@ -42,28 +36,9 @@ public class RouterFakePlayer extends FakePlayer {
     public void tick() {
         attackStrengthTicker++;
         if (router.caresAboutItemAttributes() && !ItemStack.matches(prevHeldStack, getMainHandItem())) {
-            prevHeldStack.forEachModifier(EquipmentSlot.MAINHAND, (holder, modifier) -> {
-                AttributeInstance instance = getAttributes().getInstance(holder);
-                if (instance != null) {
-                    instance.removeModifier(modifier);
-                }
-            });
-            getMainHandItem().forEachModifier(EquipmentSlot.MAINHAND, (holder, modifier) -> {
-                AttributeInstance instance = getAttributes().getInstance(holder);
-                if (instance != null) {
-                    instance.removeModifier(modifier.id());
-                    instance.addTransientModifier(modifier);
-                }
-            });
-
+            getAttributes().removeAttributeModifiers(prevHeldStack.getAttributeModifiers(EquipmentSlot.MAINHAND));
+            getAttributes().addTransientAttributeModifiers(getMainHandItem().getAttributeModifiers(EquipmentSlot.MAINHAND));
             prevHeldStack = getMainHandItem().copy();
         }
-    }
-
-    @Override
-    public void giveExperiencePoints(int amount) {
-        Vec3 pos = Vec3.atCenterOf(router.getBlockPos().above());
-        ExperienceOrb orb = new ExperienceOrb(router.nonNullLevel(), pos.x, pos.y, pos.z, amount);
-        router.nonNullLevel().addFreshEntity(orb);
     }
 }

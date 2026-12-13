@@ -1,81 +1,83 @@
 package me.desht.modularrouters.config;
 
 import me.desht.modularrouters.porting.config.ModConfigSpec;
+import me.desht.modularrouters.porting.config.ModConfigSpec.BooleanValue;
+import me.desht.modularrouters.porting.config.ModConfigSpec.ConfigValue;
+import me.desht.modularrouters.porting.config.ModConfigSpec.IntValue;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class CommonConfig {
     public static class Module {
-        public ModConfigSpec.IntValue sender1BaseRange;
-        public ModConfigSpec.IntValue sender1MaxRange;
-        public ModConfigSpec.IntValue sender2BaseRange;
-        public ModConfigSpec.IntValue sender2MaxRange;
-        public ModConfigSpec.IntValue vacuumBaseRange;
-        public ModConfigSpec.IntValue vacuumMaxRange;
-        public ModConfigSpec.IntValue extruder1BaseRange;
-        public ModConfigSpec.IntValue extruder1MaxRange;
-        public ModConfigSpec.IntValue extruder2BaseRange;
-        public ModConfigSpec.IntValue extruder2MaxRange;
-        public ModConfigSpec.IntValue puller2BaseRange;
-        public ModConfigSpec.IntValue puller2MaxRange;
-        public ModConfigSpec.IntValue fluid2BaseRange;
-        public ModConfigSpec.IntValue fluid2MaxRange;
-        public ModConfigSpec.BooleanValue senderParticles;
-        public ModConfigSpec.BooleanValue pullerParticles;
-        public ModConfigSpec.BooleanValue placerParticles;
-        public ModConfigSpec.BooleanValue breakerParticles;
-        public ModConfigSpec.BooleanValue vacuumParticles;
-        public ModConfigSpec.BooleanValue flingerEffects;
-        public ModConfigSpec.BooleanValue extruderSound;
-        public ModConfigSpec.BooleanValue extruderPushEntities;
-        public ModConfigSpec.BooleanValue breakerHarvestLevelLimit;
-        public ModConfigSpec.ConfigValue<List<String>> dimensionBlacklist;
+        public IntValue sender1BaseRange;
+        public IntValue sender1MaxRange;
+        public IntValue sender2BaseRange;
+        public IntValue sender2MaxRange;
+        public IntValue vacuumBaseRange;
+        public IntValue vacuumMaxRange;
+        public IntValue extruder1BaseRange;
+        public IntValue extruder1MaxRange;
+        public IntValue extruder2BaseRange;
+        public IntValue extruder2MaxRange;
+        public IntValue puller2BaseRange;
+        public IntValue puller2MaxRange;
+        public IntValue fluid2BaseRange;
+        public IntValue fluid2MaxRange;
+        public BooleanValue senderParticles;
+        public BooleanValue pullerParticles;
+        public BooleanValue placerParticles;
+        public BooleanValue breakerParticles;
+        public BooleanValue vacuumParticles;
+        public BooleanValue flingerEffects;
+        public BooleanValue extruderSound;
+        public BooleanValue extruderPushEntities;
+        public BooleanValue breakerHarvestLevelLimit;
+        public ConfigValue<List<String>> dimensionBlacklist;
     }
 
     public static class Router {
-        public ModConfigSpec.BooleanValue blockBreakXPDrops;
-        public ModConfigSpec.IntValue baseTickRate;
-        public ModConfigSpec.IntValue ticksPerUpgrade;
-        public ModConfigSpec.IntValue hardMinTickRate;
-        public ModConfigSpec.IntValue ecoTimeout;
-        public ModConfigSpec.IntValue lowPowerTickRate;
-        public ModConfigSpec.IntValue fluidBaseTransferRate;
-        public ModConfigSpec.IntValue fluidMaxTransferRate;
-        public ModConfigSpec.IntValue mBperFluidUpgrade;
-        public ModConfigSpec.IntValue fePerEnergyUpgrade;
-        public ModConfigSpec.IntValue feXferPerEnergyUpgrade;
+        public BooleanValue blockBreakXPDrops;
+        public IntValue baseTickRate;
+        public IntValue ticksPerUpgrade;
+        public IntValue hardMinTickRate;
+        public IntValue ecoTimeout;
+        public IntValue lowPowerTickRate;
+        public IntValue fluidBaseTransferRate;
+        public IntValue fluidMaxTransferRate;
+        public IntValue mBperFluidUpgade;
+        public IntValue fePerEnergyUpgrade;
+        public IntValue feXferPerEnergyUpgrade;
     }
 
     public static class EnergyCosts {
-        public ModConfigSpec.IntValue activatorModuleEnergyCost;
-        public ModConfigSpec.IntValue activatorModuleEnergyCostAttack;
-        public ModConfigSpec.IntValue breakerModuleEnergyCost;
-        public ModConfigSpec.IntValue detectorModuleEnergyCost;
-        public ModConfigSpec.IntValue distributorModuleEnergyCost;
-        public ModConfigSpec.IntValue dropperModuleEnergyCost;
-        public ModConfigSpec.IntValue energydistributorModuleEnergyCost;
-        public ModConfigSpec.IntValue energyoutputModuleEnergyCost;
-        public ModConfigSpec.IntValue extruderModule1EnergyCost;
-        public ModConfigSpec.IntValue extruderModule2EnergyCost;
-        public ModConfigSpec.IntValue flingerModuleEnergyCost;
-        public ModConfigSpec.IntValue fluidModuleEnergyCost;
-        public ModConfigSpec.IntValue fluidModule2EnergyCost;
-        public ModConfigSpec.IntValue placerModuleEnergyCost;
-        public ModConfigSpec.IntValue playerModuleEnergyCost;
-        public ModConfigSpec.IntValue pullerModule1EnergyCost;
-        public ModConfigSpec.IntValue pullerModule2EnergyCost;
-        public ModConfigSpec.IntValue senderModule1EnergyCost;
-        public ModConfigSpec.IntValue senderModule2EnergyCost;
-        public ModConfigSpec.IntValue senderModule3EnergyCost;
-        public ModConfigSpec.IntValue vacuumModuleEnergyCost;
-        public ModConfigSpec.IntValue voidModuleEnergyCost;
+        public IntValue activatorModuleEnergyCost;
+        public IntValue activatorModuleEnergyCostAttack;
+        public IntValue breakerModuleEnergyCost;
+        public IntValue detectorModuleEnergyCost;
+        public IntValue distributorModuleEnergyCost;
+        public IntValue dropperModuleEnergyCost;
+        public IntValue energydistributorModuleEnergyCost;
+        public IntValue energyoutputModuleEnergyCost;
+        public IntValue extruderModule1EnergyCost;
+        public IntValue extruderModule2EnergyCost;
+        public IntValue flingerModuleEnergyCost;
+        public IntValue fluidModuleEnergyCost;
+        public IntValue fluidModule2EnergyCost;
+        public IntValue placerModuleEnergyCost;
+        public IntValue playerModuleEnergyCost;
+        public IntValue pullerModule1EnergyCost;
+        public IntValue pullerModule2EnergyCost;
+        public IntValue senderModule1EnergyCost;
+        public IntValue senderModule2EnergyCost;
+        public IntValue senderModule3EnergyCost;
+        public IntValue vacuumModuleEnergyCost;
+        public IntValue voidModuleEnergyCost;
     }
 
     public final Module module = new Module();
     public final Router router = new Router();
     public final EnergyCosts energyCosts = new EnergyCosts();
-    public final Sound sound = new Sound();
 
     CommonConfig(ModConfigSpec.Builder builder) {
         builder.push("Module");
@@ -98,10 +100,10 @@ public class CommonConfig {
                 .translation("modularrouters.gui.config.vacuumMaxRange")
                 .defineInRange("vacuumMaxRange", 12, 1, Integer.MAX_VALUE);
         module.extruder1BaseRange = builder.comment("Base range for Extruder Mk1 (no range upgrades)")
-                .translation("modularrouters.gui.config.extruder1BaseRange")
+                .translation("gui.config.extruder1BaseRange")
                 .defineInRange("extruder1BaseRange", 16, 1, Integer.MAX_VALUE);
         module.extruder1MaxRange = builder.comment("Max range for Extruder Mk1")
-                .translation("modularrouters.gui.config.extruder1MaxRange")
+                .translation("gui.config.extruder1MaxRange")
                 .defineInRange("extruder1MaxRange", 32, 1, Integer.MAX_VALUE);
         module.extruder2BaseRange = builder.comment("Base range for Extruder Mk2 (no range upgrades)")
                 .translation("modularrouters.gui.config.extruder2BaseRange")
@@ -116,10 +118,10 @@ public class CommonConfig {
                 .translation("modularrouters.gui.config.puller2MaxRange")
                 .defineInRange("puller2MaxRange", 24, 1, Integer.MAX_VALUE);
         module.fluid2BaseRange = builder.comment("Base range for Fluid Mk2 (no range upgrades)")
-                .translation("modularrouters.gui.config.fluid2BaseRange")
+                .translation("gui.config.fluid2BaseRange")
                 .defineInRange("fluid2BaseRange", 12, 1, Integer.MAX_VALUE);
         module.fluid2MaxRange = builder.comment("Max range for Fluid Mk2")
-                .translation("modularrouters.gui.config.fluid2MaxRange")
+                .translation("gui.config.fluid2MaxRange")
                 .defineInRange("fluid2MaxRange", 24, 1, Integer.MAX_VALUE);
         module.senderParticles = builder.comment("Should Sender modules show particle effects when working?")
                 .translation("modularrouters.gui.config.senderParticles")
@@ -146,7 +148,7 @@ public class CommonConfig {
                 .translation("modularrouters.gui.config.extruderPushEntities")
                 .define("extruderPushEntities", true);
         module.breakerHarvestLevelLimit = builder.comment("Should Breaker & Extruder Mk1 Modules respect the harvest level of the pickaxe used to craft them? (e.g. craft with an Iron Pickaxe => can't break Obsidian")
-                .translation("modularrouters.gui.config.breakerHarvestLevelLimit")
+                .translation("gui.config.breakerHarvestLevelLimit")
                 .define("breakerHarvestLevelLimit", true);
         module.dimensionBlacklist = builder.comment("Dimension ID's which the Sender Mk3 cannot send to or from, and the Player Module cannot operate (both router dimension and player dimension are checked). This can be wildcarded, e.g. 'somemod:*' blacklists all dimensions added by the mod 'somemod'")
                 .translation("modularrouters.gui.config.dimensionBlacklist")
@@ -161,7 +163,7 @@ public class CommonConfig {
                 .translation("modularrouters.gui.config.ticksPerUpgrade")
                 .defineInRange("ticksPerUpgrade", 2, 1, Integer.MAX_VALUE);
         router.hardMinTickRate = builder.comment("Hard minimum tick interval for a router regardless of Speed Upgrades")
-                .translation("modularrouters.gui.config.hardMinTicks")
+                .translation("gui.config.hardMinTickRate")
                 .defineInRange("hardMinTickRate", 2, 1, Integer.MAX_VALUE);
         router.ecoTimeout = builder.comment("Router with eco mode enabled will go into low-power mode if idle for this many server ticks")
                 .translation("modularrouters.gui.config.ecoTimeout")
@@ -170,22 +172,22 @@ public class CommonConfig {
                 .translation("modularrouters.gui.config.lowPowerTickRate")
                 .defineInRange("lowPowerTickRate", 100, 1, Integer.MAX_VALUE);
         router.fluidBaseTransferRate = builder.comment("Base fluid transfer rate (mB/t in each direction) for a router")
-                .translation("modularrouters.gui.config.fluidBaseTransferRate")
+                .translation("gui.config.fluidBaseTransferRate")
                 .defineInRange("fluidBaseTransferRate", 50, 1, Integer.MAX_VALUE);
         router.fluidMaxTransferRate = builder.comment("Max fluid transfer rate (mB/t in each direction) for a router")
                 .translation("modularrouters.gui.config.baseTickRate")
                 .defineInRange("fluidMaxTransferRate", 400, 1, Integer.MAX_VALUE);
-        router.mBperFluidUpgrade = builder.comment("Fluid transfer rate increase per Fluid Transfer Upgrade")
-                .translation("modularrouters.gui.config.mBperFluidUpgrade")
+        router.mBperFluidUpgade = builder.comment("Fluid transfer rate increase per Fluid Transfer Upgrade")
+                .translation("gui.config.mBperFluidUpgade")
                 .defineInRange("mBperFluidUpgade", 10, 1, Integer.MAX_VALUE);
         router.fePerEnergyUpgrade = builder.comment("FE capacity per Energy Upgrade")
-                .translation("modularrouters.gui.config.fePerEnergyUpgrade")
+                .translation("gui.config.fePerEnergyUpgrade")
                 .defineInRange("fePerEnergyUpgrade", 50_000, 1, Integer.MAX_VALUE);
         router.feXferPerEnergyUpgrade = builder.comment("FE transfer rate (FE/t) per Energy Upgrade")
-                .translation("modularrouters.gui.config.feXferPerEnergyUpgrade")
+                .translation("gui.config.feXferPerEnergyUpgrade")
                 .defineInRange("feXferPerEnergyUpgrade", 1000, 1, Integer.MAX_VALUE);
         router.blockBreakXPDrops = builder.comment("Should block-breaking modules drop XP where appropriate? (ore mining etc.)")
-                .translation("modularrouters.gui.config.blockBreakXPDrops")
+                .translation("gui.config.blockBreakXPDrops")
                 .define("blockBreakXPDrops", true);
         builder.pop();
 
@@ -257,15 +259,5 @@ public class CommonConfig {
                 .translation("modularrouters.gui.config.voidModuleEnergyCost")
                 .defineInRange("voidModuleEnergyCost", 0, 0, Integer.MAX_VALUE);
         builder.pop();
-
-        builder.push("Sound");
-        sound.bleepVolume = builder.comment("Volume of the bleep played when various operations are done with modules/upgrades/etc. such as binding to an inventory, setting camo...")
-                .translation("modularrouters.gui.config.moduleBindVolume")
-                .defineInRange("bleepVolume", 0.5, 0.0, 2.0);
-        builder.pop();
-    }
-
-    public static class Sound {
-        public ModConfigSpec.DoubleValue bleepVolume;
     }
 }

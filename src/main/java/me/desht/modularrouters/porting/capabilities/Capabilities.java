@@ -1,6 +1,5 @@
 package me.desht.modularrouters.porting.capabilities;
 
-import me.desht.modularrouters.api.matching.MatcherProvider;
 import me.desht.modularrouters.porting.energy.EnergyAdapters;
 import me.desht.modularrouters.porting.energy.IEnergyStorage;
 import me.desht.modularrouters.porting.fluids.capability.FluidStorageHandler;
@@ -77,9 +76,6 @@ public final class Capabilities {
             ContainerItemContext context = ContainerItemContext.withConstant(stack);
             var storage = context.find(FluidStorage.ITEM);
             return storage == null ? null : (T) new me.desht.modularrouters.porting.fluids.capability.ConstantItemFluidStorageHandler(storage, stack);
-        }
-        if (capability.apiClass() == MatcherProvider.class && stack.getItem() instanceof MatcherProvider provider) {
-            return (T) provider;
         }
         return null;
     }

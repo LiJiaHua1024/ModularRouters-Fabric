@@ -1,5 +1,4 @@
 package me.desht.modularrouters.util;
-
 import com.google.common.primitives.Ints;
 import com.google.common.util.concurrent.AbstractListeningExecutorService;
 import me.desht.modularrouters.ModularRouters;
@@ -8,6 +7,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import javax.annotation.Nonnull;
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
@@ -51,6 +51,16 @@ public final class Scheduler extends AbstractListeningExecutorService {
     }
 
     /**
+     * <p>Return {@link #client()} if {@code side} is {@code Side.CLIENT}, {@link #server()} otherwise.</p>
+     *
+     * @param side the side
+     * @return a Scheduler for the side
+     */
+    public static Scheduler forSide(EnvType side) {
+        return side == EnvType.CLIENT ? client : server;
+    }
+
+    /**
      * <p>Execute the given task after {@code tickDelay} ticks have passed.</p>
      *
      * @param r         the task
@@ -79,18 +89,16 @@ public final class Scheduler extends AbstractListeningExecutorService {
         server = new Scheduler();
     }
 
+    public void onTick() {
+        tick();
+    }
+
     // this is the queue that holds new tasks until they are picked up by the main thread
     private final ConcurrentLinkedQueue<Task> inputQueue = new ConcurrentLinkedQueue<>();
 
     // only used by the main thread
     private Task[] activeTasks = new Task[5];
     private int size = 0; // actual number of tasks in the above array, used for adding to the end
-
-    public void clear() {
-        inputQueue.clear();
-        activeTasks = new Task[5];
-        size = 0;
-    }
 
     public void tick() {
         Task[] activeTasks = this.activeTasks;
@@ -104,7 +112,7 @@ public final class Scheduler extends AbstractListeningExecutorService {
             while (idx < size) {
                 Task t = activeTasks[idx];
                 if (!checkedExecute(t)) {
-                    // task needs to be removed, null out its slot
+                    // task needs to be removed, null out it's slot
                     activeTasks[idx] = null;
                     if (free == -1) {
                         // if this is the first task to be removed, set it as the compaction target
@@ -122,7 +130,6 @@ public final class Scheduler extends AbstractListeningExecutorService {
             if (free != -1) {
                 this.size = free;
             }
-            size = this.size;
         }
         {
             // handle new tasks
@@ -138,8 +145,7 @@ public final class Scheduler extends AbstractListeningExecutorService {
                         activeTasks = this.activeTasks = newArr;
                     }
                     activeTasks[size] = task;
-                    size++;
-                    this.size = size;
+                    this.size++;
                 }
             }
         }
@@ -191,7 +197,13 @@ public final class Scheduler extends AbstractListeningExecutorService {
         }
     }
 
-    private record WrappedRunnable(Runnable task) implements Task {
+    private static class WrappedRunnable implements Task {
+        private final Runnable task;
+
+        public WrappedRunnable(Runnable task) {
+            this.task = task;
+        }
+
         @Override
         public boolean execute() {
             task.run();
@@ -240,14 +252,14 @@ public final class Scheduler extends AbstractListeningExecutorService {
     @Override
     @Deprecated
     public List<Runnable> shutdownNow() {
-        return List.of();
+        return Collections.emptyList();
     }
 
     /**
      * @param timeout the timeout
      * @param unit    TimeUnit
      * @return always false
-     * @throws InterruptedException if interrupted
+     * @throws InterruptedException
      * @deprecated this ExecutorService cannot be shut down, always returns false after sleeping for the specified
      * amount of time
      */

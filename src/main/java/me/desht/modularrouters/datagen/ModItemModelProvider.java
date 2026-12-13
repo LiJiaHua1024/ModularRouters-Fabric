@@ -9,18 +9,18 @@ import me.desht.modularrouters.item.upgrade.UpgradeItem;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
-import me.desht.modularrouters.porting.registries.DeferredItem;
+import net.minecraftforge.client.model.generators.ItemModelBuilder;
+import net.minecraftforge.client.model.generators.ItemModelProvider;
+import net.minecraftforge.client.model.generators.ModelFile;
+import net.minecraftforge.common.data.ExistingFileHelper;
+import net.minecraftforge.registries.RegistryObject;
 
 import javax.annotation.Nonnull;
 
 import static me.desht.modularrouters.datagen.ModBlockStateProvider.modid;
 
 public class ModItemModelProvider extends ItemModelProvider {
-    private static final ResourceLocation GENERATED = ResourceLocation.parse("item/generated");
+    private static final ResourceLocation GENERATED = new ResourceLocation("item/generated");
 
     public ModItemModelProvider(DataGenerator generator, ExistingFileHelper existingFileHelper) {
         super(generator.getPackOutput(), ModularRouters.MODID, existingFileHelper);
@@ -34,38 +34,38 @@ public class ModItemModelProvider extends ItemModelProvider {
 
     @Override
     protected void registerModels() {
-        for (DeferredItem<? extends Item> registryObject : ModItems.REGISTRY_OBJECTS) {
+        for (RegistryObject<? extends Item> registryObject : ModItems.REGISTRY_OBJECTS) {
             String name = registryObject.getId().getPath();
-            switch (registryObject.get()) {
-                case ModuleItem moduleItem -> {
-                    if (moduleItem == ModItems.DISTRIBUTOR_MODULE.get() || moduleItem == ModItems.ENERGY_DISTRIBUTOR_MODULE.get()) {
-                        // special case; distributor module has a model override based on its mode
-                        ModelFile pullVariant = simpleItemVariant(registryObject, "_pull",
-                                modid("item/module/module_layer0"),
-                                modid("item/module/module_layer1"),
-                                modid("item/module/%s_pull", name));
-                        simpleItem(registryObject,
-                                modid("item/module/module_layer0"),
-                                modid("item/module/module_layer1"),
-                                modid("item/module/" + name))
-                                .override().predicate(modLoc("mode"), 0.5f).model(pullVariant);
-                    } else {
-                        simpleItem(registryObject,
-                                modid("item/module/module_layer0"),
-                                modid("item/module/module_layer1"),
-                                modid("item/module/" + name));
-                    }
+            Item item = registryObject.get();
+            if (item instanceof ModuleItem) {
+                if (item == ModItems.DISTRIBUTOR_MODULE.get()) {
+                    // special case; distributor module has a model override based on its mode
+                    ModelFile distributorPull = simpleItemVariant(ModItems.DISTRIBUTOR_MODULE, "_pull",
+                            modid("item/module/module_layer0"),
+                            modid("item/module/module_layer1"),
+                            modid("item/module/distributor_module_pull"));
+                    simpleItem(ModItems.DISTRIBUTOR_MODULE,
+                            modid("item/module/module_layer0"),
+                            modid("item/module/module_layer1"),
+                            modid("item/module/distributor_module"))
+                            .override().predicate(modLoc("mode"), 0.5f).model(distributorPull);
+                } else {
+                    simpleItem(registryObject,
+                            modid("item/module/module_layer0"),
+                            modid("item/module/module_layer1"),
+                            modid("item/module/" + name));
                 }
-                case UpgradeItem upgradeItem -> simpleItem(registryObject,
+            } else if (item instanceof UpgradeItem) {
+                simpleItem(registryObject,
                         modid("item/upgrade/upgrade_layer0"),
                         modid("item/upgrade/upgrade_layer1"),
                         modid("item/upgrade/" + name));
-                case AugmentItem augmentItem -> simpleItem(registryObject,
+            } else if (item instanceof AugmentItem) {
+                simpleItem(registryObject,
                         modid("item/augment/augment_layer0"),
                         modid("item/augment/" + name));
-                case SmartFilterItem smartFilterItem -> simpleItem(registryObject, modid("item/filter/" + name));
-                default -> {
-                }
+            } else if (item instanceof SmartFilterItem) {
+                simpleItem(registryObject, modid("item/filter/" + name));
             }
         }
 
@@ -77,7 +77,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         withExistingParent("manual", GENERATED).texture("layer0", modid("item/manual"));
     }
 
-    private ItemModelBuilder simpleItem(DeferredItem<? extends Item> item, String... textures) {
+    private ItemModelBuilder simpleItem(RegistryObject<? extends Item> item, String... textures) {
         return simpleItem(item.getId(), textures);
     }
 
@@ -89,7 +89,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         return builder;
     }
 
-    private ItemModelBuilder simpleItemVariant(DeferredItem<? extends Item> item, String suffix, String... textures) {
+    private ItemModelBuilder simpleItemVariant(RegistryObject<? extends Item> item, String suffix, String... textures) {
         ItemModelBuilder builder = withExistingParent(item.getId().getPath() + suffix, GENERATED);
         for (int i = 0; i < textures.length; i++) {
             builder.texture("layer" + i, textures[i]);

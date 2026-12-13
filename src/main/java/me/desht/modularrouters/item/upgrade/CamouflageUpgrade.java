@@ -1,14 +1,15 @@
 package me.desht.modularrouters.item.upgrade;
 
-import me.desht.modularrouters.ModularRoutersTags;
-import me.desht.modularrouters.block.CamouflageableBlock;
+import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.core.ModBlocks;
-import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.core.ModSounds;
+import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -28,11 +29,12 @@ public class CamouflageUpgrade extends UpgradeItem {
     }
 
     private static void setCamoState(ItemStack stack, BlockState camoState) {
-        stack.set(ModDataComponents.CAMOUFLAGE.get(), camoState);
+        stack.getOrCreateTagElement(ModularRouters.MODID).put(NBT_STATE_NAME, NbtUtils.writeBlockState(camoState));
     }
 
     private static BlockState getCamoState(ItemStack stack) {
-        return stack.get(ModDataComponents.CAMOUFLAGE.get());
+        CompoundTag tag = stack.getTagElement(ModularRouters.MODID);
+        return tag != null ? NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag.getCompound(NBT_STATE_NAME)) : null;
     }
 
     private static Component getCamoStateDisplayName(ItemStack stack) {
@@ -59,12 +61,11 @@ public class CamouflageUpgrade extends UpgradeItem {
                         .append(getCamoStateDisplayName(stack))
                         .withStyle(ChatFormatting.YELLOW), true);
             } else {
-                player.playSound(ModSounds.SUCCESS.get(), ConfigHolder.common.sound.bleepVolume.get().floatValue(), 1.5f);
+                player.playSound(ModSounds.SUCCESS.get(), ConfigHolder.client.sound.bleepVolume.get().floatValue(), 1.5f);
             }
             return InteractionResult.SUCCESS;
         } else if (ctx.getLevel().isClientSide) {
             player.playSound(ModSounds.ERROR.get(), 1.0f, 1.0f);
-            player.displayClientMessage(Component.translatable("modularrouters.chatText.misc.badCamoBlock").withStyle(ChatFormatting.RED), true);
             return InteractionResult.FAIL;
         }
         return InteractionResult.PASS;
@@ -82,9 +83,8 @@ public class CamouflageUpgrade extends UpgradeItem {
     }
 
     private static boolean isBlockOKForCamo(BlockState state) {
-        // trying to camo a router as another camo block = recursion hell
-        return state.getRenderShape() == RenderShape.MODEL && !(state.getBlock() instanceof CamouflageableBlock)
-                && !state.is(ModularRoutersTags.Blocks.CAMO_BLACKLIST)
-                && !BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("chiselsandbits");
+        // trying to camo a router as itself = recursion hell
+        return state.getRenderShape() == RenderShape.MODEL && state.getBlock() != ModBlocks.MODULAR_ROUTER.get()
+                && !MiscUtil.getRegistryName(state.getBlock()).orElseThrow().getNamespace().equals("chiselsandbits");
     }
 }

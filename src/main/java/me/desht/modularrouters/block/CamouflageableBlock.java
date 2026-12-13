@@ -1,11 +1,12 @@
 package me.desht.modularrouters.block;
 
 import me.desht.modularrouters.block.tile.ICamouflageable;
+import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -14,6 +15,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public abstract class CamouflageableBlock extends Block {
+
     CamouflageableBlock(Properties props) {
         super(props);
     }
@@ -28,6 +30,11 @@ public abstract class CamouflageableBlock extends Block {
     public VoxelShape getShape(BlockState state, BlockGetter reader, BlockPos pos, CollisionContext ctx) {
         ICamouflageable camo = getCamoState(reader, pos);
         return camo == null ? getUncamouflagedShape(state, reader, pos, ctx) : camo.getCamouflage().getShape(reader, pos, ctx);
+    }
+
+    public int getCamoLightEmission(BlockState state, BlockGetter world, BlockPos pos) {
+        ICamouflageable camo = getCamoState(world, pos);
+        return camo == null || !camo.extendedMimic() || isBlacklisted(camo.getCamouflage()) ? state.getLightEmission() : camo.getCamouflage().getLightEmission();
     }
 
     @Override
@@ -60,6 +67,13 @@ public abstract class CamouflageableBlock extends Block {
         return camo == null || !camo.extendedMimic() ? super.getDestroyProgress(state, player, worldIn, pos) : camo.getCamouflage().getDestroyProgress(player, worldIn, pos);
     }
 
+    public float getCamoExplosionResistance(BlockState state, BlockGetter world, BlockPos pos, Explosion explosion) {
+        ICamouflageable camo = getCamoState(world, pos);
+        return camo == null || !camo.extendedMimic() ?
+                getExplosionResistance() :
+                camo.getCamouflage().getBlock().getExplosionResistance();
+    }
+
     @Override
     public boolean propagatesSkylightDown(BlockState state, BlockGetter reader, BlockPos pos) {
         ICamouflageable camo = getCamoState(reader, pos);
@@ -69,7 +83,7 @@ public abstract class CamouflageableBlock extends Block {
     public ICamouflageable getCamoState(BlockGetter blockAccess, BlockPos pos) {
         if (blockAccess == null || pos == null) return null;
         BlockEntity te = blockAccess.getBlockEntity(pos);
-        return te instanceof ICamouflageable c && c.getCamouflage() != null && !(c.getCamouflage().getBlock() instanceof CamouflageableBlock) ? c : null;
+        return te instanceof ICamouflageable c && c.getCamouflage() != null ? c : null;
     }
 
     @Override
@@ -111,6 +125,8 @@ public abstract class CamouflageableBlock extends Block {
     public boolean isBlacklisted(BlockState camouflage) {
         // C&B chiseled blocks also have some camo functionality, and this can cause a recursive loop
         // https://github.com/desht/ModularRouters/issues/116
-        return BuiltInRegistries.BLOCK.getKey(camouflage.getBlock()).getNamespace().equals("chiselsandbits");
+        return MiscUtil.getRegistryName(camouflage.getBlock())
+                .map(regName -> regName.getNamespace().equals("chiselsandbits"))
+                .orElse(false);
     }
 }

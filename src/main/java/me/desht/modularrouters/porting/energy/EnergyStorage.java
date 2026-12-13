@@ -2,8 +2,9 @@ package me.desht.modularrouters.porting.energy;
 
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.Tag;
 
 /**
  * Transaction-aware energy storage used by the Fabric port.  It preserves the
@@ -134,13 +135,15 @@ public class EnergyStorage extends SnapshotParticipant<Long> implements IEnergyS
         return capacity;
     }
 
-    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
-        CompoundTag tag = new CompoundTag();
-        tag.putInt("energy", energy);
-        return tag;
+    public Tag serializeNBT() {
+        return IntTag.valueOf(energy);
     }
 
-    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
-        energy = Math.max(0, Math.min(capacity, tag.getInt("energy")));
+    public void deserializeNBT(Tag nbt) {
+        if (nbt instanceof IntTag intTag) {
+            energy = Math.max(0, Math.min(capacity, intTag.getAsInt()));
+        } else if (nbt instanceof CompoundTag tag) {
+            energy = Math.max(0, Math.min(capacity, tag.getInt("energy")));
+        }
     }
 }

@@ -1,7 +1,7 @@
 package me.desht.modularrouters.integration;
 
-/** Optional NeoForge-only integrations are intentionally absent from the Fabric port. */
-public final class IntegrationHandler {
-    private IntegrationHandler() {
+public class IntegrationHandler {
+    public static void registerAll() {
+        // Optional third-party integrations (TOP/JEI/WAILA) are soft-isolated on Fabric 1.20.1
     }
 }

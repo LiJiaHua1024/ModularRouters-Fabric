@@ -2,6 +2,7 @@ package me.desht.modularrouters.container;
 
 import me.desht.modularrouters.container.handler.GhostItemHandler;
 import me.desht.modularrouters.util.MFLocator;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
@@ -19,6 +20,10 @@ public abstract class AbstractInvSmartFilterMenu extends AbstractSmartFilterMenu
     private static final int PLAYER_HOTBAR_Y = 220;
 
     public final IItemHandlerModifiable handler;
+
+    protected AbstractInvSmartFilterMenu(MenuType<?> menuType, int windowId, Inventory invPlayer, FriendlyByteBuf extraData) {
+        this(menuType, windowId, invPlayer, MFLocator.fromBuffer(extraData));
+    }
 
     protected AbstractInvSmartFilterMenu(MenuType<?> menuType, int windowId, Inventory invPlayer, MFLocator locator) {
         super(menuType, windowId, invPlayer, locator);
@@ -43,19 +48,21 @@ public abstract class AbstractInvSmartFilterMenu extends AbstractSmartFilterMenu
 
     @Override
     public ItemStack quickMoveStack(Player playerIn, int index) {
+        ItemStack stack;
         Slot slot = slots.get(index);
 
         if (slot != null && slot.hasItem()) {
             ItemStack stackInSlot = slot.getItem();
-            ItemStack stack = stackInSlot.copyWithCount(1);
+            stack = stackInSlot.copy();
+            stack.setCount(1);
 
             if (index == 0) {
                 // shift-clicking in the ghost slot: clear it from the filter
                 slot.set(ItemStack.EMPTY);
             } else if (index >= 1) {
                 // shift-clicking in player inventory: copy it into the ghost slot
-                // but don't remove it from player inventory
-                Slot s = slots.getFirst();
+                // but don't remove it from playerpack inventory
+                Slot s = slots.get(0);
                 s.set(stack);
                 slot.set(stackInSlot);
             }
@@ -67,10 +74,16 @@ public abstract class AbstractInvSmartFilterMenu extends AbstractSmartFilterMenu
     public void clicked(int slot, int dragType, ClickType clickTypeIn, Player player) {
         switch (clickTypeIn) {
             case PICKUP:
-            case QUICK_CRAFT:
                 // normal left-click
                 if (slot == 0) {
-                    slots.get(slot).set(getCarried().isEmpty() ? ItemStack.EMPTY : getCarried().copyWithCount(1));
+                    Slot s = slots.get(slot);
+                    if (!getCarried().isEmpty()) {
+                        ItemStack stack1 = getCarried().copy();
+                        stack1.setCount(1);
+                        s.set(stack1);
+                    } else {
+                        s.set(ItemStack.EMPTY);
+                    }
                     return;
                 }
             case THROW:

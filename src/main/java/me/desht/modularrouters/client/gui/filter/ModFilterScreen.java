@@ -4,27 +4,26 @@ import com.google.common.collect.Lists;
 import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.client.gui.filter.Buttons.DeleteButton;
 import me.desht.modularrouters.client.gui.widgets.button.BackButton;
+import me.desht.modularrouters.client.util.GuiUtil;
 import me.desht.modularrouters.container.AbstractSmartFilterMenu;
 import me.desht.modularrouters.item.smartfilter.ModFilter;
-import me.desht.modularrouters.network.messages.FilterUpdateMessage;
+import me.desht.modularrouters.network.FilterSettingsMessage;
+import me.desht.modularrouters.network.FilterSettingsMessage.Operation;
+import me.desht.modularrouters.network.PacketHandler;
 import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.util.ModNameCache;
-import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import me.desht.modularrouters.porting.network.PacketDistributor;
 
-import java.util.*;
-
-import static me.desht.modularrouters.util.MiscUtil.xlate;
-import me.desht.modularrouters.client.ClientPacketDistributor;
+import java.util.List;
 
 public class ModFilterScreen extends AbstractFilterContainerScreen {
-    private static final ResourceLocation TEXTURE_LOCATION = MiscUtil.RL("textures/gui/modfilter.png");
+    private static final ResourceLocation TEXTURE_LOCATION = new ResourceLocation(ModularRouters.MODID, "textures/gui/modfilter.png");
 
     private static final int GUI_WIDTH = 176;
     private static final int GUI_HEIGHT = 252;
@@ -43,37 +42,35 @@ public class ModFilterScreen extends AbstractFilterContainerScreen {
         this.imageHeight = GUI_HEIGHT;
 
         mods.addAll(ModFilter.getModList(filterStack));
+        mods.forEach(s -> ModularRouters.LOGGER.info("mod: " + s));
     }
 
     @Override
     public void init() {
         super.init();
 
-        if (menu.getLocator().filterSlot() >= 0) {
+        if (menu.getLocator().filterSlot >= 0) {
             addRenderableWidget(new BackButton(leftPos - 12, topPos, p -> closeGUI()));
         }
         addRenderableWidget(new Buttons.AddButton(leftPos + 154, topPos + 19, p -> {
             if (!modId.isEmpty()) {
-                Set<String> updatedMods = new LinkedHashSet<>(mods);
-                updatedMods.add(modId);
-                sendModsToServer(updatedMods);
-                getMenu().slots.getFirst().set(ItemStack.EMPTY);
+                CompoundTag ext = new CompoundTag();
+                ext.putString("ModId", modId);
+                PacketHandler.NETWORK.sendToServer(new FilterSettingsMessage(Operation.ADD_STRING, menu.getLocator(), ext));
+                getMenu().slots.get(0).set(ItemStack.EMPTY);
             }
         }));
         deleteButtons.clear();
         for (int i = 0; i < ModFilter.MAX_SIZE; i++) {
             DeleteButton b = new DeleteButton(leftPos + 8, topPos + 44 + i * 19, i, button -> {
-                sendModsToServer(button.removeFromList(new ArrayList<>(mods)));
+                CompoundTag ext = new CompoundTag();
+                ext.putInt("Pos", ((DeleteButton) button).getId());
+                PacketHandler.NETWORK.sendToServer(new FilterSettingsMessage(Operation.REMOVE_AT, menu.getLocator(), ext));
             });
             addRenderableWidget(b);
             deleteButtons.add(b);
         }
         updateDeleteButtonVisibility();
-    }
-
-    private void sendModsToServer(Collection<String> newMods) {
-        ItemStack newStack = Util.make(filterStack.copy(), s -> ModFilter.setModList(s, List.copyOf(newMods)));
-        ClientPacketDistributor.sendToServer(new FilterUpdateMessage(menu.getLocator(), newStack));
     }
 
     private void updateDeleteButtonVisibility() {
@@ -84,10 +81,8 @@ public class ModFilterScreen extends AbstractFilterContainerScreen {
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        Component txt = filterStack.getHoverName().copy().append(" ").append(
-                menu.getRouter() != null ? xlate("modularrouters.guiText.label.installed") : Component.empty()
-        );
-        graphics.drawString(font, txt, this.imageWidth / 2 - font.width(txt) / 2, 8, 0x404040, false);
+        String title = filterStack.getHoverName().getString() + (menu.getRouter() != null ? I18n.get("modularrouters.guiText.label.installed") : "");
+        graphics.drawString(font, title, this.imageWidth / 2 - font.width(title) / 2, 8, 0x404040, false);
 
         if (!modName.isEmpty()) {
             graphics.drawString(font, modName, 29, 23, 0x404040, false);
@@ -103,11 +98,11 @@ public class ModFilterScreen extends AbstractFilterContainerScreen {
     public void containerTick() {
         super.containerTick();
 
-        ItemStack inSlot = getMenu().getItems().getFirst();
+        ItemStack inSlot = getMenu().getItems().get(0);
         if (inSlot.isEmpty() && !prevInSlot.isEmpty()) {
             modId = modName = "";
         } else if (!inSlot.isEmpty() && (prevInSlot.isEmpty() || !MiscUtil.sameItemStackIgnoreDurability(inSlot, prevInSlot))) {
-            modId = BuiltInRegistries.ITEM.getKey(inSlot.getItem()).getNamespace();
+            modId = MiscUtil.getRegistryName(inSlot.getItem()).map(ResourceLocation::getNamespace).orElse("?");
             modName = ModNameCache.getModName(modId);
         }
         prevInSlot = inSlot;

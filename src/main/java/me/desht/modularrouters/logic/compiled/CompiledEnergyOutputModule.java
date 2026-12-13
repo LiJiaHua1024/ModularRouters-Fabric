@@ -2,7 +2,7 @@ package me.desht.modularrouters.logic.compiled;
 
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import net.minecraft.world.item.ItemStack;
-import me.desht.modularrouters.porting.energy.IEnergyStorage;
+import me.desht.modularrouters.porting.capabilities.ForgeCapabilities;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -16,16 +16,14 @@ public class CompiledEnergyOutputModule extends CompiledModule {
     public boolean execute(@Nonnull ModularRouterBlockEntity router) {
         if (getTarget() == null) return false;
 
-        IEnergyStorage routerStorage = router.getEnergyStorage();
-        IEnergyStorage otherStorage = getTarget().getEnergyHandler().orElse(null);
-
-        if (routerStorage != null && otherStorage != null) {
-            int toExtract = routerStorage.extractEnergy(router.getEnergyXferRate(), true);
-            int inserted = otherStorage.receiveEnergy(toExtract, false);
-            routerStorage.extractEnergy(inserted, false);
-            return inserted > 0;
-        }
-
-        return false;
+        return router.getCapability(ForgeCapabilities.ENERGY)
+                .map(routerHandler -> getTarget().getEnergyHandler().map(otherHandler -> {
+                    int toExtract = routerHandler.extractEnergy(router.getEnergyXferRate(), true);
+                    int inserted = otherHandler.receiveEnergy(toExtract, false);
+                    routerHandler.extractEnergy(inserted, false);
+                    return inserted > 0;
+                }).orElse(false))
+                .orElse(false);
     }
+
 }

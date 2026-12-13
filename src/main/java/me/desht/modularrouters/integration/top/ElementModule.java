@@ -3,33 +3,34 @@ package me.desht.modularrouters.integration.top;
 import mcjty.theoneprobe.api.IElement;
 import mcjty.theoneprobe.api.IElementFactory;
 import me.desht.modularrouters.item.module.ModuleItem;
-import me.desht.modularrouters.logic.settings.RelativeDirection;
+import me.desht.modularrouters.util.ModuleHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.Validate;
 
 public class ElementModule implements IElement {
     private final ItemStack stack;
-    private final RelativeDirection dir;
+    private final ModuleItem.RelativeDirection dir;
 
     public ElementModule(ItemStack stack) {
         Validate.isTrue(stack.getItem() instanceof ModuleItem, "provided item stack is not an ItemModule!");
         this.stack = stack;
-        this.dir = ModuleItem.getCommonSettings(stack).facing();
+        this.dir = ModuleHelper.getRelativeDirection(stack);
     }
 
-    public ElementModule(RegistryFriendlyByteBuf buf) {
-        this.stack = ItemStack.STREAM_CODEC.decode(buf);
-        this.dir = buf.readEnum(RelativeDirection.class);
+    public ElementModule(FriendlyByteBuf buf) {
+        this.stack = buf.readItem();
+        this.dir = buf.readEnum(ModuleItem.RelativeDirection.class);
     }
 
     @Override
     public void render(GuiGraphics graphics, int x, int y) {
         graphics.renderItem(stack, x + (getWidth() - 18) / 2, y + (getHeight() - 18) / 2);
         graphics.renderItemDecorations(Minecraft.getInstance().font, stack, x + (getWidth() - 18) / 2, y + (getHeight() - 18) / 2, dir.getSymbol());
+//        GuiUtil.renderItemStack(matrixStack, Minecraft.getInstance(), stack, x + (getWidth() - 18) / 2, y + (getHeight() - 18) / 2, dir.getSymbol());
     }
 
     @Override
@@ -43,8 +44,8 @@ public class ElementModule implements IElement {
     }
 
     @Override
-    public void toBytes(RegistryFriendlyByteBuf buffer) {
-        ItemStack.STREAM_CODEC.encode(buffer, stack);
+    public void toBytes(FriendlyByteBuf buffer) {
+        buffer.writeItem(stack);
         buffer.writeEnum(dir);
     }
 
@@ -55,7 +56,7 @@ public class ElementModule implements IElement {
 
     public static class Factory implements IElementFactory {
         @Override
-        public IElement createElement(RegistryFriendlyByteBuf buf) {
+        public IElement createElement(FriendlyByteBuf buf) {
             return new ElementModule(buf);
         }
 

@@ -1,53 +1,46 @@
 package me.desht.modularrouters.logic.compiled;
 
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import me.desht.modularrouters.api.event.ExecuteModuleEvent;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
 import me.desht.modularrouters.core.ModItems;
 import me.desht.modularrouters.item.augment.AugmentItem.AugmentCounter;
 import me.desht.modularrouters.item.module.IRangedModule;
-import me.desht.modularrouters.item.module.ITargetedModule;
 import me.desht.modularrouters.item.module.ModuleItem;
+import me.desht.modularrouters.item.module.ModuleItem.RelativeDirection;
 import me.desht.modularrouters.logic.ModuleTarget;
+import me.desht.modularrouters.logic.RouterRedstoneBehaviour;
 import me.desht.modularrouters.logic.filter.Filter;
-import me.desht.modularrouters.logic.settings.ModuleSettings;
-import me.desht.modularrouters.logic.settings.ModuleTermination;
-import me.desht.modularrouters.logic.settings.RedstoneBehaviour;
-import me.desht.modularrouters.logic.settings.RelativeDirection;
 import me.desht.modularrouters.util.BlockUtil;
 import me.desht.modularrouters.util.CountedItemStacks;
 import me.desht.modularrouters.util.MiscUtil;
+import me.desht.modularrouters.util.ModuleHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import me.desht.modularrouters.porting.items.IItemHandler;
+import me.desht.modularrouters.porting.items.ItemHandlerHelper;
 import org.apache.commons.lang3.Validate;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 public abstract class CompiledModule {
-    private final ModuleItem module;
-    protected final ModuleSettings commonSettings;
     private final Filter filter;
-    @Nullable
-    private final Direction absoluteFacing;
-    @Unmodifiable
+    private final ModuleItem module;
+    private final RelativeDirection direction;
     private final List<ModuleTarget> targets;
-    @Nullable
+    private final RouterRedstoneBehaviour behaviour;
+    private final ModuleItem.Termination termination;
+    private final Direction facing;
     private final Direction routerFacing;
+    private final int regulationAmount;
     private final AugmentCounter augmentCounter;
     private final int range, rangeSquared;
-    @Nullable
-    private final ExecuteModuleEvent event;
 
     private int lastMatchPos = 0;
     private final Map<BlockPos,Integer> lastMatchPosMap = new Object2IntOpenHashMap<>();
@@ -60,30 +53,22 @@ public abstract class CompiledModule {
      * @param router router the module is installed in, may be null for an uninstalled module
      * @param stack item stack of the module item being compiled
      */
-    protected CompiledModule(@Nullable ModularRouterBlockEntity router, ItemStack stack) {
+    CompiledModule(@Nullable ModularRouterBlockEntity router, ItemStack stack) {
         Validate.isTrue(stack.getItem() instanceof ModuleItem, "expected module item, got " + stack);
 
         module = (ModuleItem) stack.getItem();
         augmentCounter = new AugmentCounter(stack);
-        commonSettings = ModuleItem.getCommonSettings(stack);
-        range = module instanceof IRangedModule r ? r.getCurrentRange(getRangeModifier()) : 0;
+        direction = ModuleHelper.getRelativeDirection(stack);
+        range = module instanceof IRangedModule ?
+                ((IRangedModule) module).getCurrentRange(getRangeModifier()) : 0;
         rangeSquared = range * range;
-
-        if (router == null) {
-            targets = setupTargets(null, stack);
-        } else {
-            targets = setupTargets(router, stack)
-                    .stream().filter(t -> isTargetValid(router, t))
-                    .toList();
-        }
-        filter = new Filter(stack,
-                shouldStoreRawFilterItems(),
-                augmentCounter.getAugmentCount(ModItems.FILTER_ROUND_ROBIN_AUGMENT.get()) > 0,
-                router != null && router.getLevel() != null ? router.getLevel().registryAccess() : null
-        );
-        absoluteFacing = router == null ? null : router.getAbsoluteFacing(commonSettings.facing());
+        targets = setupTargets(router, stack);
+        filter = new Filter(stack, shouldStoreRawFilterItems(), augmentCounter.getAugmentCount(ModItems.FILTER_ROUND_ROBIN_AUGMENT.get()) > 0);
+        termination = ModuleHelper.getTermination(stack);
+        behaviour = ModuleHelper.getRedstoneBehaviour(stack);
+        regulationAmount = ModuleHelper.getRegulatorAmount(stack);
+        facing = router == null ? null : router.getAbsoluteFacing(direction);
         routerFacing = router == null ? null : router.getAbsoluteFacing(RelativeDirection.FRONT);
-        event = router == null ? null : new ExecuteModuleEvent(router, this);
     }
 
     /**
@@ -100,8 +85,8 @@ public abstract class CompiledModule {
         return filter;
     }
 
-    public final RelativeDirection getDirection() {
-        return commonSettings.facing();
+    public RelativeDirection getDirection() {
+        return direction;
     }
 
     protected boolean shouldStoreRawFilterItems() {
@@ -115,8 +100,8 @@ public abstract class CompiledModule {
      *
      * @return the first target as set up by {@link #setupTargets(ModularRouterBlockEntity, ItemStack)}
      */
-    public ModuleTarget getTarget() {
-        return targets.isEmpty() ? null : targets.getFirst();
+    ModuleTarget getTarget() {
+        return targets == null || targets.isEmpty() ? null : targets.get(0);
     }
 
     /**
@@ -125,41 +110,25 @@ public abstract class CompiledModule {
      *
      * @return a list of the defined targets as set up by {@link #setupTargets(ModularRouterBlockEntity, ItemStack)}
      */
-    public List<ModuleTarget> getTargets() {
+    List<ModuleTarget> getTargets() {
         return targets;
     }
 
-    public boolean shouldExecute() {
-        return !targets.isEmpty();
+    public boolean hasTarget() { return targets != null && !targets.isEmpty(); }
+
+    public ModuleItem.Termination termination() {
+        return termination;
     }
 
-    protected boolean isTargetValid(ModularRouterBlockEntity router, ModuleTarget target) {
-        if (module instanceof ITargetedModule targetedModule && !targetedModule.isRangeLimited()) {
-            return (target.isSameWorld(router.getLevel()) || targetedModule.canOperateInDimension(target.gPos.dimension()))
-                    && targetedModule.canOperateInDimension(router.getLevel().dimension());
-        } else if (module instanceof IRangedModule) {
-            return target.isSameWorld(router.getLevel()) && router.getBlockPos().distSqr(target.gPos.pos()) <= getRangeSquared();
-        }
-        return true;
-    }
-
-    public ModuleTermination termination() {
-        return commonSettings.termination();
-    }
-
-    public final RedstoneBehaviour getRedstoneBehaviour() {
-        return commonSettings.redstoneBehaviour();
+    RouterRedstoneBehaviour getRedstoneBehaviour() {
+        return behaviour;
     }
 
     public int getRegulationAmount() {
-        return augmentCounter.getAugmentCount(ModItems.REGULATOR_AUGMENT.get()) > 0 ? commonSettings.regulatorAmount() : 0;
+        return augmentCounter.getAugmentCount(ModItems.REGULATOR_AUGMENT.get()) > 0 ? regulationAmount : 0;
     }
 
-    public int getAugmentCount(Supplier<Item> augmentType) {
-        return augmentCounter.getAugmentCount(augmentType);
-    }
-
-    public int getAugmentCount(Item augmentType) {
+    int getAugmentCount(Item augmentType) {
         return augmentCounter.getAugmentCount(augmentType);
     }
 
@@ -170,33 +139,16 @@ public abstract class CompiledModule {
      *
      * @return absolute direction of the module
      */
-    @Nullable
-    public final Direction getAbsoluteFacing() {
-        return absoluteFacing;
+    Direction getFacing() {
+        return facing;
     }
 
-    /**
-     * Called immediately after the router compiles or recompiles the module, which happens if a change to any
-     * installed module item occurs (not necessarily this one). Can be overridden in subclasses to carry out any
-     * initialisation work needed, but be sure to call this super implementation!
-     *
-     * @param router the router this module is installed in
-     */
-    @ApiStatus.OverrideOnly
-    public void onCompiled(@NotNull ModularRouterBlockEntity router) {
-        if (getRedstoneBehaviour() == RedstoneBehaviour.PULSE) {
+    public void onCompiled(ModularRouterBlockEntity router) {
+        if (behaviour == RouterRedstoneBehaviour.PULSE) {
             router.setHasPulsedModules(true);
         }
     }
 
-    /**
-     * Called immediately before the router compiles or recompiles the module, which happens if a change to any
-     * installed module item occurs (not necessarily this one). Can be overridden in subclasses to carry out any
-     * cleanup work needed, but be sure to call this super implementation!
-     *
-     * @param router the router this module is installed in
-     */
-    @ApiStatus.OverrideOnly
     public void cleanup(ModularRouterBlockEntity router) {
         // does nothing by default
     }
@@ -209,7 +161,7 @@ public abstract class CompiledModule {
      * @param size size of the inventory being searched
      * @return the last position including offset, and wrapped to start of inventory if necessary
      */
-    protected int getLastMatchPos(BlockPos key, int offset, int size) {
+    private int getLastMatchPos(BlockPos key, int offset, int size) {
         int pos = (key == null ? lastMatchPos : lastMatchPosMap.getOrDefault(key, 0)) + offset;
         while (pos >= size) pos -= size;
         return pos;
@@ -220,7 +172,7 @@ public abstract class CompiledModule {
      *
      * @param lastMatchPos last matched position
      */
-    protected void setLastMatchPos(BlockPos key, int lastMatchPos) {
+    private void setLastMatchPos(BlockPos key, int lastMatchPos) {
         if (key == null)
             this.lastMatchPos = lastMatchPos;
         else
@@ -235,21 +187,18 @@ public abstract class CompiledModule {
      * @param stack the module itemstack
      * @return a list of router target objects (for most modules this is a singleton list)
      */
-    @Unmodifiable
-    protected List<ModuleTarget> setupTargets(ModularRouterBlockEntity router, ItemStack stack) {
-        if (router == null || (module.isDirectional() && getDirection() == RelativeDirection.NONE)) {
-            return List.of();
-        } else if (module instanceof ITargetedModule) {
-            return List.copyOf(ITargetedModule.getTargets(stack, !router.nonNullLevel().isClientSide));
+    List<ModuleTarget> setupTargets(ModularRouterBlockEntity router, ItemStack stack) {
+        if (router == null || (module.isDirectional() && direction == RelativeDirection.NONE)) {
+            return null;
         }
-        Direction facing = router.getAbsoluteFacing(getDirection());
+        Direction facing = router.getAbsoluteFacing(direction);
         BlockPos pos = router.getBlockPos().relative(facing);
         String blockName = BlockUtil.getBlockName(router.getLevel(), pos);
         GlobalPos gPos = MiscUtil.makeGlobalPos(router.nonNullLevel(), pos);
-        return List.of(new ModuleTarget(gPos, facing.getOpposite(), blockName));
+        return Collections.singletonList(new ModuleTarget(gPos, facing.getOpposite(), blockName));
     }
 
-    public int getItemsPerTick(ModularRouterBlockEntity router) {
+    int getItemsPerTick(ModularRouterBlockEntity router) {
         int n = augmentCounter.getAugmentCount(ModItems.STACK_AUGMENT.get());
         return n > 0 ? Math.min(1 << n, 64) : router.getItemsPerTick();
     }
@@ -263,7 +212,7 @@ public abstract class CompiledModule {
      * @param router the router
      * @return items actually transferred
      */
-    public final ItemStack transferToRouter(IItemHandler handler, @Nullable BlockPos key, ModularRouterBlockEntity router) {
+    ItemStack transferToRouter(IItemHandler handler, @Nullable BlockPos key, ModularRouterBlockEntity router) {
         CountedItemStacks count = getRegulationAmount() > 0 ? new CountedItemStacks(handler) : null;
 
         ItemStack wanted = findItemToPull(router, handler, key, getItemsPerTick(router), count);
@@ -273,24 +222,22 @@ public abstract class CompiledModule {
 
         ItemStack transferred = ItemStack.EMPTY;
         for (int i = 0; i < handler.getSlots(); i++) {
-            int slot = getLastMatchPos(key, i, handler.getSlots());
-            ItemStack toPull = handler.extractItem(slot, wanted.getCount(), true);
+            int pos = getLastMatchPos(key, i, handler.getSlots());
+            ItemStack toPull = handler.extractItem(pos, wanted.getCount(), true);
             if (toPull.isEmpty()) {
-                // we'd found an item to pull, but it looks like this handler doesn't allow us to extract it
-                // give up, but advance the last match pos, so we don't get stuck trying this slot forever
-                setLastMatchPos(key, (slot + 1) % handler.getSlots());
+                // we'd found an item to pull but it looks like this handler doesn't allow us to extract it
+                // give up, but advance the last match pos so we don't get stuck trying this slot forever
+                setLastMatchPos(key, (pos + 1) % handler.getSlots());
                 return transferred;
             }
-            if (ItemStack.isSameItemSameComponents(wanted, toPull)) {
+            if (ItemHandlerHelper.canItemStacksStack(wanted, toPull)) {
                 // this item is suitable for pulling
                 ItemStack notInserted = router.insertBuffer(toPull);
                 int inserted = toPull.getCount() - notInserted.getCount();
-                transferred = handler.extractItem(slot, inserted, false);
+                transferred = handler.extractItem(pos, inserted, false);
                 wanted.shrink(inserted);
                 if (wanted.isEmpty() || router.isBufferFull()) {
-                    if (handler.getSlots() > 0) {
-                        setLastMatchPos(key, handler.getStackInSlot(slot).isEmpty() ? (slot + 1) % handler.getSlots() : slot);
-                    }
+                    setLastMatchPos(key, handler.getStackInSlot(pos).isEmpty() ? (pos + 1) % handler.getSlots() : pos);
                     return transferred;
                 }
             }
@@ -298,23 +245,19 @@ public abstract class CompiledModule {
         return transferred;
     }
 
-    protected boolean isItemBlacklisted(ItemStack stack) {
-        return false;
-    }
-
     private ItemStack findItemToPull(ModularRouterBlockEntity router, IItemHandler handler, BlockPos key, int nToTake, CountedItemStacks count) {
         ItemStack stackInRouter = router.peekBuffer(1);
         if (!stackInRouter.isEmpty() && getFilter().test(stackInRouter) && (count == null || count.getInt(stackInRouter) - nToTake >= getRegulationAmount())) {
             // something in the router - try to pull more of that
-            return stackInRouter.copyWithCount(nToTake);
+            return ItemHandlerHelper.copyStackWithSize(stackInRouter, nToTake);
         } else if (stackInRouter.isEmpty()) {
             // router empty - just pull the next item that passes the filter
             for (int i = 0; i < handler.getSlots(); i++) {
                 int pos = getLastMatchPos(key, i, handler.getSlots());
                 ItemStack stack = handler.getStackInSlot(pos);
-                if (!isItemBlacklisted(stack) && getFilter().test(stack) && (count == null || count.getInt(stack) - nToTake >= getRegulationAmount())) {
+                if (getFilter().test(stack) && (count == null || count.getInt(stack) - nToTake >= getRegulationAmount())) {
                     setLastMatchPos(key, pos);
-                    return stack.copyWithCount(nToTake);
+                    return ItemHandlerHelper.copyStackWithSize(stack, nToTake);
                 }
             }
         }
@@ -332,35 +275,32 @@ public abstract class CompiledModule {
         return getTarget();
     }
 
-    @ApiStatus.OverrideOnly
-    public boolean checkRedstone(boolean powered, boolean pulsed) {
+    public boolean shouldRun(boolean powered, boolean pulsed) {
         return getRedstoneBehaviour().shouldRun(powered, pulsed);
     }
 
-    public boolean isRegulationOK(ModularRouterBlockEntity router, boolean inbound) {
-        if (commonSettings.regulatorAmount() == 0) return true; // no regulation
+    boolean isRegulationOK(ModularRouterBlockEntity router, boolean inbound) {
+        if (regulationAmount == 0) return true; // no regulation
         int items = router.getBufferItemStack().getCount();
-        return inbound && commonSettings.regulatorAmount() > items || !inbound && commonSettings.regulatorAmount() < items;
+        return inbound && regulationAmount > items || !inbound && regulationAmount < items;
     }
 
-    public int getRange() {
+    int getRange() {
         return range;
     }
 
-    public int getRangeSquared() {
+    int getRangeSquared() {
         return rangeSquared;
     }
 
     private int getRangeModifier() {
-        return getAugmentCount(ModItems.RANGE_UP_AUGMENT) - getAugmentCount(ModItems.RANGE_DOWN_AUGMENT);
+        return getAugmentCount(ModItems.RANGE_UP_AUGMENT.get()) - getAugmentCount(ModItems.RANGE_DOWN_AUGMENT.get());
     }
 
-    @Nullable
-    protected Direction getRouterFacing() {
+    Direction getRouterFacing() {
         return routerFacing;
     }
 
-    @ApiStatus.OverrideOnly
     public void onNeighbourChange(ModularRouterBlockEntity router) {
     }
 
@@ -370,18 +310,5 @@ public abstract class CompiledModule {
 
     public boolean careAboutItemAttributes() {
         return false;
-    }
-
-    /**
-     * {@return the module type}
-     */
-    public ModuleItem getModule() {
-        return module;
-    }
-
-    @Nullable
-    @ApiStatus.Internal
-    public ExecuteModuleEvent getEvent() {
-        return event;
     }
 }

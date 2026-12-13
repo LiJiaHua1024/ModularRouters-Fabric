@@ -16,8 +16,8 @@ public class IntegerTextField extends TextFieldWidgetMR {
 
     private static final Pattern INT_MATCHER = Pattern.compile("^-?[0-9]+$");
 
-    public IntegerTextField(Font fontrendererObj, int x, int y, int w, int h, Range<Integer> range) {
-        super(fontrendererObj, x, y, w, h);
+    public IntegerTextField(TextFieldManager parent, Font fontrendererObj, int x, int y, int par5Width, int par6Height, Range<Integer> range) {
+        super(parent, fontrendererObj, x, y, par5Width, par6Height);
 
         setRange(range);
 
@@ -31,12 +31,8 @@ public class IntegerTextField extends TextFieldWidgetMR {
         if (!INT_MATCHER.matcher(input).matches()) {
             return false;
         }
-        try {
-            long n = Long.parseLong(input);
-            return n >= range.getMinimum() && n <= range.getMaximum();
-        } catch (NumberFormatException e) {
-            return false;
-        }
+        int n = Integer.parseInt(input);
+        return range.contains(n);
     }
 
     @Override
@@ -59,9 +55,8 @@ public class IntegerTextField extends TextFieldWidgetMR {
     }
 
     @Override
-    public boolean mouseScrolled(double pMouseX, double pMouseY, double pScrollX, double pScrollY) {
-        adjustField(pScrollY > 0 ? getAdjustment() : -getAdjustment());
-        return true;
+    public void onMouseWheel(int direction) {
+        adjustField(direction > 0 ? getAdjustment() : -getAdjustment());
     }
 
     public void setValue(int val) {
@@ -101,7 +96,7 @@ public class IntegerTextField extends TextFieldWidgetMR {
     }
 
     private boolean adjustField(int adj) {
-        int newVal = (int) Mth.clamp((long) getIntValue() + adj, range.getMinimum(), range.getMaximum());
+        int newVal = Mth.clamp(getIntValue() + adj, range.getMinimum(), range.getMaximum());
         if (newVal != getIntValue()) {
             setValue("");
             insertText(Integer.toString(newVal));

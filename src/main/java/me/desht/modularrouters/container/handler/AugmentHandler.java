@@ -1,12 +1,11 @@
 package me.desht.modularrouters.container.handler;
 
+import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.block.tile.ModularRouterBlockEntity;
-import me.desht.modularrouters.block.tile.ModularRouterBlockEntity.RecompileFlag;
-import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.item.augment.AugmentItem;
 import me.desht.modularrouters.item.module.ModuleItem;
+import me.desht.modularrouters.util.ModuleHelper;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
 import me.desht.modularrouters.porting.items.ItemStackHandler;
 import org.apache.commons.lang3.Validate;
 
@@ -23,15 +22,7 @@ public class AugmentHandler extends ItemStackHandler {
         Validate.isTrue(holderStack.getItem() instanceof ModuleItem, "holder stack must be a module!");
 
         this.holderStack = holderStack;
-
-        var augmentStacks = holderStack.getOrDefault(ModDataComponents.AUGMENTS.get(), ItemContainerContents.EMPTY).stream()
-                .limit(AugmentItem.SLOTS)
-                .toList();
-        for (int i = 0; i < AugmentItem.SLOTS && i < augmentStacks.size(); i++) {
-            if (augmentStacks.get(i).getItem() instanceof AugmentItem) {
-                setStackInSlot(i, augmentStacks.get(i));
-            }
-        }
+        deserializeNBT(ModuleHelper.validateNBT(holderStack).getCompound(ModuleHelper.NBT_AUGMENTS));
     }
 
     public ItemStack getHolderStack() {
@@ -54,9 +45,10 @@ public class AugmentHandler extends ItemStackHandler {
 
     @Override
     protected int getStackLimit(int slot, @Nonnull ItemStack stack) {
-        return stack.getItem() instanceof AugmentItem augment ?
-                augment.getMaxAugments((ModuleItem) holderStack.getItem()) :
-                0;
+        if (stack.getItem() instanceof AugmentItem augment) {
+            return augment.getMaxAugments((ModuleItem) holderStack.getItem());
+        }
+        return 0;
     }
 
     @Override
@@ -65,10 +57,9 @@ public class AugmentHandler extends ItemStackHandler {
     }
 
     private void save() {
-        holderStack.set(ModDataComponents.AUGMENTS.get(), ItemContainerContents.fromItems(stacks));
-
+        ModuleHelper.validateNBTForWriting(holderStack).put(ModuleHelper.NBT_AUGMENTS, serializeNBT());
         if (router != null) {
-            router.recompileNeeded(RecompileFlag.MODULES);
+            router.recompileNeeded(ModularRouterBlockEntity.COMPILE_MODULES);
         }
     }
 }

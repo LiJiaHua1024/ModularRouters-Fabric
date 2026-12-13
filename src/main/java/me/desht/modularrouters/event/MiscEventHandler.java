@@ -8,16 +8,12 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-public final class MiscEventHandler {
-    private MiscEventHandler() {
-    }
-
+public class MiscEventHandler {
     public static void onItemCrafted(Player player, ItemStack stack, Container inventory) {
         if (stack.getItem() instanceof IPlayerOwned playerOwned) {
             // player-owned items get tagged with the creator's name & ID
             playerOwned.setOwner(stack, player);
-        }
-        if (stack.getItem() instanceof ModuleItem) {
+        } else if (stack.getItem() instanceof ModuleItem) {
             // if self-crafting a module to reset it; retrieve any augments in the module
             ItemStack moduleStack = ItemStack.EMPTY;
             for (int i = 0; i < inventory.getContainerSize(); i++) {

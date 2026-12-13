@@ -5,7 +5,6 @@ import me.desht.modularrouters.container.handler.AugmentHandler;
 import me.desht.modularrouters.container.handler.BaseModuleHandler.ModuleFilterHandler;
 import me.desht.modularrouters.core.ModMenuTypes;
 import me.desht.modularrouters.item.augment.AugmentItem;
-import me.desht.modularrouters.item.module.ModuleItem;
 import me.desht.modularrouters.item.smartfilter.SmartFilterItem;
 import me.desht.modularrouters.logic.filter.Filter;
 import me.desht.modularrouters.util.MFLocator;
@@ -16,6 +15,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import me.desht.modularrouters.porting.items.ItemHandlerHelper;
 import me.desht.modularrouters.porting.items.SlotItemHandler;
 
 import static me.desht.modularrouters.container.Layout.SLOT_X_SPACING;
@@ -39,11 +39,11 @@ public class ModuleMenu extends AbstractMRContainerMenu {
     private final MFLocator locator;
 
     public ModuleMenu(int windowId, Inventory inv, FriendlyByteBuf extra) {
-        this(ModMenuTypes.BASE_MODULE_MENU.get(), windowId, inv, MFLocator.STREAM_CODEC.decode(extra));
+        this(ModMenuTypes.BASE_MODULE_MENU.get(), windowId, inv, MFLocator.fromBuffer(extra));
     }
 
     public ModuleMenu(MenuType type, int windowId, Inventory inv, FriendlyByteBuf extra) {
-        this(type, windowId, inv, MFLocator.STREAM_CODEC.decode(extra));
+        this(type, windowId, inv, MFLocator.fromBuffer(extra));
     }
 
     public ModuleMenu(MenuType type, int windowId, Inventory inv, MFLocator locator) {
@@ -51,7 +51,7 @@ public class ModuleMenu extends AbstractMRContainerMenu {
 
         this.locator = locator;
         this.router = locator.getRouter(inv.player.level()).orElse(null);
-        assert router != null || locator.hand() != null;
+        assert router != null || locator.hand != null;
 
         ItemStack moduleStack = locator.getModuleStack(inv.player);
         this.filterHandler = new ModuleFilterHandler(moduleStack, router);
@@ -65,7 +65,7 @@ public class ModuleMenu extends AbstractMRContainerMenu {
 
         // slots for the augments
         for (int i = 0; i < AugmentItem.SLOTS; i++) {
-            addSlot(new InstalledAugmentSlot(augmentHandler, i, 78 + SLOT_X_SPACING * (i % 2), 75 + SLOT_Y_SPACING * (i / 2)));
+            addSlot(new SlotItemHandler(augmentHandler, i, 78 + SLOT_X_SPACING * (i % 2), 75 + SLOT_Y_SPACING * (i / 2)));
         }
 
         // player's main inventory - uses default locations for standard inventory texture file
@@ -99,8 +99,7 @@ public class ModuleMenu extends AbstractMRContainerMenu {
 
     @Override
     public boolean stillValid(Player playerIn) {
-        ItemStack cur = locator.getModuleStack(playerIn);
-        return (router == null || router.canPlayerAccess(playerIn)) && cur == augmentHandler.getHolderStack() && cur.getCount() == 1;
+        return router == null || !router.isRemoved();
     }
 
     @Override
@@ -160,19 +159,11 @@ public class ModuleMenu extends AbstractMRContainerMenu {
     public void clicked(int slot, int dragType, ClickType clickTypeIn, Player player) {
         boolean forceUpdate = false;
 
-        if (router == null && slot == currentSlot) {
-            // Never allow the module hosting this menu to be moved, thrown, swapped,
-            // quick-moved, or exchanged with the offhand while its augment inventory is open.
-            return;
-        }
-        if (dragType == 40 && router == null && slot == currentSlot) {
-            return;
-        }
         if (slot > HOTBAR_END) {
             slotClickExtraSlot(slot, dragType, clickTypeIn, player);
             return;
         }
-        if (slot >= AUGMENT_START && slot < AUGMENT_START + AugmentItem.SLOTS && augmentHandler.getHolderStack().getCount() != 1) {
+        if (slot >= AUGMENT_START && slot < AUGMENT_START + AugmentItem.SLOTS && augmentHandler.getHolderStack().getCount() > 1) {
             // prevent augment dupe
             return;
         }
@@ -188,7 +179,7 @@ public class ModuleMenu extends AbstractMRContainerMenu {
                     Slot s = slots.get(slot);
                     ItemStack stackOnCursor = getCarried();
                     if (stackOnCursor.isEmpty() || isItemOKForFilter(stackOnCursor, slot)) {
-                        s.set(stackOnCursor.isEmpty() ? ItemStack.EMPTY : stackOnCursor.copyWithCount(1));
+                        s.set(stackOnCursor.isEmpty() ? ItemStack.EMPTY : ItemHandlerHelper.copyStackWithSize(stackOnCursor, 1));
                     }
                     return;
                 } else if (slot >= AUGMENT_START && slot < AUGMENT_START + AugmentItem.SLOTS && augmentHandler.getHolderStack().getCount() == 1) {
@@ -224,21 +215,5 @@ public class ModuleMenu extends AbstractMRContainerMenu {
     @Override
     public boolean canDragTo(Slot p_94531_1_) {
         return false;
-    }
-
-    private static class InstalledAugmentSlot extends SlotItemHandler {
-        public InstalledAugmentSlot(AugmentHandler itemHandler, int index, int xPosition, int yPosition) {
-            super(itemHandler, index, xPosition, yPosition);
-        }
-
-        @Override
-        public int getMaxStackSize(ItemStack stack) {
-            if (stack.getItem() instanceof AugmentItem augment && getItemHandler() instanceof AugmentHandler ah) {
-                if (ah.getHolderStack().getItem() instanceof ModuleItem module) {
-                    return augment.getMaxAugments(module);
-                }
-            }
-            return super.getMaxStackSize(stack);
-        }
     }
 }

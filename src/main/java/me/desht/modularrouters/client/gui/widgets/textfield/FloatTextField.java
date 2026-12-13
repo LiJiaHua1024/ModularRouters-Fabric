@@ -4,8 +4,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.Locale;
-
 public class FloatTextField extends TextFieldWidgetMR {
     private final float min;
     private final float max;
@@ -14,8 +12,8 @@ public class FloatTextField extends TextFieldWidgetMR {
     private float coarse = 5.0f;
     private String precStr = "%.1f";
 
-    public FloatTextField(Font fontrendererObj, int x, int y, int par5Width, int par6Height, float min, float max) {
-        super(fontrendererObj, x, y, par5Width, par6Height);
+    public FloatTextField(TextFieldManager parent, Font fontrendererObj, int x, int y, int par5Width, int par6Height, float min, float max) {
+        super(parent, fontrendererObj, x, y, par5Width, par6Height);
         this.min = min;
         this.max = max;
 
@@ -51,14 +49,13 @@ public class FloatTextField extends TextFieldWidgetMR {
     }
 
     @Override
-    public boolean mouseScrolled(double pMouseX, double pMouseY, double pScrollX, double pScrollY) {
-        adjustField(pScrollY > 0 ? incr : -incr);
-        return true;
+    public void onMouseWheel(int direction) {
+        adjustField(direction > 0 ? incr : -incr);
     }
 
     public void setValue(float newVal) {
         if (newVal >= min && newVal <= max) {
-            setValue(String.format(Locale.ROOT, precStr, newVal));
+            setValue(String.format(precStr, newVal));
         }
     }
 
@@ -81,7 +78,7 @@ public class FloatTextField extends TextFieldWidgetMR {
         float newVal = Math.max(min, Math.min(max, val + adj));
         if (newVal != val) {
             setValue("");
-            insertText(String.format(Locale.ROOT, precStr, newVal));
+            insertText(String.format(precStr, newVal));
         }
         return true;
     }

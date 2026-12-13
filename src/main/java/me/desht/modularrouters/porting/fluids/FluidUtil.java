@@ -17,6 +17,17 @@ public final class FluidUtil {
     private FluidUtil() {
     }
 
+    public static me.desht.modularrouters.porting.capabilities.LazyOptional<me.desht.modularrouters.porting.fluids.capability.IFluidHandlerItem> getFluidHandler(ItemStack stack) {
+        return me.desht.modularrouters.porting.capabilities.LazyOptional.ofNullable(
+                me.desht.modularrouters.porting.capabilities.Capabilities.findItem(stack, me.desht.modularrouters.porting.capabilities.Capabilities.FluidHandler.ITEM));
+    }
+
+    public static me.desht.modularrouters.porting.capabilities.LazyOptional<IFluidHandler> getFluidHandler(
+            net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, @javax.annotation.Nullable net.minecraft.core.Direction side) {
+        return me.desht.modularrouters.porting.capabilities.LazyOptional.ofNullable(
+                me.desht.modularrouters.porting.capabilities.Capabilities.FluidHandler.BLOCK.find(level, pos, side));
+    }
+
     public static Optional<FluidStack> getFluidContained(ItemStack stack) {
         if (stack.isEmpty()) return Optional.empty();
         if (stack.is(Items.WATER_BUCKET)) return Optional.of(new FluidStack(Fluids.WATER, FluidType.BUCKET_VOLUME));

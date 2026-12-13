@@ -1,8 +1,6 @@
 package me.desht.modularrouters.logic.filter.matchers;
 
-import me.desht.modularrouters.api.matching.IItemMatcher;
-import me.desht.modularrouters.api.matching.IModuleFlags;
-import net.minecraft.core.HolderLookup;
+import me.desht.modularrouters.logic.filter.Filter;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -17,7 +15,7 @@ public class TagMatcher implements IItemMatcher {
     }
 
     @Override
-    public boolean matchItem(ItemStack stack, IModuleFlags flags, HolderLookup.Provider registryAccess) {
+    public boolean matchItem(ItemStack stack, Filter.Flags flags) {
         return tagList.stream().anyMatch(stack::is);
     }
 }

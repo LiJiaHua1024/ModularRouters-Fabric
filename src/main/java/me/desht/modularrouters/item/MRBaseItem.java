@@ -1,19 +1,21 @@
 package me.desht.modularrouters.item;
 
-import me.desht.modularrouters.util.MiscUtil;
+import me.desht.modularrouters.client.ClientSetup;
+import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.config.ConfigHolder;
+import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
-import static me.desht.modularrouters.util.MiscUtil.xlate;
-import me.desht.modularrouters.util.ClientHooks;
+import static me.desht.modularrouters.client.util.ClientUtil.xlate;
 
 public abstract class MRBaseItem extends Item {
     public MRBaseItem(Properties props) {
@@ -21,27 +23,29 @@ public abstract class MRBaseItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
-        if (context.registries() == null) return;
+    public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> list, TooltipFlag flag) {
+        if (world == null) return;
 
-        MutableComponent text = ClientHooks.moduleInfoKeyName().copy().withStyle(ChatFormatting.DARK_AQUA);
+        Component text = ClientSetup.keybindModuleInfo.getTranslatedKeyMessage();
 
-        if (ClientHooks.isModuleInfoKeyDown()) {
+        if (ClientSetup.keybindModuleInfo.isDown()) {
             addUsageInformation(stack, list);
-        } else if (ConfigHolder.client.misc.alwaysShowModuleSettings.get() || ClientHooks.hasShiftDown()) {
+        } else if (ConfigHolder.client.misc.alwaysShowModuleSettings.get() || Screen.hasShiftDown()) {
             addExtraInformation(stack, list);
-            list.add(Component.empty());
-            list.add(xlate("modularrouters.itemText.misc.holdKey", text).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            if (ClientUtil.thisScreenPassesEvents()) {
+                list.add(xlate("modularrouters.itemText.misc.holdKey", text.getString()));
+            }
         } else if (!ConfigHolder.client.misc.alwaysShowModuleSettings.get()) {
-            list.add(Component.empty());
-            Component shift = Component.literal("Shift").withStyle(ChatFormatting.DARK_AQUA);
-            list.add(xlate("modularrouters.itemText.misc.holdShiftKey", shift, text).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            if (ClientUtil.thisScreenPassesEvents()) {
+                list.add(xlate("modularrouters.itemText.misc.holdShiftKey", text.getString()));
+            }
         }
     }
 
     protected void addUsageInformation(ItemStack itemstack, List<Component> list) {
-        var key = BuiltInRegistries.ITEM.getKey(itemstack.getItem());
-        list.add(xlate(key.getNamespace() + ".itemText.usage.item." + key.getPath(), getExtraUsageParams()));
+        MiscUtil.getRegistryName(itemstack.getItem())
+                .ifPresent(regName -> MiscUtil.appendMultilineText(list, ChatFormatting.GRAY,
+                        "modularrouters.itemText.usage.item." + regName.getPath(), getExtraUsageParams()));
     }
 
     protected abstract void addExtraInformation(ItemStack stack, List<Component> list);

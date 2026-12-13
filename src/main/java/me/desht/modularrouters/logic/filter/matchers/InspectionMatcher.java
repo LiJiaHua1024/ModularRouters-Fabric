@@ -1,36 +1,23 @@
 package me.desht.modularrouters.logic.filter.matchers;
 
 import com.google.common.base.Joiner;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import me.desht.modularrouters.api.matching.IItemMatcher;
-import me.desht.modularrouters.util.MiscUtil;
-import me.desht.modularrouters.api.matching.IModuleFlags;
-import me.desht.modularrouters.util.TranslatableEnum;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.FriendlyByteBuf;
+import me.desht.modularrouters.client.util.IHasTranslationKey;
+import me.desht.modularrouters.logic.filter.Filter;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
-import me.desht.modularrouters.porting.capabilities.Capabilities;
-import me.desht.modularrouters.porting.energy.IEnergyStorage;
+import me.desht.modularrouters.porting.capabilities.ForgeCapabilities;
 import me.desht.modularrouters.porting.fluids.FluidUtil;
-import me.desht.modularrouters.porting.network.codec.NeoForgeStreamCodecs;
 
-import java.util.*;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
-
-import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class InspectionMatcher implements IItemMatcher {
     private final ComparisonList comparisonList;
@@ -40,7 +27,7 @@ public class InspectionMatcher implements IItemMatcher {
     }
 
     @Override
-    public boolean matchItem(ItemStack stack, IModuleFlags flags, HolderLookup.Provider registryAccess) {
+    public boolean matchItem(ItemStack stack, Filter.Flags flags) {
         int matched = 0;
         if (comparisonList.items.isEmpty()) {
             return false;
@@ -57,60 +44,42 @@ public class InspectionMatcher implements IItemMatcher {
         return matched >= comparisonList.items.size();
     }
 
-    public record ComparisonList(List<Comparison> items, boolean matchAll) {
-        public static final ComparisonList DEFAULT = new ComparisonList(List.of(), false);
+    public static class ComparisonList {
+        public final List<Comparison> items;
+        boolean matchAll;
 
-        public static final Codec<ComparisonList> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-                Comparison.CODEC.listOf().fieldOf("items").forGetter(ComparisonList::items),
-                Codec.BOOL.fieldOf("match_all").forGetter(ComparisonList::matchAll)
-        ).apply(builder, ComparisonList::new));
-
-        public static final StreamCodec<FriendlyByteBuf, ComparisonList> STREAM_CODEC = StreamCodec.composite(
-                Comparison.STREAM_CODEC.apply(ByteBufCodecs.list()), ComparisonList::items,
-                ByteBufCodecs.BOOL, ComparisonList::matchAll,
-                ComparisonList::new
-        );
-
-        public List<Comparison> items() {
-            return Collections.unmodifiableList(items);
+        public ComparisonList(List<Comparison> items, boolean matchAll) {
+            this.items = items;
+            this.matchAll = matchAll;
         }
 
-        public boolean isEmpty() {
-            return items.isEmpty();
+        public void setMatchAll(boolean matchAll) {
+            this.matchAll = matchAll;
         }
 
-        public ComparisonList setMatchAll(boolean matchAll) {
-            return new ComparisonList(items(), matchAll);
-        }
-
-        public ComparisonList addComparison(Comparison toAdd) {
-            List<Comparison> l = new ArrayList<>(items);
-            l.add(toAdd);
-            return new ComparisonList(List.copyOf(l), matchAll);
-        }
-
-        public ComparisonList removeAt(int pos) {
-            List<Comparison> l = new ArrayList<>(items);
-            if (pos >= 0 && pos < l.size()) {
-                l.remove(pos);
-            }
-            return new ComparisonList(List.copyOf(l), matchAll);
+        public boolean isMatchAll() {
+            return matchAll;
         }
     }
 
-    public record Comparison(InspectionSubject subject, InspectionOp op, int target) implements Predicate<ItemStack> {
-        public static final Codec<Comparison> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-                InspectionSubject.CODEC.fieldOf("subject").forGetter(Comparison::subject),
-                InspectionOp.CODEC.fieldOf("op").forGetter(Comparison::op),
-                Codec.INT.fieldOf("target").forGetter(Comparison::target)
-        ).apply(builder, Comparison::new));
+    public static class Comparison implements Predicate<ItemStack> {
+        static final Comparison BAD_COMPARISON = new Comparison();
 
-        public static final StreamCodec<FriendlyByteBuf, Comparison> STREAM_CODEC = StreamCodec.composite(
-                NeoForgeStreamCodecs.enumCodec(InspectionSubject.class), Comparison::subject,
-                NeoForgeStreamCodecs.enumCodec(InspectionOp.class), Comparison::op,
-                ByteBufCodecs.INT, Comparison::target,
-                Comparison::new
-        );
+        private final InspectionSubject subject;
+        private final InspectionOp op;
+        private final long target;
+
+        Comparison(InspectionSubject subject, InspectionOp op, int target) {
+            this.subject = subject;
+            this.op = op;
+            this.target = target;
+        }
+
+        Comparison() {
+            subject = null;
+            op = null;
+            target = 0;
+        }
 
         @Override
         public boolean test(ItemStack stack) {
@@ -118,7 +87,20 @@ public class InspectionMatcher implements IItemMatcher {
                 return false;
             }
             Optional<Integer> val = subject.evaluator.apply(stack);
-            return op.test(Long.valueOf(val.orElse(-1)), (long) target);
+            return op.test(Long.valueOf(val.orElse(-1)), target);
+        }
+
+        public static Comparison fromString(String s) {
+            String[] fields = s.split(" ", 3);
+            if (fields.length != 3) return BAD_COMPARISON;
+            try {
+                InspectionSubject subject = InspectionSubject.valueOf(fields[0]);
+                InspectionOp op = InspectionOp.valueOf(fields[1]);
+                int target = Integer.parseInt(fields[2]);
+                return new Comparison(subject, op, target);
+            } catch (IllegalArgumentException e) {
+                return BAD_COMPARISON;
+            }
         }
 
         @Override
@@ -126,38 +108,35 @@ public class InspectionMatcher implements IItemMatcher {
             return Joiner.on(" ").join(subject, op, target);
         }
 
-        public MutableComponent asLocalizedText() {
+        public Component asLocalizedText() {
             if (subject == null || op == null) return Component.literal("<?>");
-            return xlate(subject.getTranslationKey())
+            return Component.literal(" ")
+                    .append(Component.translatable("modularrouters.guiText.label.inspectionSubject." + subject))
                     .append(" ")
-                    .append(xlate(op.getTranslationKey()))
+                    .append(Component.translatable("modularrouters.guiText.label.inspectionOp." + op))
                     .append(target + subject.suffix);
         }
     }
 
-    public enum InspectionSubject implements TranslatableEnum, StringRepresentable {
-        NONE("none", "", stack -> Optional.empty()),
-        DURABILITY("durability", "%", InspectionSubject::getDurabilityPercent),
-        FLUID("fluid", "%", InspectionSubject::getFluidPercent),
-        ENERGY("energy","%", InspectionSubject::getEnergyPercent),
-        ENCHANT("enchant", "", InspectionSubject::getHighestEnchantLevel),
-        FOOD("food","", InspectionSubject::getFoodValue);
+    public enum InspectionSubject implements IHasTranslationKey {
+        NONE("", stack -> Optional.empty()),
+        DURABILITY("%", InspectionSubject::getDurabilityPercent),
+        FLUID("%", InspectionSubject::getFluidPercent),
+        ENERGY("%", InspectionSubject::getEnergyPercent),
+        ENCHANT("", InspectionSubject::getHighestEnchantLevel),
+        FOOD("", InspectionSubject::getFoodValue);
 
-        public static final Codec<InspectionSubject> CODEC = StringRepresentable.fromEnum(InspectionSubject::values);
-
-        private final String name;
         private final String suffix;
         private final Function<ItemStack, Optional<Integer>> evaluator;
 
-        InspectionSubject(String name, String suffix, Function<ItemStack, Optional<Integer>> evaluator) {
-            this.name = name;
+        InspectionSubject(String suffix, Function<ItemStack, Optional<Integer>> evaluator) {
             this.suffix = suffix;
             this.evaluator = evaluator;
         }
 
         @Override
         public String getTranslationKey() {
-            return "modularrouters.guiText.label.inspectionSubject." + name;
+            return "modularrouters.guiText.label.inspectionSubject." + this;
         }
 
         private static Optional<Integer> getDurabilityPercent(ItemStack stack) {
@@ -168,24 +147,24 @@ public class InspectionMatcher implements IItemMatcher {
 
         private static Optional<Integer> getFoodValue(ItemStack stack) {
             //noinspection ConstantConditions
-            return stack.has(DataComponents.FOOD) ?
-                    Optional.of(stack.get(DataComponents.FOOD).nutrition()) :
+            return stack.getItem().isEdible() ?
+                    Optional.of(stack.getItem().getFoodProperties().getNutrition()) :
                     Optional.empty();
         }
 
         private static Optional<Integer> getHighestEnchantLevel(ItemStack stack) {
-            return EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet().stream()
-                    .map(Object2IntMap.Entry::getIntValue)
-                    .max(Comparator.naturalOrder());
+            return EnchantmentHelper.getEnchantments(stack).values().stream().max(Comparator.naturalOrder());
         }
 
         private static Optional<Integer> getEnergyPercent(ItemStack stack) {
-            IEnergyStorage storage = Capabilities.findItem(stack, Capabilities.EnergyStorage.ITEM);
-            return storage == null ? Optional.empty() : Optional.of(asPercentage(storage.getEnergyStored(), storage.getMaxEnergyStored()));
+            return me.desht.modularrouters.porting.capabilities.LazyOptional.ofNullable(
+                    me.desht.modularrouters.porting.capabilities.Capabilities.findItem(stack, me.desht.modularrouters.porting.capabilities.Capabilities.EnergyStorage.ITEM))
+                    .map(handler -> Optional.of(asPercentage(handler.getEnergyStored(), handler.getMaxEnergyStored())))
+                    .orElse(Optional.empty());
         }
 
         private static Optional<Integer> getFluidPercent(ItemStack stack) {
-            return java.util.Optional.ofNullable(Capabilities.findItem(stack, Capabilities.FluidHandler.ITEM))
+            return FluidUtil.getFluidHandler(stack)
                     .map(handler -> {
                         int total = 0;
                         int max = 0;
@@ -205,18 +184,17 @@ public class InspectionMatcher implements IItemMatcher {
             return values()[n];
         }
 
-        private static int asPercentage(int val, int max) {
+        private static final BigDecimal HUNDRED = new BigDecimal(100);
+        private static int asPercentage(long val, long max) {
             if (max == 0) return 0;  // https://github.com/desht/ModularRouters/issues/82
-            return (int) ((val / (float) max) * 100);
-        }
-
-        @Override
-        public String getSerializedName() {
-            return name;
+            // BigDecimal is a bit overkill perhaps, but guarantees no danger of overflow here
+            BigDecimal a = new BigDecimal(val);
+            BigDecimal b = new BigDecimal(max);
+            return a.multiply(HUNDRED).divide(b, RoundingMode.DOWN).intValue();
         }
     }
 
-    public enum InspectionOp implements TranslatableEnum, StringRepresentable, BiPredicate<Long,Long> {
+    public enum InspectionOp implements IHasTranslationKey, BiPredicate<Long,Long> {
         NONE((val, target) -> false),
         GT((val, target) -> val > target),
         LT((val, target) -> val < target),
@@ -224,8 +202,6 @@ public class InspectionMatcher implements IItemMatcher {
         GE((val, target) -> val >= target),
         EQ(Objects::equals),
         NE((val, target) -> !Objects.equals(val, target));
-
-        public static final Codec<InspectionOp> CODEC = StringRepresentable.fromEnum(InspectionOp::values);
 
         private final BiPredicate<Long,Long> predicate;
 
@@ -248,11 +224,6 @@ public class InspectionMatcher implements IItemMatcher {
             if (n >= values().length) n = 0;
             else if (n < 0) n = values().length - 1;
             return values()[n];
-        }
-
-        @Override
-        public String getSerializedName() {
-            return name().toLowerCase(Locale.ROOT);
         }
     }
 }

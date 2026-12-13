@@ -1,33 +1,36 @@
 package me.desht.modularrouters.client.gui.module;
 
+import com.google.common.collect.Lists;
 import me.desht.modularrouters.client.gui.widgets.button.ItemStackCyclerButton;
-import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.gui.widgets.button.TexturedCyclerButton;
 import me.desht.modularrouters.client.gui.widgets.button.TexturedToggleButton;
 import me.desht.modularrouters.client.util.XYPoint;
 import me.desht.modularrouters.container.ModuleMenu;
-import me.desht.modularrouters.core.ModDataComponents;
 import me.desht.modularrouters.logic.compiled.CompiledActivatorModule;
 import me.desht.modularrouters.logic.compiled.CompiledActivatorModule.ActionType;
 import me.desht.modularrouters.logic.compiled.CompiledActivatorModule.EntityMode;
 import me.desht.modularrouters.logic.compiled.CompiledActivatorModule.LookDirection;
-import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import static me.desht.modularrouters.util.MiscUtil.xlate;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 
-public class ActivatorModuleScreen extends ModuleScreen {
+import static me.desht.modularrouters.client.util.ClientUtil.xlate;
+
+public class ActivatorModuleScreen extends AbstractModuleScreen {
     private static final ItemStack ITEM_STACK = new ItemStack(Items.FLINT_AND_STEEL);
     private static final ItemStack ENTITY_STACK = new ItemStack(Items.PLAYER_HEAD);
     private static final ItemStack ATTACK_STACK = new ItemStack(Items.IRON_SWORD);
 
     private LookDirectionButton lookDirectionButton;
-    private ItemStackCyclerButton<ActionType> actionTypeButton;
+    private ActionTypeButton actionTypeButton;
     private EntityModeButton entityModeButton;
     private SneakButton sneakButton;
 
@@ -42,7 +45,7 @@ public class ActivatorModuleScreen extends ModuleScreen {
         CompiledActivatorModule cam = new CompiledActivatorModule(null, moduleItemStack);
 
         ItemStack[] stacks = new ItemStack[] { ITEM_STACK, ENTITY_STACK, ATTACK_STACK };
-        addRenderableWidget(actionTypeButton = new ItemStackCyclerButton<>(leftPos + 167, topPos + 20, 16, 16, false, stacks, cam.getActionType(), this));
+        addRenderableWidget(actionTypeButton = new ActionTypeButton(leftPos + 167, topPos + 20, 16, 16, true, stacks, cam.getActionType()));
         addRenderableWidget(sneakButton = new SneakButton(leftPos + 167, topPos + 40, cam.isSneaking()));
         addRenderableWidget(lookDirectionButton = new LookDirectionButton(leftPos + 167, topPos + 60, 16, 16, cam.getLookDirection()));
         addRenderableWidget(entityModeButton = new EntityModeButton(leftPos + 167, topPos + 60, 16, 16, cam.getEntityMode()));
@@ -56,15 +59,22 @@ public class ActivatorModuleScreen extends ModuleScreen {
     }
 
     @Override
+    protected void renderBg(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
+        super.renderBg(graphics, partialTicks, mouseX, mouseY);
+
+        graphics.blit(GUI_TEXTURE, leftPos + 165, topPos + 19, BUTTON_XY.x(), BUTTON_XY.y(), 18, 18);
+    }
+
+    @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderLabels(graphics, mouseX, mouseY);
 
-        graphics.drawString(font, xlate("modularrouters.guiText.tooltip.activator.action"), 132, 23, 0x404040, false);
-        graphics.drawString(font, xlate("modularrouters.guiText.tooltip.activator.sneak"), 132, 43, 0x404040, false);
+        graphics.drawString(font, xlate("modularrouters.guiText.tooltip.activator.action"), 132, 23, 0x404040);
+        graphics.drawString(font, xlate("modularrouters.guiText.tooltip.activator.sneak"), 132, 43, 0x404040);
         if (actionTypeButton.getState().isEntityTarget()) {
-            graphics.drawString(font, xlate("modularrouters.guiText.tooltip.activator.entityMode"), 132, 63, 0x404040, false);
+            graphics.drawString(font, xlate("modularrouters.guiText.tooltip.activator.entityMode"), 132, 63, 0x404040);
         } else {
-            graphics.drawString(font, xlate("modularrouters.guiText.tooltip.activator.lookDirection"), 132, 63, 0x404040, false);
+            graphics.drawString(font, xlate("modularrouters.guiText.tooltip.activator.lookDirection"), 132, 63, 0x404040);
         }
     }
 
@@ -77,25 +87,50 @@ public class ActivatorModuleScreen extends ModuleScreen {
     }
 
     @Override
-    protected void buildComponentPatch(DataComponentPatch.Builder builder) {
-        super.buildComponentPatch(builder);
-        builder.set(ModDataComponents.ACTIVATOR_SETTINGS.get(), new CompiledActivatorModule.ActivatorSettings(
-                        actionTypeButton.getState(),
-                        lookDirectionButton.getState(),
-                        entityModeButton.getState(),
-                        sneakButton.isToggled()
-                )
-        );
+    protected CompoundTag buildMessageData() {
+        CompoundTag compound = super.buildMessageData();
+        compound.putInt(CompiledActivatorModule.NBT_ACTION_TYPE, actionTypeButton.getState().ordinal());
+        compound.putInt(CompiledActivatorModule.NBT_LOOK_DIRECTION, lookDirectionButton.getState().ordinal());
+        compound.putInt(CompiledActivatorModule.NBT_ENTITY_MODE, entityModeButton.getState().ordinal());
+        compound.putBoolean(CompiledActivatorModule.NBT_SNEAKING, sneakButton.isToggled());
+        return compound;
+    }
+
+    private class ActionTypeButton extends ItemStackCyclerButton<ActionType> {
+        private final Map<ActionType, List<Component>> tooltips = new EnumMap<>(ActionType.class);
+
+        ActionTypeButton(int x, int y, int width, int height, boolean flat, ItemStack[] stacks, ActionType initialVal) {
+            super(x, y, width, height, flat, stacks, initialVal, ActivatorModuleScreen.this);
+
+            for (ActionType actionType : ActionType.values()) {
+                tooltips.put(actionType, Collections.singletonList(xlate(actionType.getTranslationKey())));
+            }
+        }
+
+        @Override
+        public List<Component> getTooltipLines() {
+            return tooltips.get(getState());
+        }
     }
 
     private class LookDirectionButton extends TexturedCyclerButton<LookDirection> {
+        private final Map<LookDirection, List<Component>> tooltips = new EnumMap<>(LookDirection.class);
+
         LookDirectionButton(int x, int y, int width, int height, LookDirection initialVal) {
             super(x, y, width, height, initialVal, ActivatorModuleScreen.this);
+            for (LookDirection dir : LookDirection.values()) {
+                tooltips.put(dir, Collections.singletonList(xlate(dir.getTranslationKey())));
+            }
         }
 
         @Override
         protected XYPoint getTextureXY() {
             return new XYPoint(144 + getState().ordinal() * 16, 0);
+        }
+
+        @Override
+        public List<Component> getTooltipLines() {
+            return tooltips.get(getState());
         }
     }
 
@@ -114,8 +149,13 @@ public class ActivatorModuleScreen extends ModuleScreen {
     }
 
     private class EntityModeButton extends TexturedCyclerButton<EntityMode> {
+        private final List<List<Component>> tooltips = Lists.newArrayList();
+
         EntityModeButton(int x, int y, int width, int height, EntityMode initialVal) {
             super(x, y, width, height, initialVal, ActivatorModuleScreen.this);
+            for (EntityMode mode : EntityMode.values()) {
+                tooltips.add(Collections.singletonList(xlate(mode.getTranslationKey())));
+            }
         }
 
         @Override
@@ -130,6 +170,11 @@ public class ActivatorModuleScreen extends ModuleScreen {
                 case NEAREST -> 16;
             };
             return new XYPoint(x, y);
+        }
+
+        @Override
+        public List<Component> getTooltipLines() {
+            return tooltips.get(getState().ordinal());
         }
     }
 }

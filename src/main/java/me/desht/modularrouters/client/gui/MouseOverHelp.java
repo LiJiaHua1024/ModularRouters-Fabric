@@ -1,22 +1,19 @@
 package me.desht.modularrouters.client.gui;
 
 import me.desht.modularrouters.client.gui.widgets.button.TexturedToggleButton;
-import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.util.XYPoint;
+import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.ComponentRenderUtils;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.client.resources.language.I18n;
+import me.desht.modularrouters.porting.bus.SubscribeEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-
-import static me.desht.modularrouters.util.MiscUtil.xlate;
 
 public class MouseOverHelp {
     private static final int TEXT_MARGIN = 8;
@@ -38,39 +35,36 @@ public class MouseOverHelp {
         addHelpRegion(x1, y1, x2, y2, key, HelpRegion.YES);
     }
 
-    public void addHelpRegion(int x1, int y1, int x2, int y2, Component key) {
-        addHelpRegion(x1, y1, x2, y2, key, HelpRegion.YES);
-    }
-
     public void addHelpRegion(int x1, int y1, int x2, int y2, String key, Predicate<AbstractContainerScreen<?>> showPredicate) {
-        addHelpRegion(x1, y1, x2, y2, xlate(key), showPredicate);
+        helpRegions.add(new HelpRegion(x1, y1, x2, y2, MiscUtil.wrapString(I18n.get(key), 35), showPredicate));
     }
 
-    public void addHelpRegion(int x1, int y1, int x2, int y2, Component key, Predicate<AbstractContainerScreen<?>> showPredicate) {
-        List<FormattedCharSequence> l = ComponentRenderUtils.wrapComponents(key, screen.imageWidth, screen.minecraft.font);
-        helpRegions.add(HelpRegion.create(x1, y1, x2, y2, l, showPredicate));
-    }
-
-    public void onMouseOver(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void onMouseOver(GuiGraphics graphics, int mouseX, int mouseY) {
         if (active) {
-            helpRegions.stream()
-                    .filter(region -> region.extent.contains(mouseX, mouseY) && region.showPredicate.test(screen))
-                    .findFirst()
-                    .ifPresent(r -> {
-                        Font font = Minecraft.getInstance().font;
-                        showPopupBox(graphics, screen, font, r.extent, 0xC0000000, 0x6040FFFF, 0x0, null);
-                        showPopupBox(graphics, screen, font, r.extent, 0xC0000000, 0xE0202020, 0xFFE0E0E0, r.text);
-                    });
+            HelpRegion region = getRegionAt(mouseX, mouseY);
+            if (region != null) {
+                showPopupBox(graphics, screen, Minecraft.getInstance().font, region.extent, 0xC0000000, 0x6040FFFF, 0x0, null);
+                showPopupBox(graphics, screen, Minecraft.getInstance().font, region.extent, 0xC0000000, 0xE0202020, 0xFFE0E0E0, region.text);
+            }
         }
     }
 
-    private static Rect2i calcBounds(AbstractContainerScreen<?> screen, Font fontRenderer, Rect2i rect, List<FormattedCharSequence> helpText) {
+    private HelpRegion getRegionAt(int mouseX, int mouseY) {
+        for (HelpRegion region : helpRegions) {
+            if (region.extent.contains(mouseX, mouseY) && region.showPredicate.test(screen)) {
+                return region;
+            }
+        }
+        return null;
+    }
+
+    private static Rect2i calcBounds(AbstractContainerScreen<?> screen, Font fontRenderer, Rect2i rect, List<String> helpText) {
         int boxWidth, boxHeight;
 
         if (helpText != null && !helpText.isEmpty()) {
             boxWidth = 0;
             boxHeight = helpText.size() * fontRenderer.lineHeight;
-            for (FormattedCharSequence s : helpText) {
+            for (String s : helpText) {
                 boxWidth = Math.max(boxWidth, fontRenderer.width(s));
             }
             // enlarge box width & height for a text margin
@@ -82,11 +76,11 @@ public class MouseOverHelp {
         }
     }
 
-    private static void showPopupBox(GuiGraphics graphics, AbstractContainerScreen<?> screen, Font fontRenderer, Rect2i rect, int borderColor, int bgColor, int textColor, List<FormattedCharSequence> helpText) {
+    private static void showPopupBox(GuiGraphics graphics, AbstractContainerScreen<?> screen, Font fontRenderer, Rect2i rect, int borderColor, int bgColor, int textColor, List<String> helpText) {
         Rect2i actualRect = calcBounds(screen, fontRenderer, rect, helpText);
 
-        int x1 = actualRect.getX();
-        int y1 = actualRect.getY();
+        int x1 = actualRect.getX() - screen.leftPos;
+        int y1 = actualRect.getY() - screen.topPos;
         int x2 = x1 + actualRect.getWidth();
         int y2 = y1 + actualRect.getHeight();
 
@@ -99,7 +93,7 @@ public class MouseOverHelp {
         graphics.fill(x2, y1, x2 + 1, y2 + 1, borderColor);
 
         if (helpText != null) {
-            for (FormattedCharSequence s : helpText) {
+            for (String s : helpText) {
                 graphics.drawString(fontRenderer, s, x1 + TEXT_MARGIN / 2, y1 + TEXT_MARGIN / 2, textColor);
                 y1 += fontRenderer.lineHeight;
             }
@@ -108,11 +102,26 @@ public class MouseOverHelp {
         graphics.pose().popPose();
     }
 
-    public record HelpRegion(Rect2i extent, List<FormattedCharSequence> text, Predicate<AbstractContainerScreen<?>> showPredicate) {
+    public static class HelpRegion {
+        final Rect2i extent;
+        final List<String> text;
+        final Predicate<AbstractContainerScreen<?>> showPredicate;
         static final Predicate<AbstractContainerScreen<?>> YES = guiContainer -> true;
 
-        static HelpRegion create(int x1, int y1, int x2, int y2, List<FormattedCharSequence> text, Predicate<AbstractContainerScreen<?>> showPredicate) {
-            return new HelpRegion(new Rect2i(x1, y1, x2 -x1, y2 - y1), text, showPredicate);
+        HelpRegion(int x1, int y1, int x2, int y2, List<String> text) {
+            this(x1, y1, x2, y2, text, YES);
+        }
+
+        HelpRegion(int x1, int y1, int x2, int y2, List<String> text, Predicate<AbstractContainerScreen<?>> showPredicate) {
+            this.extent = new Rect2i(x1, y1, x2 - x1, y2 - y1);
+            this.text = text;
+            this.showPredicate = showPredicate;
+        }
+    }
+
+    public static void drawMouseOver(AbstractContainerScreen<?> screen, GuiGraphics graphics, int mouseX, int mouseY) {
+        if (screen instanceof IMouseOverHelpProvider provider) {
+            provider.getMouseOverHelp().onMouseOver(graphics, mouseX, mouseY);
         }
     }
 
@@ -122,7 +131,8 @@ public class MouseOverHelp {
 
         public Button(int x, int y) {
             super(x, y, 16, 16, false, null);
-            setTooltips(xlate("modularrouters.guiText.tooltip.mouseOverHelp.false"), xlate("modularrouters.guiText.tooltip.mouseOverHelp.true"));
+            tooltip1.addAll(MiscUtil.wrapStringAsTextComponent(I18n.get("modularrouters.guiText.tooltip.mouseOverHelp.false")));
+            tooltip2.addAll(MiscUtil.wrapStringAsTextComponent(I18n.get("modularrouters.guiText.tooltip.mouseOverHelp.true")));
         }
 
         @Override

@@ -1,65 +1,39 @@
 package me.desht.modularrouters.logic;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import me.desht.modularrouters.util.BlockUtil;
+import me.desht.modularrouters.client.util.ClientUtil;
 import me.desht.modularrouters.util.MiscUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import me.desht.modularrouters.porting.capabilities.BlockCapability;
-import me.desht.modularrouters.porting.capabilities.BlockCapabilityCache;
-import me.desht.modularrouters.porting.capabilities.Capabilities;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import me.desht.modularrouters.porting.capabilities.ForgeCapabilities;
+import me.desht.modularrouters.porting.capabilities.LazyOptional;
 import me.desht.modularrouters.porting.energy.IEnergyStorage;
-import me.desht.modularrouters.porting.fluids.capability.IFluidHandler;
 import me.desht.modularrouters.porting.items.IItemHandler;
 
 import javax.annotation.Nullable;
-import java.util.IdentityHashMap;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
- * Represents a target for a given targeted module, including the dimension, blockpos
- *  and face of the block where insertion/extraction will occur.
- * Targeted modules store one or more of these objects; see also {@link ModuleTargetList}
+ * Represents the target for a given module, including the dimension, blockpos
+ * and face of the block where insertion/extraction will occur.
  */
 public class ModuleTarget {
     public final GlobalPos gPos;
     public final Direction face;
     public final String blockTranslationKey;
 
-    // Expected max size of 2 given a 2/3 load factor, this is reasonable enough for most routers
-    private final IdentityHashMap<BlockCapability<?, ?>, BlockCapabilityCache<?, ?>> capCache = new IdentityHashMap<>(4);
-
-    public static final Codec<ModuleTarget> CODEC = RecordCodecBuilder.create(builder -> builder.group(
-            GlobalPos.CODEC.fieldOf("pos").forGetter(t -> t.gPos),
-            Direction.CODEC.fieldOf("face").forGetter(t -> t.face),
-            Codec.STRING.optionalFieldOf("key", "").forGetter(t -> t.blockTranslationKey)
-    ).apply(builder, ModuleTarget::new));
-
-    public static final StreamCodec<FriendlyByteBuf,ModuleTarget> STREAM_CODEC = StreamCodec.composite(
-            GlobalPos.STREAM_CODEC, t -> t.gPos,
-            Direction.STREAM_CODEC, t -> t.face,
-            ByteBufCodecs.STRING_UTF8, t -> t.blockTranslationKey,
-            ModuleTarget::new
-    );
+    private LazyOptional<IItemHandler> cachedItemCap = LazyOptional.empty();
+    private LazyOptional<IEnergyStorage> cachedEnergyCap = LazyOptional.empty();
 
     public ModuleTarget(GlobalPos gPos, Direction face, String blockTranslationKey) {
         this.gPos = gPos;
         this.face = face;
         this.blockTranslationKey = blockTranslationKey;
-    }
-
-    public ModuleTarget(Level world, BlockPos pos, Direction face) {
-        this(MiscUtil.makeGlobalPos(world, pos), face, BlockUtil.getBlockName(world, pos));
     }
 
     public ModuleTarget(GlobalPos gPos, Direction face) {
@@ -68,6 +42,20 @@ public class ModuleTarget {
 
     public ModuleTarget(GlobalPos gPos) {
         this(gPos, null);
+    }
+
+    public CompoundTag toNBT() {
+        CompoundTag ext = new CompoundTag();
+        ext.put("Pos", MiscUtil.serializeGlobalPos(gPos));
+        ext.putByte("Face", (byte) face.get3DDataValue());
+        ext.putString("InvName", blockTranslationKey);
+        return ext;
+    }
+
+    public static ModuleTarget fromNBT(CompoundTag nbt) {
+        GlobalPos gPos = MiscUtil.deserializeGlobalPos(nbt.getCompound("Pos"));
+        Direction face = Direction.from3DDataValue(nbt.getByte("Face"));
+        return new ModuleTarget(gPos, face, nbt.getString("InvName"));
     }
 
     public boolean isSameWorld(@Nullable Level world) {
@@ -79,69 +67,45 @@ public class ModuleTarget {
     }
 
     /**
-     * Check for existence of an item handler.  The target dimension must be the same as the level's current dimension.
+     * Check for existence of an item handler client-side.  The target dimension must be the same as the client's
+     * current dimension.
      *
      * @return a (lazy optional) item handler
      */
-    public boolean hasItemHandler(Level level) {
-        return level.dimension().location().equals(gPos.dimension().location())
-                && Capabilities.findBlock(level, Capabilities.ItemHandler.BLOCK, gPos.pos(), face) != null;
+    public boolean hasItemHandlerClientSide() {
+        Level w = ClientUtil.theClientWorld();
+        return isSameWorld(w) && getItemHandlerFor(w).isPresent();
     }
 
     /**
      * Get an item handler for the module target.  Only call this server-side.
      *
-     * @return an optional item handler
+     * @return a (lazy optional) item handler
      */
-    public Optional<IItemHandler> getItemHandler() {
-        return getCapability(Capabilities.ItemHandler.BLOCK);
+    public LazyOptional<IItemHandler> getItemHandler() {
+        return getItemHandlerFor(MiscUtil.getWorldForGlobalPos(gPos));
     }
 
-    /**
-     * Try to get a fluid handler for this module target.  Only call this server-side.
-     *
-     * @return an optional fluid handler
-     */
-    public Optional<IFluidHandler> getFluidHandler() {
-        return getCapability(Capabilities.FluidHandler.BLOCK);
+    private LazyOptional<IItemHandler> getItemHandlerFor(Level w) {
+        BlockPos pos = gPos.pos();
+        if (w == null || !w.isLoaded(pos)) {
+            return LazyOptional.empty();
+        }
+        return LazyOptional.ofNullable(me.desht.modularrouters.porting.capabilities.Capabilities.ItemHandler.BLOCK.find(w, pos, face));
     }
 
     /**
      * Try to get an energy handler for this module target.  Only call this server-side.
      *
-     * @return an optional energy handler
+     * @return a (lazy optional) energy handler
      */
-    public Optional<IEnergyStorage> getEnergyHandler() {
-        return getCapability(Capabilities.EnergyStorage.BLOCK);
-    }
-
-    /**
-     * Try to get a capability from the target. Only call this server-side.
-     *
-     * @param cap the capability
-     * @param <T> the capability type
-     * @return an optional capability
-     * @implNote If the capability has the context of {@linkplain Direction}, the context will be the face of this target, otherwise it will be null
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public <T> Optional<T> getCapability(BlockCapability<T, ?> cap) {
-        ServerLevel level = MiscUtil.getWorldForGlobalPos(gPos);
-        if (level == null) {
-            return Optional.empty();
+    public LazyOptional<IEnergyStorage> getEnergyHandler() {
+        BlockPos pos = gPos.pos();
+        Level w = MiscUtil.getWorldForGlobalPos(gPos);
+        if (w == null || !w.isLoaded(pos)) {
+            return LazyOptional.empty();
         }
-
-        var cache = capCache.get(cap);
-        if (cache == null) {
-            if (cap.contextClass() == Direction.class) {
-                cache = BlockCapabilityCache.create((BlockCapability) cap, level, gPos.pos(), face);
-            } else {
-                cache = BlockCapabilityCache.create((BlockCapability) cap, level, gPos.pos(), null);
-            }
-
-            capCache.put(cap, cache);
-        }
-
-        return Optional.ofNullable((T) cache.getCapability());
+        return LazyOptional.ofNullable(me.desht.modularrouters.porting.capabilities.Capabilities.EnergyStorage.BLOCK.find(w, pos, face));
     }
 
     @Override

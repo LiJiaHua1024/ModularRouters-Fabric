@@ -1,16 +1,15 @@
 package me.desht.modularrouters.client.gui.widgets.button;
 
 import me.desht.modularrouters.client.gui.ISendToServer;
-import me.desht.modularrouters.util.MiscUtil;
 import me.desht.modularrouters.client.util.XYPoint;
-import me.desht.modularrouters.logic.settings.RedstoneBehaviour;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.components.Tooltip;
+import me.desht.modularrouters.logic.RouterRedstoneBehaviour;
+import net.minecraft.network.chat.Component;
 
-import static me.desht.modularrouters.util.MiscUtil.xlate;
+import java.util.Collections;
+import java.util.List;
 
-public class RedstoneBehaviourButton extends TexturedCyclerButton<RedstoneBehaviour> {
-    public RedstoneBehaviourButton(int x, int y, int width, int height, RedstoneBehaviour initialVal, ISendToServer dataSyncer) {
+public class RedstoneBehaviourButton extends TexturedCyclerButton<RouterRedstoneBehaviour> {
+    public RedstoneBehaviourButton(int x, int y, int width, int height, RouterRedstoneBehaviour initialVal, ISendToServer dataSyncer) {
         super(x, y, width, height, initialVal, dataSyncer);
     }
 
@@ -20,8 +19,11 @@ public class RedstoneBehaviourButton extends TexturedCyclerButton<RedstoneBehavi
     }
 
     @Override
-    protected Tooltip makeTooltip(RedstoneBehaviour behaviour) {
-        return Tooltip.create(xlate("modularrouters.guiText.tooltip.redstone.label")
-                .append(": ").append(xlate(behaviour.getTranslationKey()).withStyle(ChatFormatting.YELLOW)));
+    public List<Component> getTooltipLines() {
+        return Collections.singletonList(
+                Component.translatable("modularrouters.guiText.tooltip.redstone.label")
+                        .append(Component.literal(": "))
+                        .append(Component.translatable(getState().getTranslationKey()))
+        );
     }
 }

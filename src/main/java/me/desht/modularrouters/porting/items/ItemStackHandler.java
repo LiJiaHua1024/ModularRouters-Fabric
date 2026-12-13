@@ -1,16 +1,10 @@
 package me.desht.modularrouters.porting.items;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.core.registries.BuiltInRegistries;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class ItemStackHandler implements IItemHandlerModifiable {
     protected NonNullList<ItemStack> stacks;
@@ -63,7 +57,7 @@ public class ItemStackHandler implements IItemHandlerModifiable {
         int limit = Math.min(getSlotLimit(slot), getStackLimit(slot, stack));
 
         if (!existing.isEmpty()) {
-            if (!ItemStack.isSameItemSameComponents(stack, existing)) return stack;
+            if (!ItemStack.isSameItemSameTags(stack, existing)) return stack;
             limit -= existing.getCount();
         }
         if (limit <= 0) return stack;
@@ -118,22 +112,15 @@ public class ItemStackHandler implements IItemHandlerModifiable {
     protected void onContentsChanged(int slot) {
     }
 
-    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
+    public CompoundTag serializeNBT() {
         CompoundTag tag = new CompoundTag();
         ListTag items = new ListTag();
         for (int i = 0; i < stacks.size(); i++) {
             ItemStack stack = stacks.get(i);
             if (!stack.isEmpty()) {
                 CompoundTag itemTag = new CompoundTag();
-                itemTag.putByte("Slot", (byte) i);
-                try {
-                    itemTag.put("Stack", stack.save(provider));
-                } catch (IllegalStateException e) {
-                    throw new IllegalStateException("Failed to serialize item handler stack slot=" + i
-                            + " item=" + BuiltInRegistries.ITEM.getKey(stack.getItem())
-                            + " count=" + stack.getCount()
-                            + " components=" + stack.getComponents(), e);
-                }
+                itemTag.putInt("Slot", i);
+                stack.save(itemTag);
                 items.add(itemTag);
             }
         }
@@ -142,35 +129,26 @@ public class ItemStackHandler implements IItemHandlerModifiable {
         return tag;
     }
 
-    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag tag) {
+    public void deserializeNBT(CompoundTag tag) {
         int size = tag.contains("Size", Tag.TAG_INT) ? tag.getInt("Size") : stacks.size();
         stacks = NonNullList.withSize(size, ItemStack.EMPTY);
         ListTag items = tag.getList("Items", Tag.TAG_COMPOUND);
         for (int i = 0; i < items.size(); i++) {
             CompoundTag itemTag = items.getCompound(i);
-            int slot = itemTag.getByte("Slot") & 0xff;
+            int slot = itemTag.getInt("Slot");
             if (slot >= 0 && slot < stacks.size()) {
-                ItemStack.parse(provider, itemTag.getCompound("Stack")).ifPresent(stack -> stacks.set(slot, stack));
+                stacks.set(slot, ItemStack.of(itemTag));
             }
         }
+        onLoad();
+    }
+
+    protected void onLoad() {
     }
 
     public ItemStackHandler copy() {
         NonNullList<ItemStack> copied = NonNullList.withSize(stacks.size(), ItemStack.EMPTY);
         for (int i = 0; i < stacks.size(); i++) copied.set(i, stacks.get(i).copy());
         return new ItemStackHandler(copied);
-    }
-
-    public ItemContainerContents asContainerContents() {
-        List<ItemStack> copy = new ArrayList<>(stacks.size());
-        for (ItemStack stack : stacks) copy.add(stack.copy());
-        return ItemContainerContents.fromItems(copy);
-    }
-
-    public void fillFrom(ItemContainerContents contents) {
-        List<ItemStack> items = contents.stream().toList();
-        for (int i = 0; i < stacks.size(); i++) {
-            stacks.set(i, i < items.size() ? items.get(i).copy() : ItemStack.EMPTY);
-        }
     }
 }
