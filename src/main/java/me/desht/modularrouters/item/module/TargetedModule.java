@@ -242,7 +242,7 @@ public abstract class TargetedModule extends ModuleItem {
         return result;
     }
 
-    private static void setTargets(ItemStack stack, Set<ModuleTarget> targets) {
+    public static void setTargets(ItemStack stack, Set<ModuleTarget> targets) {
         CompoundTag compound = ModuleHelper.validateNBTForWriting(stack);
         compound.put(NBT_MULTI_TARGET, Util.make(new ListTag(), l -> targets.forEach(t -> l.add(t.toNBT()))));
     }

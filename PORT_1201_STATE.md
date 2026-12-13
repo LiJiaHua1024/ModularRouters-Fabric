@@ -7,7 +7,7 @@
 ## Milestones
 - [x] M1: `./gradlew compileJava --no-daemon` passes on `mc1.20.1`
 - [x] M2: Dedicated server smoke test (`runServer` starts, loads world, stops cleanly in 44s with 0 `NoClassDefFoundError` / crash)
-- [ ] M3: 25+ core Fabric GameTests pass
+- [x] M3: 28/28 core Fabric GameTests pass (`./gradlew runGametest --no-daemon` -> `All 28 required tests passed :)`)
 - [ ] M4: `./gradlew build` formal JAR passes (`gametest=0`, `verification=0`) + Draft PR
 
 ## Next Steps
