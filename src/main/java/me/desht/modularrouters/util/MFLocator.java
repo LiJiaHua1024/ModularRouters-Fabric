@@ -140,7 +140,9 @@ public class MFLocator {
     }
 
     public Optional<ModularRouterBlockEntity> getRouter(Level world) {
-        return routerPos == null ? Optional.empty() : world.getBlockEntity(routerPos, ModBlockEntities.MODULAR_ROUTER.get());
+        return routerPos == null || !world.isLoaded(routerPos)
+                ? Optional.empty()
+                : world.getBlockEntity(routerPos, ModBlockEntities.MODULAR_ROUTER.get());
     }
 
     @Nonnull

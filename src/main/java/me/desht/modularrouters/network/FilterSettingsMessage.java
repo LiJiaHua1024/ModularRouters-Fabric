@@ -119,7 +119,13 @@ public class FilterSettingsMessage {
     }
 
     private boolean validate(ServerPlayer player) {
-        if (op == null || payload == null || !validatePayloadShape(player)) {
+        if (op == null || payload == null) {
+            return false;
+        }
+        if (locator.routerPos != null && !player.level().isLoaded(locator.routerPos)) {
+            return false;
+        }
+        if (!validatePayloadShape(player)) {
             return false;
         }
 

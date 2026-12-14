@@ -82,6 +82,9 @@ public abstract class AbstractInvSmartFilterMenu extends AbstractSmartFilterMenu
             quickMoveStack(player, slot);
             return;
         }
+        if (slot == 0 && clickTypeIn != ClickType.PICKUP) {
+            return;
+        }
         switch (clickTypeIn) {
             case PICKUP:
                 // normal left-click

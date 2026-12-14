@@ -10,6 +10,7 @@
 - [x] Phase 1: `runGametest` green (41/41), committed and pushed to `origin/mc1.20.1`
 - [x] Phase 2: 13/13 P1 and 6/6 P2 fixed and covered by regression tests
 - [x] Final: full build, GameTest, dedicated-server smoke, JAR cleanliness, commit and push
+- [x] Final patch: 4/4 P1 and 6/6 P2 fixed; `runGametest` green (60/60), full build and JAR cleanliness green
 
 ## Audit Item Matrix
 
@@ -47,3 +48,18 @@
 | 30 p2-strengthen-weak-gametests | P2 | fixed | strengthened test25_playerModuleCompilesSafely; test27_voidModuleVoidsMatching; test28_securityUpgradeAndAntiDupCleanup |
 | 31 p2-packmcmeta | P2 | fixed | test54_packConfigAndLifecycleMetadata |
 | 32 p2-maven-order | P2 | fixed | build.gradle repository-order inspection plus full build |
+
+## Final Patch Matrix
+
+| ID | Severity | Status | Regression coverage |
+| --- | --- | --- | --- |
+| 33 client-xp-type-detection | P1 | fixed | test55_clientHooksRemainWired (bytecode wiring invariant) |
+| 34 fluidmodule2-regulator-limit | P1 | fixed | test57_fluidModule2RegulatorCanExceedItemLimit |
+| 35 locator-unloaded-chunk-guard | P1 | fixed | test58_unloadedLocatorDoesNotLoadChunk |
+| 36 routermenu-permission-validity | P1 | fixed | test59_routerMenuStillValidRejectsUnauthorizedPlayer |
+| 37 ghost-slot-clicktype-and-host-hand | P2 | fixed | test60_ghostFilterSlotsRejectSwapItemLoss |
+| 38 vacuum-partial-pickup-success | P2 | fixed | implementation inspection; no dedicated GameTest requested |
+| 39 activator-miss-blacklist | P2 | fixed | implementation inspection; no dedicated GameTest requested |
+| 40 modmenu-render-background | P2 | fixed | compileJava; client-only visual path |
+| 41 sync-upgrade-tuning-clamp | P2 | fixed | compileJava; no dedicated GameTest requested |
+| 42 mouseover-help-region-reset | P2 | fixed | compileJava; client-only resize path |

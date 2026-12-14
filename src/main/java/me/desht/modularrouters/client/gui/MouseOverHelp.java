@@ -31,6 +31,10 @@ public class MouseOverHelp {
         this.active = active;
     }
 
+    public void clearHelpRegions() {
+        helpRegions.clear();
+    }
+
     public void addHelpRegion(int x1, int y1, int x2, int y2, String key) {
         addHelpRegion(x1, y1, x2, y2, key, HelpRegion.YES);
     }

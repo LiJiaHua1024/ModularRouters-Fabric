@@ -1,5 +1,6 @@
 package me.desht.modularrouters.network;
 
+import me.desht.modularrouters.config.ConfigHolder;
 import me.desht.modularrouters.item.upgrade.SyncUpgrade;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
@@ -41,7 +42,8 @@ public class SyncUpgradeSettingsMessage {
             if (player != null && hand != null) {
                 ItemStack held = player.getItemInHand(hand);
                 if (held.getItem() instanceof SyncUpgrade) {
-                    SyncUpgrade.setTunedValue(held, tunedValue);
+                    int maxTunedValue = Math.max(0, ConfigHolder.common.router.baseTickRate.get() - 1);
+                    SyncUpgrade.setTunedValue(held, Math.max(0, Math.min(tunedValue, maxTunedValue)));
                 }
             }
         });

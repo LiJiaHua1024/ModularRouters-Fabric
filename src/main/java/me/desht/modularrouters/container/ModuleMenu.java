@@ -169,10 +169,10 @@ public class ModuleMenu extends AbstractMRContainerMenu {
         if ((slot < 0 && slot != -999) || slot >= slots.size()) {
             return;
         }
+        boolean mainHandHost = router == null && locator.hand == InteractionHand.MAIN_HAND;
+        boolean offHandHost = router == null && locator.hand == InteractionHand.OFF_HAND;
         if (router == null) {
-            boolean mainHandHost = locator.hand == InteractionHand.MAIN_HAND;
-            boolean offHandHost = locator.hand == InteractionHand.OFF_HAND;
-            if (slot == currentSlot) {
+            if (mainHandHost && slot == currentSlot) {
                 // Never allow the module hosting this menu to be moved, thrown, swapped,
                 // quick-moved, or otherwise manipulated while its augment inventory is open.
                 return;
@@ -201,11 +201,14 @@ public class ModuleMenu extends AbstractMRContainerMenu {
             // prevent augment dupe
             return;
         }
+        if (slot >= 0 && slot < Filter.FILTER_SIZE && clickTypeIn != ClickType.PICKUP && clickTypeIn != ClickType.QUICK_MOVE) {
+            return;
+        }
 
         switch (clickTypeIn) {
             case PICKUP:
                 // normal left-click
-                if (router == null && slot == currentSlot) {
+                if (mainHandHost && slot == currentSlot) {
                     // no messing with the module that triggered this container's creation
                     return;
                 }

@@ -218,7 +218,7 @@ public class ModuleSettingsMessage {
     }
 
     private static int getRegulatorMax(ItemStack moduleStack, CompoundTag payload) {
-        if (!(moduleStack.getItem() instanceof FluidModule1)) {
+        if (!(moduleStack.getItem() instanceof ModuleItem module && module.isFluidModule())) {
             return 64;
         }
         boolean regulateAbsolute = payload.contains(CompiledFluidModule1.NBT_REGULATE_ABSOLUTE)

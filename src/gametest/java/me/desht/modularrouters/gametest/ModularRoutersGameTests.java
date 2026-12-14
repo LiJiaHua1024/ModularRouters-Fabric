@@ -5,6 +5,7 @@ import me.desht.modularrouters.ModularRouters;
 import me.desht.modularrouters.block.CamouflageableBlock;
 import me.desht.modularrouters.block.ModularRouterBlock;
 import me.desht.modularrouters.container.BulkItemFilterMenu;
+import me.desht.modularrouters.container.ModFilterMenu;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.container.RouterMenu;
 import me.desht.modularrouters.container.handler.AugmentHandler;
@@ -1538,6 +1539,7 @@ public class ModularRoutersGameTests implements FabricGameTest {
         byte[] bytes = readClassBytes("me/desht/modularrouters/client/ModularRoutersClient.class");
         String[] required = {
                 "ClientEventHandler", "register",
+                "ClientPlayConnectionEvents", "JOIN", "detectXPTypes",
                 "ScreenEvents", "AFTER_INIT", "postInitGui", "afterRender", "drawMouseOver",
                 "WorldRenderEvents", "AFTER_TRANSLUCENT", "onWorldRender",
                 "ModuleTargetRenderer", "onClientTick"
@@ -1545,6 +1547,105 @@ public class ModularRoutersGameTests implements FabricGameTest {
         for (String token : required) {
             helper.assertTrue(containsAscii(bytes, token), "ModularRoutersClient bytecode missing hook token " + token);
         }
+        helper.succeed();
+    }
+
+
+    // 57. Fluid Module Mk2 uses fluid regulator limits rather than the item-module limit of 64
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test57_fluidModule2RegulatorCanExceedItemLimit(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ItemStack module = new ItemStack(ModItems.FLUID_MODULE_2.get());
+        player.getInventory().setItem(0, module);
+        player.getInventory().selected = 0;
+        MFLocator locator = MFLocator.heldModule(InteractionHand.MAIN_HAND);
+        player.containerMenu = new ModuleMenu(ModMenuTypes.FLUID_MENU.get(), 1, player.getInventory(), locator);
+        NetworkEvent.Context context = new NetworkEvent.Context(player, null);
+
+        CompoundTag payload = new CompoundTag();
+        payload.putInt(ModuleHelper.NBT_REGULATOR_AMOUNT, 100);
+        new ModuleSettingsMessage(locator, payload).handle(() -> context);
+
+        helper.assertTrue(ModuleHelper.validateNBT(module).getInt(ModuleHelper.NBT_REGULATOR_AMOUNT) == 100,
+                "Fluid Module Mk2 regulator amount must not be clamped to the item-module limit of 64");
+        helper.succeed();
+    }
+
+    // 58. Network-supplied unloaded router positions resolve as absent without loading their chunk
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test58_unloadedLocatorDoesNotLoadChunk(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        BlockPos farPos = helper.absolutePos(new BlockPos(1, 2, 1)).offset(4096, 0, 4096);
+        helper.assertTrue(!helper.getLevel().isLoaded(farPos), "Test precondition: far position should start unloaded");
+
+        MFLocator locator = MFLocator.filterInInstalledModule(farPos, 0, 0);
+        helper.assertTrue(locator.getRouter(helper.getLevel()).isEmpty(), "Unloaded router positions must resolve as absent");
+        helper.assertTrue(locator.getTargetItem(player).isEmpty(), "Unloaded installed filters must resolve as empty");
+        FilterSettingsMessage message = new FilterSettingsMessage(FilterSettingsMessage.Operation.CLEAR_ALL, locator, new CompoundTag());
+        helper.assertTrue(!callValidateFilter(message, player), "Unloaded installed filter locators must not validate");
+        helper.assertTrue(!helper.getLevel().isLoaded(farPos), "Resolving or validating an unloaded locator must not load its chunk");
+        helper.succeed();
+    }
+
+    // 59. RouterMenu validity includes security-upgrade permission as well as distance and removal state
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test59_routerMenuStillValidRejectsUnauthorizedPlayer(GameTestHelper helper) {
+        ModularRouterBlockEntity router = placeRouter(helper, new BlockPos(1, 2, 1), Direction.NORTH);
+        BlockPos routerAbs = helper.absolutePos(new BlockPos(1, 2, 1));
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ItemStack security = new ItemStack(ModItems.SECURITY_UPGRADE.get());
+        ((SecurityUpgrade) security.getItem()).setOwner(security, owner);
+        installUpgrade(router, 0, security);
+        ((SecurityUpgrade) security.getItem()).onCompiled(security, router);
+        owner.moveTo(routerAbs.getX() + 0.5, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+        stranger.moveTo(routerAbs.getX() + 0.5, routerAbs.getY() + 1.0, routerAbs.getZ() + 0.5);
+
+        RouterMenu menu = new RouterMenu(1, owner.getInventory(), routerAbs);
+        helper.assertTrue(menu.stillValid(owner), "Nearby security owner should keep the router menu valid");
+        helper.assertTrue(!menu.stillValid(stranger), "Nearby stranger must not keep a protected router menu valid");
+        helper.succeed();
+    }
+
+    // 60. Ghost filter slots reject SWAP instead of consuming real player items, while QUICK_MOVE remains a copy operation
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void test60_ghostFilterSlotsRejectSwapItemLoss(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ItemStack hostModule = new ItemStack(ModItems.SENDER_MODULE_1.get());
+        player.getInventory().setItem(0, hostModule);
+        player.getInventory().setItem(1, new ItemStack(Items.STONE, 5));
+        player.getInventory().selected = 0;
+
+        ModuleMenu moduleMenu = new ModuleMenu(ModMenuTypes.BASE_MODULE_MENU.get(), 1, player.getInventory(),
+                MFLocator.heldModule(InteractionHand.MAIN_HAND));
+        moduleMenu.clicked(0, 1, ClickType.SWAP, player);
+        helper.assertTrue(player.getInventory().getItem(1).is(Items.STONE) && player.getInventory().getItem(1).getCount() == 5,
+                "SWAP into a module ghost filter slot must not consume the player item");
+        helper.assertTrue(moduleMenu.slots.get(0).getItem().isEmpty(), "SWAP must not place the real item into a module ghost slot");
+
+        int stoneMenuSlot = moduleMenu.slots.size() - 9 + 1;
+        moduleMenu.clicked(stoneMenuSlot, 0, ClickType.QUICK_MOVE, player);
+        helper.assertTrue(moduleMenu.slots.get(0).getItem().is(Items.STONE), "QUICK_MOVE should still copy a matching item into the ghost filter");
+        helper.assertTrue(player.getInventory().getItem(1).is(Items.STONE) && player.getInventory().getItem(1).getCount() == 5,
+                "QUICK_MOVE into a ghost filter must leave the real player item in place");
+
+        ItemStack heldFilter = new ItemStack(ModItems.MOD_FILTER.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, heldFilter);
+        ModFilterMenu filterMenu = new ModFilterMenu(2, player.getInventory(), MFLocator.heldFilter(InteractionHand.MAIN_HAND));
+        filterMenu.clicked(0, 1, ClickType.SWAP, player);
+        helper.assertTrue(player.getInventory().getItem(1).is(Items.STONE) && player.getInventory().getItem(1).getCount() == 5,
+                "SWAP into an inventory-filter ghost slot must not consume the player item");
+        helper.assertTrue(filterMenu.slots.get(0).getItem().isEmpty(), "SWAP must not place the real item into an inventory-filter ghost slot");
+
+        ItemStack offhandHost = new ItemStack(ModItems.SENDER_MODULE_1.get());
+        player.setItemInHand(InteractionHand.OFF_HAND, offhandHost);
+        player.getInventory().setItem(0, new ItemStack(Items.DIRT, 2));
+        ModuleMenu offhandMenu = new ModuleMenu(ModMenuTypes.BASE_MODULE_MENU.get(), 3, player.getInventory(),
+                MFLocator.heldModule(InteractionHand.OFF_HAND));
+        int mainHandMenuSlot = offhandMenu.slots.size() - 9;
+        offhandMenu.clicked(mainHandMenuSlot, 0, ClickType.PICKUP, player);
+        helper.assertTrue(offhandMenu.getCarried().is(Items.DIRT) && offhandMenu.getCarried().getCount() == 2,
+                "Opening a module from the offhand must not lock the unrelated selected main-hand hotbar slot");
         helper.succeed();
     }
 

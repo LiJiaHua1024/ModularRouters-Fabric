@@ -138,6 +138,7 @@ public class AbstractModuleScreen extends AbstractMRContainerScreen<ModuleMenu> 
         }
 
         mouseOverHelpButton = addRenderableWidget(new MouseOverHelp.Button(leftPos + 175, topPos + 1));
+        mouseOverHelp.clearHelpRegions();
 
         redstoneButton = addRenderableWidget(new RedstoneBehaviourButton(this.leftPos + 170, this.topPos + 93, BUTTON_WIDTH, BUTTON_HEIGHT,
                 ModuleHelper.getRedstoneBehaviour(moduleItemStack), this));
